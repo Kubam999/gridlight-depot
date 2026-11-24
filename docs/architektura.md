@@ -6,7 +6,7 @@ Kontrakt między częściami projektu. Zmiany w protokole, pinach albo parametra
 
 | Moduł | Katalog | Co robi | Język |
 | --- | --- | --- | --- |
-| Rdzeń i symulacja | `sim/` | podział mocy (`allocate`), symulacja okna ładowania, tryb bezpieczny (`safe_building_kw`), bilans tygodniowy baterii (`week_table`), trzy ścieżki (`three_paths`); jedna implementacja dla wszystkich | Python |
+| Rdzeń i symulacja | `sim/` | podział mocy (`allocate`) i symulacja okna ładowania; jedna implementacja dla wszystkich | Python |
 | Firmware | `firmware/` | ESP32-C3: odczyt INA219, PWM na 3 kanałach, JSON po USB, stan bezpieczny | Arduino (C++) |
 | Sterownik | `controller/` | laptop: pętla co ok. 200 ms, wyliczenie poboru budynku, podział, komendy do ESP32, log CSV | Python |
 | Panel na żywo | `controller/` lub `planner/` | strona z wykresem poboru, otwierana z telefonu przez kod QR na makiecie | Python + web |

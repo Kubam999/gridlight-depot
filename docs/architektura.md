@@ -7,7 +7,7 @@ Kontrakt między częściami projektu. Zmiany w protokole, pinach albo parametra
 | Moduł | Katalog | Co robi | Język |
 | --- | --- | --- | --- |
 | Rdzeń i symulacja | `sim/` | podział mocy (`allocate`), symulacja okna ładowania, tryb bezpieczny, bilans tygodniowy baterii, trzy ścieżki; jedna implementacja dla wszystkich | Python |
-| Firmware | `firmware/` | ESP32-C3-Zero-M: odczyt ACS712 (ADC), PWM na 3 kanałach, wyłącznik główny i alarm, JSON po USB, stan bezpieczny | Arduino (C++) |
+| Firmware | `firmware/` | ESP32-C3-Zero-M: odczyt dwóch ACS712 (ADC), PWM na 3 kanałach, wyłącznik główny, strażnik mocy i alarm, JSON po USB, stan bezpieczny | Arduino (C++) |
 | Sterownik | `controller/` | laptop: pętla co ok. 200 ms, wyliczenie poboru budynku, podział, komendy do ESP32, log CSV | Python |
 | Panel na żywo | `controller/` lub `planner/` | strona z wykresem poboru, otwierana z telefonu przez kod QR na makiecie | Python + web |
 | Planer | `planner/` | strona: pojazdy, przebiegi, postój, przyłącze → ile się mieści, harmonogram, zima, trzy ścieżki | dowolny (Streamlit albo JS) |
@@ -17,12 +17,14 @@ Zasada: planer i sterownik nie mają własnej logiki podziału, tylko wołają r
 
 ## Skala stanowiska
 
-- 1 A na stole = 40 kW w zajezdni. Limit „przyłącza” to 1,0 A; „przyłącze” wyłącza się, gdy pobór przekracza 1,0 A dłużej niż 1 s.
+- 1 A na stole = 40 kW w zajezdni. Limit „przyłącza” to 1,0 A, czyli moc umowna 40 kW.
+- Gdy pobór przekracza 1,0 A dłużej niż 1 s, stanowisko wyłącza wszystko. To model strażnika mocy ustawionego na moc umowną, a nie bezpiecznika. Prawdziwe zabezpieczenie przedlicznikowe 63 A zadziała pewnie dopiero od 1,45 × 63 A, czyli ok. 63 kW (w skali 1,58 A, więcej niż daje zasilacz 1,5 A).
+- Dlatego symulacja rozdziela dwa zdarzenia: przekroczenie mocy umownej (pobór ponad 40 kW; liczymy energię i czas ponad limitem, pola `przekroczenie_kwh` i `przekroczenie_h`) i wyłączenie (pobór ponad `sim.trip_kw`, ok. 63 kW). Stały podział 3×10 kW ze skokiem w warsztacie to w symulacji 2 h na 125% mocy umownej, a na stanowisku zadziałanie strażnika mocy po 1 s.
 - Nastawa sterownika 38 kW = 0,95 A (2 kW zapasu do limitu).
 - Wyjście ładowarki maks. 15 kW = 0,375 A. Biuro 5 kW = 0,125 A, warsztat +15 kW = 0,375 A.
 - Wszystkie te liczby w amperach liczy `sim.bench_values` z `data/params.json`.
 - Taśma 5050 12 V: ok. 1,2 A/m. Stanowisko: 2×15 cm na wyjście, ok. 10 cm biuro, ok. 31 cm warsztat.
-- Zasilacz 1,5 A. Firmware nie pozwala, żeby szacowany prąd trzech wyjść przekroczył 0,9 A. Bez bezpiecznika: zasilacz sam ogranicza prąd, a zabezpieczenie „przyłącza” robi program.
+- Zasilacz 1,5 A. Firmware nie pozwala, żeby szacowany prąd trzech wyjść przekroczył 0,9 A. Bez bezpiecznika: zasilacz sam ogranicza prąd, a strażnika mocy robi firmware z drugiego czujnika.
 
 ## Piny ESP32-C3-Zero-M (decyzja z 24.11, sprawdzić na płytce przed pierwszym podłączeniem)
 
@@ -33,53 +35,93 @@ Ten sam układ ESP32-C3 co SuperMini, ale z fabrycznie przylutowanymi pinami. Dr
 | PWM wyjście 1 (autobus 1) | 3 |
 | PWM wyjście 2 (autobus 2) | 4 |
 | PWM wyjście 3 (autobus 3) | 5 |
-| Wyłącznik główny biura i warsztatu (4. IRLZ44N) | 1 |
-| Wyjście ACS712 przez dzielnik 10 kΩ / 10 kΩ (ADC) | 0 |
+| ACS712 A, pomiar sterownika, przez dzielnik 10 kΩ / 10 kΩ (ADC) | 0 |
+| ACS712 B, pomiar „po stronie operatora” (strażnik mocy), przez dzielnik 10 kΩ / 10 kΩ (ADC) | 1 |
 | Dioda alarmu przez 220 Ω | 6 |
-| Wolny | 7 |
+| Wyłącznik główny biura i warsztatu (4. IRLZ44N) | 7 |
 | Wbudowana dioda RGB, tylko status | 10 |
 
-Nie używamy GPIO 2, 8 i 9: to piny konfiguracyjne przy starcie (GPIO 9 to przycisk BOOT), a rezystor 10 kΩ do masy na bramce mógłby zablokować uruchomienie. PWM ok. 5 kHz, rozdzielczość 10 bit. Wgrywanie programu: przytrzymać BOOT, podłączyć kabel USB-C, puścić.
+Przetwornik ADC jest tylko na GPIO 0–4, dlatego drugi czujnik zajął GPIO 1, a wyłącznik główny przeszedł z GPIO 1 na GPIO 7. Nie używamy GPIO 2, 8 i 9: to piny konfiguracyjne przy starcie (GPIO 9 to przycisk BOOT), a rezystor 10 kΩ do masy na bramce mógłby zablokować uruchomienie. PWM ok. 5 kHz, rozdzielczość 10 bit. Wgrywanie programu: przytrzymać BOOT, podłączyć kabel USB-C, puścić.
 
 ## Tor prądu
 
-Zasilacz 12 V → gniazdo DC z zaciskami → ACS712 (IP+ → IP−) → szyna +12 V → wszystkie taśmy LED.
+Zasilacz 12 V → gniazdo DC z zaciskami → ACS712 B (IP+ → IP−) → ACS712 A (IP+ → IP−) → szyna +12 V → wszystkie taśmy LED.
 
+Oba czujniki są w szeregu i mierzą ten sam prąd całej zajezdni, ale niezależnie:
+
+- ACS712 A to pomiar sterownika: firmware wysyła go laptopowi jako `i`, a laptop liczy z niego pobór budynku.
+- ACS712 B to pomiar „po stronie operatora”, jak licznik albo strażnik mocy na przyłączu. Czyta go tylko firmware i tylko z niego robi wyłączenie.
 - Taśmy trzech stanowisk → dren IRLZ44N sterowanego PWM → źródło → masa.
-- Taśmy biura i warsztatu → dren czwartego IRLZ44N (wyłącznik główny, GPIO 1, normalnie stale włączony) → masa. Warsztat ma w torze ręczny przełącznik, więc sterownik tego poboru nie kontroluje, tylko widzi go w pomiarze.
+- Taśmy biura i warsztatu → dren czwartego IRLZ44N (wyłącznik główny, GPIO 7) → masa. Po starcie firmware trzyma wyłącznik główny wyłączony do komendy `{"main": true}`, potem jest stale włączony. Warsztat ma w torze ręczny przełącznik, więc sterownik tego poboru nie kontroluje, tylko widzi go w pomiarze.
 - Bramki: GPIO → 220 Ω → bramka, 10 kΩ bramka–masa.
-- ACS712 zasilany z pinu 5V płytki. Jego wyjście idzie przez dzielnik 10 kΩ / 10 kΩ na GPIO 0, bo ESP32-C3 mierzy tylko do ok. 2,5 V.
+- Oba ACS712 zasilane z pinu 5V płytki. Wyjście każdego idzie przez własny dzielnik 10 kΩ / 10 kΩ (A na GPIO 0, B na GPIO 1), bo ESP32-C3 mierzy tylko do ok. 2,5 V.
 - Masa ESP32 wspólna z masą 12 V.
 - Bez lutowania: taśmy przez złączki zatrzaskowe, dłuższe odcinki przewodem 2×0,5 mm² przez WAGO.
 
-Gdy pobór przekracza 1,0 A dłużej niż 1 s, program wyłącza wszystkie cztery tranzystory i zapala diodę alarmu. Propozycja do potwierdzenia: robi to firmware, a nie laptop, żeby zabezpieczenie nie zależało od łącza USB.
+Gdy prąd z czujnika B przekracza 1,0 A dłużej niż 1 s, firmware wyłącza wszystkie cztery tranzystory i zapala diodę alarmu (stan `tripped`). Wyłączenie robi firmware, a nie laptop, i korzysta z drugiego czujnika, więc nie zależy od łącza USB, od laptopa ani od czujnika A. W scenie awarii czujnika odłączamy przewód OUT czujnika A: sterownik traci pomiar i przechodzi w tryb bezpieczny, a strażnik mocy działa dalej.
 
 ## Protokół USB (ESP32 ↔ laptop)
 
 JSON, jedna linia na wiadomość, USB CDC, 115200.
 
-- ESP32 → laptop, 10 razy na sekundę: `{"t":12345,"i":0.98,"ok":true,"duty":[0.78,0.78,0.78]}`
-  - `i` prąd przyłącza [A], średnia z wielu próbek ACS712, więc przy PWM to średni prąd. ACS712 nie mierzy napięcia, więc pola `v` już nie ma.
-  - `ok` false, gdy odczyt jest niewiarygodny. Propozycja do sprawdzenia na stanowisku: średnia poza zakresem od −0,2 A do 1,6 A (zasilacz daje najwyżej 1,5 A). Odłączony przewód OUT czujnika daje ok. −13 A, bo dzielnik ściąga wejście do 0 V; to scena awarii czujnika na filmie.
-- Laptop → ESP32: `{"duty":[0.78,0.78,0.78]}` (0..1 na kanał).
-- Brak komendy przez 3 s → firmware ustawia `SAFE_DUTY` na wszystkich kanałach: (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, czyli 0,15 A. Firmware nie zna profilu budynku, więc liczy z najgorszego przypadku.
+### ESP32 → laptop, 10 razy na sekundę
+
+`{"t":12345,"i":0.98,"ok":true,"duty":[0.78,0.78,0.78],"state":"normal"}`
+
+- `i` prąd przyłącza [A] z czujnika A, średnia z wielu próbek ACS712, więc przy PWM to średni prąd. ACS712 nie mierzy napięcia, więc pola `v` już nie ma.
+- `ok` false, gdy odczyt czujnika A jest niewiarygodny. Propozycja do sprawdzenia na stanowisku: średnia poza zakresem od −0,2 A do 1,6 A (zasilacz daje najwyżej 1,5 A). Odłączony przewód OUT czujnika daje ok. −13 A, bo dzielnik ściąga wejście do 0 V; to scena awarii czujnika na filmie.
+- `duty` wypełnienie, które firmware naprawdę ustawia (w stanach `fw_fallback` i `tripped` inne niż ostatnia komenda laptopa).
+- `state` jeden z pięciu stanów:
+
+| `state` | Kto decyduje | Znaczenie |
+| --- | --- | --- |
+| `normal` | laptop | pomiar poprawny, sterownik dzieli wolną moc |
+| `hold` | laptop | krótka przerwa w odczycie, sterownik liczy z ostatniej wartości |
+| `safe` | laptop | tryb bezpieczny z profilu godzinowego, alarm |
+| `fw_fallback` | firmware | brak komendy przez 3 s, wyjścia na `safe_duty` |
+| `tripped` | firmware | strażnik mocy zadziałał: cztery tranzystory wyłączone, dioda alarmu |
+
+`normal`, `hold` i `safe` to stany sterownika na laptopie. Laptop podaje swój stan w komendzie `duty`, a ESP32 go powtarza, żeby log i panel miały jedno źródło stanu (propozycja do potwierdzenia). Stan awaryjny firmware (`fw_fallback`, `tripped`) może nastąpić z każdego stanu laptopa i ma pierwszeństwo: `tripped` przed `fw_fallback`, `fw_fallback` przed stanem laptopa.
+
+### Laptop → ESP32
+
+- `{"duty":[0.78,0.78,0.78],"state":"normal"}`: wypełnienie 0..1 na kanał i stan sterownika (`normal`, `hold` albo `safe`). Co ok. 200 ms. Każda taka komenda zeruje licznik 3 s.
+- `{"main":true}` albo `{"main":false}`: wyłącznik główny biura i warsztatu. Tarowanie zera przy starcie wymaga wyłączonego wyłącznika głównego, więc firmware trzyma go wyłączonego, dopóki laptop nie wyśle `{"main":true}`.
+- `{"safe_duty":[0.42,0.41,0.43]}`: wypełnienie dla stanu `fw_fallback`, wysyłane przez laptop po kalibracji (liczby to przykład). Firmware nie zna kalibracji kanałów, więc sam nie przeliczy 0,15 A na wypełnienie: laptop liczy `safe_duty_k` = 0,15 A / kalibracja_k. Do czasu tej komendy `fw_fallback` oznacza wyjścia wyłączone.
+- `{"reset":true}`: wyjście ze stanu `tripped`. Firmware gasi alarm i wraca do stanu jak po starcie (wszystkie tranzystory wyłączone, bez ponownego tarowania), a laptop włącza wyłącznik główny i znowu wysyła `duty`. W stanie `tripped` firmware ignoruje `duty` i `main`. Jeśli przeciążenie trwa, strażnik mocy zadziała ponownie po 1 s.
+
+### Stany firmware
+
+- Brak komendy `duty` przez 3 s → `fw_fallback`: firmware ustawia `safe_duty` na wszystkich kanałach, czyli (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, 0,15 A (`sim.bench_values`). Firmware nie zna profilu budynku, więc to podział liczony z najgorszego przypadku. Pierwsza poprawna komenda `duty` kończy ten stan.
+- Prąd z czujnika B powyżej 1,0 A dłużej niż 1 s → `tripped`, z każdego stanu, także z `fw_fallback`. Wyjście tylko przez `{"reset":true}`.
+
+### Kolejność przy starcie
+
+1. Firmware: wszystkie cztery tranzystory wyłączone, tarowanie zera obu czujników.
+2. Laptop: kalibracja kanałów (wypełnienie 1,0 po kolei, wyłącznik główny wyłączony), potem `{"safe_duty":[...]}`.
+3. Laptop: `{"main":true}`, potem zwykła pętla z `duty`.
 
 ## Algorytm sterownika (laptop)
 
-1. Odczyt `i` z ESP32. Przerwę w odczycie do 60 s przetrzymujemy na ostatniej wartości. Dłuższa awaria (`ok` = false): tryb bezpieczny z profilu godzinowego, budynek = najwyższy pobór o tej godzinie z ostatnich 7 dni + 3 kW; bez historii najgorszy przypadek (20 kW). W trybie bezpiecznym zawsze alarm. Funkcja: `sim.safe_building_kw`.
+1. Odczyt `i` z ESP32. Krótką przerwę w odczycie (`ok` = false) przetrzymujemy na ostatniej wartości (stan `hold`). Czas przetrzymania ma dwie wartości w `data/params.json`:
+   - `przetrzymanie_odczytu_stanowisko_s` = 2 s na stanowisku. Musi być krótszy niż 3 s z kryterium „tryb bezpieczny w ciągu 3 s”, inaczej scena awarii czujnika trwałaby minutę.
+   - `przetrzymanie_odczytu_s` = 60 s w prawdziwej zajezdni, gdzie krótkie przerwy w odczycie licznika nie powinny za każdym razem ograniczać ładowania. Skok w budynku w tym czasie to najwyżej minuta przekroczenia mocy umownej, a nie wyłączenie. Wartość do potwierdzenia przy wdrożeniu.
+
+   Dłuższa awaria: tryb bezpieczny (stan `safe`) z profilu godzinowego, budynek = najwyższy pobór o tej godzinie z ostatnich 7 dni + 3 kW; bez historii najgorszy przypadek (20 kW). W trybie bezpiecznym zawsze alarm. Funkcja: `sim.safe_building_kw`.
 2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. Ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
 3. Wolna moc = nastawa (38 kW = 0,95 A) − budynek.
 4. Podział: `sim.allocate(...)` w jednostkach stanowiska.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.
-6. Log CSV: czas, i, budynek, duty, tryb. Z niego wykres model kontra pomiar.
+6. Log CSV: czas, i, budynek, duty, tryb, stan. Z niego wykres model kontra pomiar.
 
-Tryby do porównania na filmie: `ctl` (sterownik), `s10` (stały 3×10 kW; program symuluje zadziałanie zabezpieczenia, gdy `i` > 1,0 A dłużej niż 1 s), `s67` (stały na najgorszy przypadek). Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
+Tryby do porównania na filmie: `s67` (bezpieczny stały podział na najgorszy przypadek, 0/3) kontra `ctl` (sterownik, 3/3) to główne porównanie; `s10` (stały 3×10 kW) pokazuje przekroczenie: na stanowisku strażnik mocy wyłącza, gdy prąd przekracza 1,0 A dłużej niż 1 s, a w symulacji to 2 h na 125% mocy umownej. Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
 
 ## Kryteria „gotowe”
 
 - `pytest -q` przechodzi: symulacja daje liczby z `data/expected_results.json`.
 - Na stanowisku pobór trzyma limit; po włączeniu warsztatu wraca pod limit w mniej niż 1 s.
-- Odłączony czujnik albo laptop: tryb bezpieczny w ciągu 3 s.
+- Odłączony czujnik albo laptop: tryb bezpieczny w ciągu 3 s (przetrzymanie odczytu na stanowisku 2 s).
+- Odłączony czujnik A nie wyłącza strażnika mocy: przekroczenie 1,0 A dłużej niż 1 s nadal kończy się stanem `tripped`.
 - Z logu da się zrobić wykres model kontra pomiar z jedną liczbą błędu.
 - Planer liczy trzy przypadki: zajezdnia autobusowa, przewoźnik, zajezdnia poza Europą.
 

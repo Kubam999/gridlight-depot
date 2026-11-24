@@ -5,6 +5,11 @@
    z dokumentu „Ocena z 24.11: odpowiedź i decyzje” (nastawa 38 kW, tryb bezpieczny, zima).
 3. Wzory liczone ręcznie, bez pętli symulacji: doba, tryb bezpieczny, tydzień, trzy ścieżki.
 4. Niezmienniki: limity mocy, nieobecny autobus nie ładuje, bilans energii, krok 5 min daje te same wyniki.
+5. Progi: przekroczenie mocy umownej (40 kW) to nie wyłączenie; wyłącza dopiero prąd ponad 1,45 × 63 A.
+
+Od przeglądu z 24.11 trzeci element krotek w tabelach zespołu znaczy „przekracza moc umowną”, a nie
+„wyłącza”: przy 50 kW (72 A, 1,15 In) zabezpieczenie 63 A nie musi zadziałać, więc ładowanie trwa.
+Komórki, w których arkusz i dokument miały wyłączenie, mają tu nowe wartości gotowe/brak.
 """
 import json
 import math
@@ -33,19 +38,21 @@ def test_table_matches_expected():
 
 def test_other_tables_match_expected():
     exp = g.expected_results()
-    for key in ("tryb_bezpieczny", "tydzien", "sciezki", "stanowisko", "arkusz_40kw"):
+    assert set(exp) == set(EXPECTED_ALL)
+    for key in ("progi", "zabezpieczenie", "tryb_bezpieczny", "tydzien", "sciezki", "stanowisko", "arkusz_40kw"):
         assert exp[key] == EXPECTED_ALL[key], key
 
 
 # ---------------------------------------------------------------- 2. tabele zespołu
 
-# arkusz „Model energetyczny”, zakładka scenariusze: (gotowe, brak kWh, wyłącza)
+# arkusz „Model energetyczny”, zakładka scenariusze: (gotowe, brak kWh, przekracza moc umowną)
+# skok_w_warsztacie s10: arkusz miał wyłączenie i 0/3; teraz 2 h na 125% mocy umownej i 3/3
 SHEET_40KW = {
     ("zwykly_dzien", "s10"): (3, 0.0, False), ("zwykly_dzien", "s67"): (0, 104.0, False),
     ("zwykly_dzien", "ctl"): (3, 0.0, False),
     ("tylko_noc", "s10"): (0, 54.0, False), ("tylko_noc", "s67"): (0, 164.0, False),
     ("tylko_noc", "ctl"): (3, 0.0, False),
-    ("skok_w_warsztacie", "s10"): (0, 384.0, True), ("skok_w_warsztacie", "s67"): (0, 104.0, False),
+    ("skok_w_warsztacie", "s10"): (3, 0.0, True), ("skok_w_warsztacie", "s67"): (0, 104.0, False),
     ("skok_w_warsztacie", "ctl"): (3, 0.0, False),
     ("pozny_powrot", "s10"): (2, 18.0, False), ("pozny_powrot", "s67"): (0, 124.0, False),
     ("pozny_powrot", "ctl"): (3, 0.0, False),
@@ -53,7 +60,8 @@ SHEET_40KW = {
     ("awaria_czujnika", "ctl"): (0, 104.0, False),
 }
 
-# dokument „Ocena z 24.11”, tabela trybu bezpiecznego: (gotowe albo None, brak kWh albo None, wyłącza)
+# dokument „Ocena z 24.11”, tabela trybu bezpiecznego:
+# (gotowe albo None, brak kWh albo None, przekracza moc umowną); None = dokument nie podaje liczby
 SAFE_24_11 = {
     ("awaria_czujnika", "s10"): (3, None, False),
     ("awaria_czujnika", "najgorszy"): (0, 132.0, False),
@@ -74,15 +82,16 @@ def test_sheet_reproduced_with_setpoint_at_limit():
     res = g.table(g.sheet_params(P))
     for (sc, m), expected in SHEET_40KW.items():
         r = res[sc][m]
-        assert (r["ready"], r["short_kwh"], r["trip"]) == expected, (sc, m, r)
+        assert (r["ready"], r["short_kwh"], r["przekroczenie_h"] > 0) == expected, (sc, m, r)
+        assert not r["trip"], (sc, m, r)
 
 
 def test_safe_mode_table_matches_team_document():
     res = g.safe_table()
     assert len(res) * len(next(iter(res.values()))) == len(SAFE_24_11)
-    for (sc, col), (ready, short, trip) in SAFE_24_11.items():
+    for (sc, col), (ready, short, over) in SAFE_24_11.items():
         r = res[sc][col]
-        assert r["trip"] == trip, (sc, col, r)
+        assert (r["przekroczenie_h"] > 0) == over and not r["trip"], (sc, col, r)
         if ready is not None:
             assert r["ready"] == ready, (sc, col, r)
         if short is not None:
@@ -98,6 +107,12 @@ def test_setpoint_results_match_team_document():
         assert res[sc]["ctl"]["ready"] == Z["autobusy"], sc
     available = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_i_poludnie_h"]
     assert close(available / (Z["autobusy"] * Z["potrzeba_kwh_na_autobus"]) - 1, 0.20, 0.005)
+    # przy „tylko noc 0/3” autobusy dostają 95% energii: 1 − 21 / 384
+    assert res["tylko_noc"]["ctl"]["dostarczono_proc"] == 95
+    for cols in res.values():
+        for r in cols.values():
+            total = Z["autobusy"] * Z["potrzeba_kwh_na_autobus"]
+            assert r["dostarczono_proc"] == round(100 * (1 - r["short_kwh"] / total)), r
 
 
 def test_winter_week_matches_team_document():
@@ -140,11 +155,17 @@ def test_week_formulas():
     per_h = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) / n * eff     # kWh do baterii na godzinę postoju
     wk = g.week_table()
 
-    use = Z["przebieg_km"] * Z["zuzycie_zima_kwh_km"]                 # 170 kWh z baterii na dobę
-    deficit = use - per_h * day                                        # 31,4 kWh na dobę
-    assert close(wk["zima"]["przerwa_codziennie"], (days - 1) * deficit + use - per_h * midday, 0.05)
-    assert close(wk["zima"]["bez_przerwy_w_piatek"], (days - 1) * deficit + use, 0.05)
-    assert close(wk["zima"]["bez_przerwy"], days * use - (days - 1) * per_h * night, 0.05)
+    # skrajny mróz: 170 kWh z baterii na dobę, deficyt 31,4 kWh; typowa zima: 150 kWh i 11,4 kWh
+    for season, per_km in (("zima_mroz", Z["zuzycie_zima_kwh_km"]), ("zima_typowa", Z["zuzycie_zima_typowe_kwh_km"])):
+        use = Z["przebieg_km"] * per_km
+        deficit = use - per_h * day
+        assert deficit > 0, season
+        assert close(wk[season]["przerwa_codziennie"], (days - 1) * deficit + use - per_h * midday, 0.05)
+        assert close(wk[season]["bez_przerwy_w_piatek"], (days - 1) * deficit + use, 0.05)
+        assert close(wk[season]["bez_przerwy"], days * use - (days - 1) * per_h * night, 0.05)
+    assert close(wk["zima_typowa"]["przerwa_codziennie"], 165.9, 0.05)
+    assert g.week_table()["zima_mroz"] == {name: g.required_battery_kwh(P, True, **flags)
+                                           for name, flags in g.WEEK_VARIANTS.items()}
 
     use = Z["przebieg_km"] * Z["zuzycie_kwh_km"]                      # 115 kWh, noc odrabia całą dobę
     assert close(wk["srednio"]["przerwa_codziennie"], use - per_h * midday, 0.05)
@@ -152,8 +173,32 @@ def test_week_formulas():
     assert close(wk["srednio"]["bez_przerwy"], (days - 1) * (use - per_h * night) + use, 0.05)
 
 
+def test_week_compared_with_real_batteries():
+    # Solaris Urbino 12 electric: 260 do 350 kWh, rozładowanie 80% → 208 do 280 kWh użytecznej pojemności
+    wk = g.week_table()
+    usable = wk["uzyteczna_bateria_kwh"]
+    assert usable == [208.0, 280.0]
+    verdict = wk["wystarcza_bateria"]
+    # typowa zima domyka się z każdą baterią, jeśli jest przerwa w południe w zajezdni
+    assert verdict["zima_typowa"] == {"przerwa_codziennie": "kazda", "bez_przerwy_w_piatek": "kazda",
+                                      "bez_przerwy": "zadna"}
+    # skrajny mróz: tylko największa bateria i ładowanie w każde południe
+    assert verdict["zima_mroz"] == {"przerwa_codziennie": "tylko_najwieksza", "bez_przerwy_w_piatek": "zadna",
+                                    "bez_przerwy": "zadna"}
+    assert set(verdict["srednio"].values()) == {"kazda"}
+    # werdykt zgadza się z symulacją tygodnia z prawdziwą baterią
+    for season in g.SEASONS:
+        for name, flags in g.WEEK_VARIANTS.items():
+            for i, battery in enumerate(usable):
+                closes = g.simulate_week(P, battery, season, **flags)["brak_na_kursy_kwh"] < 1e-6
+                expected = verdict[season][name] == "kazda" or (verdict[season][name] == "tylko_najwieksza" and i == 1)
+                assert closes == expected, (season, name, battery)
+    assert g.battery_verdict(None, usable) == "zadna"       # tydzień, który się nie domyka
+    assert g.battery_verdict(208.0, usable) == "kazda" and g.battery_verdict(280.0, usable) == "tylko_najwieksza"
+
+
 def test_required_battery_is_tight():
-    for winter in (False, True):
+    for winter in g.SEASONS:
         for flags in g.WEEK_VARIANTS.values():
             need = g.required_battery_kwh(P, winter, **flags)
             assert g.simulate_week(P, need + 1.0, winter, **flags)["brak_na_kursy_kwh"] < 1e-6
@@ -184,7 +229,7 @@ def test_sensitivity_consistent_with_core():
     rows = s.sensitivity()
     base = rows[0]
     assert base["zapas_zima_kwh_na_dobe"] == g.three_paths(P, True)["zapas_kwh_na_dobe"]
-    assert base["bateria_zima_przerwa_codziennie_kwh"] == g.week_table()["zima"]["przerwa_codziennie"]
+    assert base["bateria_zima_przerwa_codziennie_kwh"] == g.week_table()["zima_mroz"]["przerwa_codziennie"]
     # brak przerwy liczony przez zmianę godzin daje to samo co wariant tygodnia „bez_przerwy”
     no_break = next(r for r in rows if r["parametr"] == "przerwa_h" and r["wartosc"] == 0)
     for name in g.WEEK_VARIANTS:
@@ -209,13 +254,114 @@ def test_three_paths():
     assert win["potrzebne_przylacze_kw"] == math.ceil(expected_kw) == 48       # 47,5 kW
     expected_buffer = Z["autobusy"] * g.need_kwh(P, True) - (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * window
     assert close(win["bufor_kwh_na_dobe"], expected_buffer, 0.05)             # 104,7 kWh na dobę
+    assert avg["powod"] is None and win["powod"] is None
+    typical = g.three_paths(P, "zima_typowa")
+    assert typical["miesci_sie_autobusow"] == 2 and typical["potrzebne_przylacze_kw"] == 43   # 42,7 kW
+
+
+def test_three_paths_one_and_two_buses_hit_the_charger_limit():
+    # 1 i 2 autobusy: wolnej mocy jest 33 kW, ale wyjście daje najwyżej 15 kW,
+    # więc energię ogranicza ładowarka (15 i 30 kW), a nie przyłącze
+    window, max_out = Z["okno_noc_i_poludnie_h"], Z["maks_na_wyjscie_kw"]
+    free = C["nastawa_kw"] - Z["budynek_bazowy_kw"]
+    for n, zapas_srednio, zapas_mroz in ((1, 82.2, 21.1), (2, 164.4, 42.2)):
+        assert n * max_out < free
+        assert close(g.daily_energy_kwh(P, n, window), n * max_out * window, 1e-9)
+        for winter, zapas in ((False, zapas_srednio), (True, zapas_mroz)):
+            r = g.three_paths(P, winter, n_bus=n)
+            assert r["autobusy"] == n
+            assert close(r["zapas_kwh_na_dobe"], n * max_out * window - n * g.need_kwh(P, winter), 0.05)
+            assert r["zapas_kwh_na_dobe"] == zapas
+            assert r["bufor_kwh_na_dobe"] == 0 and r["powod"] is None
+            assert r["potrzebne_przylacze_kw"] <= Z["limit_przylacza_kw"]
+    assert g.three_paths(P, False, n_bus=1)["potrzebne_przylacze_kw"] == 17                # 5 + 9,1 + 2 = 16,1 kW
+    assert close(g.daily_energy_kwh(P, 3, window), free * window, 1e-9)                    # 3 autobusy: przyłącze
+
+
+def test_three_paths_charger_too_small():
+    # 120 km w skrajny mróz: 226,7 kWh na autobus, czyli 16,2 kW przez 14 h, a wyjście daje 15 kW
+    q = g.with_changes(P, {"zajezdnia.przebieg_km": 120})
+    window, max_out, n = Z["okno_noc_i_poludnie_h"], Z["maks_na_wyjscie_kw"], Z["autobusy"]
+    assert g.need_kwh(q, True) / window > max_out
+    r = g.three_paths(q, True)
+    assert r["potrzebne_przylacze_kw"] is None and r["bufor_kwh_na_dobe"] is None
+    assert r["powod"] == "moc ładowarki za mała"
+    assert r["miesci_sie_autobusow"] == 0
+    # dawna odpowiedź „56 kW”: po takiej rozbudowie nadal brakuje 50 kWh na dobę
+    headroom = Z["limit_przylacza_kw"] - C["nastawa_kw"]
+    bigger = g.with_changes(q, {"zajezdnia.limit_przylacza_kw": 56, "sterownik.nastawa_kw": 56 - headroom})
+    after = g.three_paths(bigger, True)
+    assert after["zapas_kwh_na_dobe"] == -50.0 and after["powod"] == "moc ładowarki za mała"
+    assert close(n * g.need_kwh(q, True) - n * max_out * window, 50.0, 0.05)
+    # ten sam przebieg przy średnim zużyciu mieści się w mocy ładowarki
+    assert g.three_paths(q, False)["powod"] is None
+
+
+# ---------------------------------------------------------------- 5. moc umowna i zabezpieczenie
+
+def test_protection_values():
+    prot = g.protection_values(P)
+    # 40 kW na 3 × 400 V to 57,7 A; zabezpieczenie 63 A wyłącza pewnie od 1,45 × 63 = 91,35 A, czyli 63,3 kW
+    assert prot == {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3}
+    assert close(g.trip_kw(P), 63.29, 0.01)
+    assert close(g.current_a(g.trip_kw(P), P), 91.35, 1e-9)
+    assert close(g.current_a(50, P), 72.2, 0.05) and close(g.current_a(50, P) / 63, 1.15, 0.005)
+    assert close(g.current_a(95, P), 137.1, 0.05)
+
+
+def test_workshop_spike_exceeds_contracted_power_without_trip():
+    spike = g.table()["skok_w_warsztacie"]
+    s10 = spike["s10"]
+    # 5 + 15 + 3 × 10 = 50 kW przez 2 h: 125% mocy umownej, 10 kW ponad limit, bez wyłączenia
+    assert s10["peak_kw"] == 50.0 and not s10["trip"]
+    assert (s10["przekroczenie_h"], s10["przekroczenie_kwh"]) == (2.0, 20.0)
+    assert s10["ready"] == Z["autobusy"]
+    assert close(s10["peak_kw"] / Z["limit_przylacza_kw"], 1.25, 1e-9)
+    # bezpieczny stały podział i sterownik nie przekraczają mocy umownej
+    assert (spike["s67"]["przekroczenie_h"], spike["s67"]["ready"]) == (0.0, 0)
+    assert (spike["ctl"]["przekroczenie_h"], spike["ctl"]["ready"]) == (0.0, Z["autobusy"])
+
+
+def test_small_exceedance_is_counted():
+    # 5 + 6 + 3 × 10 = 41 kW: 1 kW ponad limit przez 2 h. Wykrywa próg przekroczenia przesunięty o kilka kW.
+    sc = P["scenariusze_progowe"]["male_przekroczenie"]
+    total = Z["budynek_bazowy_kw"] + sc["skok_warsztatu_kw"] + Z["autobusy"] * Z["staly_podzial_kw"]
+    assert total == 41
+    rows = g.threshold_table()["male_przekroczenie"]
+    s10 = rows["s10"]
+    assert s10["peak_kw"] == 41.0 and not s10["trip"] and s10["ready"] == Z["autobusy"]
+    assert s10["przekroczenie_h"] == Z["skok_warsztatu_h"] == 2
+    assert s10["przekroczenie_kwh"] == (total - Z["limit_przylacza_kw"]) * Z["skok_warsztatu_h"] == 2.0
+    for m in ("s67", "ctl"):
+        assert rows[m]["przekroczenie_h"] == 0 and rows[m]["przekroczenie_kwh"] == 0, m
+    assert rows["ctl"]["peak_kw"] == C["nastawa_kw"]
+
+
+def test_uncontrolled_chargers_trip_the_connection():
+    # trzy ładowarki po 30 kW plus budynek: 95 kW, 137 A, ponad 1,45 × 63 A → wyłączenie w pierwszym kroku
+    r = g.threshold_table()["bez_sterowania"]["bez"]
+    assert r["peak_kw"] == 95.0 and r["trip"]
+    assert (r["ready"], r["short_kwh"], r["dostarczono_proc"]) == (0, 384.0, 0)
+    assert (r["przekroczenie_h"], r["przekroczenie_kwh"]) == (0.0, 0.0)
+
+
+def test_trip_threshold_within_one_kw():
+    # próg wyłączenia to 63,3 kW: 63 kW jeszcze nie wyłącza, 64 kW już tak. Wykrywa próg przesunięty o 5 kW.
+    base, n = Z["budynek_bazowy_kw"], Z["autobusy"]
+    for total, trips in ((63.0, False), (64.0, True), (58.0, False), (69.0, True)):
+        sc = {**P["scenariusze_progowe"]["bez_sterowania"], "moc_ladowarki_kw": (total - base) / n}
+        r = g.simulate(g.UNCONTROLLED, sc, P)
+        assert close(r.peak_kw, total, 0.01) and r.trip == trips, total
+        assert (r.przekroczenie_h > 0) == (not trips), total
+        assert (r.ready == n) == (not trips), total
 
 
 # ---------------------------------------------------------------- 4. niezmienniki
 
 def run_all(p):
     """Wszystkie scenariusze × tryby (dla ctl każdy wariant trybu bezpiecznego), ze śladem kroków."""
-    for name, sc in g.all_scenarios(p).items():
+    scs = {**g.all_scenarios(p), "male_przekroczenie": p["scenariusze_progowe"]["male_przekroczenie"]}
+    for name, sc in scs.items():
         for mode in g.MODES:
             for safe_mode in (list(p["tryby_bezpieczne"]) if mode == "ctl" else [None]):
                 trace = []
@@ -225,17 +371,28 @@ def run_all(p):
 
 def test_step_invariants():
     dt, need, lim = P["stanowisko"]["krok_symulacji_h"], Z["potrzeba_kwh_na_autobus"], Z["limit_przylacza_kw"]
+    trip_kw = g.trip_kw(P)
     for key, r, trace in run_all(P):
         energy = [0.0] * Z["autobusy"]
+        over_h = over_kwh = 0.0
         for row in trace:
             assert all(0.0 <= x <= Z["maks_na_wyjscie_kw"] + 1e-9 for x in row["moc_kw"]), key
             assert all(present or x == 0.0 for present, x in zip(row["obecne"], row["moc_kw"])), key
             assert close(row["pobor_kw"], row["budynek_kw"] + sum(row["moc_kw"]), 1e-9), key
+            over = row["pobor_kw"] > lim + 1e-6
+            assert row["przekroczenie"] == over, key
+            assert row["wylaczenie"] == (row["pobor_kw"] > trip_kw + 1e-6), key
             if row["wylaczenie"]:
                 assert row is trace[-1] and r.trip, key           # wyłączenie kończy ładowanie
             else:
-                assert row["pobor_kw"] <= lim + 1e-6, key
+                if over:                                          # przekroczenie: ładowanie trwa
+                    over_h += dt
+                    over_kwh += (row["pobor_kw"] - lim) * dt
                 energy = [e + x * dt for e, x in zip(energy, row["moc_kw"])]
+        assert r.trip == trace[-1]["wylaczenie"], key
+        assert close(over_h, r.przekroczenie_h, 0.006) and close(over_kwh, r.przekroczenie_kwh, 0.051), key
+        if key[1] == "s67":                                       # bezpieczny stały podział nigdy ponad limit
+            assert r.przekroczenie_h == 0, key
         assert all(close(e, x, 0.051) for e, x in zip(energy, r.energy_kwh)), key   # bilans energii
         assert all(e <= need + 1e-6 for e in energy), key                          # nikt ponad potrzebę
         assert r.peak_kw == round(max(row["pobor_kw"] for row in trace), 2), key
@@ -248,6 +405,7 @@ def test_controller_holds_setpoint():
             if sc["czujnik"]:
                 r = g.simulate("ctl", sc, p)
                 assert not r.trip and r.peak_kw <= C["nastawa_kw"] + 1e-6, name
+                assert r.przekroczenie_h == 0 and r.przekroczenie_kwh == 0, name
 
 
 def test_profile_without_history_falls_back_to_worst_case():
@@ -280,15 +438,19 @@ def test_allocate_properties():
 
 def test_timestep_independence():
     fine = g.with_changes(P, {"stanowisko.krok_symulacji_h": 5 / 60})
-    for coarse_t, fine_t in ((g.table(P), g.table(fine)), (g.safe_table(P), g.safe_table(fine))):
+    for coarse_t, fine_t in ((g.table(P), g.table(fine)), (g.safe_table(P), g.safe_table(fine)),
+                             (g.threshold_table(P), g.threshold_table(fine))):
         for sc, cols in coarse_t.items():
             for m, a in cols.items():
                 b = fine_t[sc][m]
                 assert (a["ready"], a["trip"]) == (b["ready"], b["trip"]), (sc, m)
                 assert close(a["short_kwh"], b["short_kwh"], 0.5), (sc, m)
+                assert close(a["przekroczenie_h"], b["przekroczenie_h"], 0.01), (sc, m)
+                assert close(a["przekroczenie_kwh"], b["przekroczenie_kwh"], 0.1), (sc, m)
     wa, wb = g.week_table(P), g.week_table(fine)
-    for season, row in wa.items():
-        for v, x in row.items():
+    assert wa["wystarcza_bateria"] == wb["wystarcza_bateria"]
+    for season in g.SEASONS:
+        for v, x in wa[season].items():
             assert close(x, wb[season][v], 0.5), (season, v)
 
 
@@ -310,5 +472,14 @@ def test_params_consistent():
     s = P["stanowisko"]
     assert close(s["limit_a"] * s["skala_kw_na_amper"], Z["limit_przylacza_kw"], 1e-9)
     assert C["tryb_bezpieczny"] in P["tryby_bezpieczne"]
+    # przetrzymanie odczytu na stanowisku krótsze niż w zajezdni (kryterium „tryb bezpieczny w ciągu 3 s”)
+    assert 0 < C["przetrzymanie_odczytu_stanowisko_s"] < C["przetrzymanie_odczytu_s"]
+    # moc umowna mieści się w prądzie znamionowym zabezpieczenia, a próg wyłączenia leży wyżej
+    assert g.current_a(Z["limit_przylacza_kw"], P) <= Z["zabezpieczenie_przedlicznikowe_a"]
+    assert Z["limit_przylacza_kw"] < g.trip_kw(P)
+    assert Z["zuzycie_kwh_km"] < Z["zuzycie_zima_typowe_kwh_km"] < Z["zuzycie_zima_kwh_km"]
+    assert 0 < Z["glebokosc_rozladowania"] <= 1
+    assert Z["bateria_nominalna_kwh"] == sorted(Z["bateria_nominalna_kwh"]) and len(Z["bateria_nominalna_kwh"]) == 2
+    assert set(g.scenarios(P, "scenariusze_progowe")) == {"male_przekroczenie", "bez_sterowania"}
     for sc in g.all_scenarios(P).values():
         assert sc.get("warsztat_od_h", 0) + Z["skok_warsztatu_h"] <= sc["okno_h"]

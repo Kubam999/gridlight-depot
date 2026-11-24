@@ -1,0 +1,180 @@
+{
+  "_opis": "Wyniki wzorcowe symulacji (python sim/gridlight_sim.py). Testy i planer muszą je odtwarzać.",
+  "wyniki": {
+    "zwykly_dzien": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "tylko_noc": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 54.0,
+        "energy_kwh": [
+          110.0,
+          110.0,
+          110.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 164.0,
+        "energy_kwh": [
+          73.3,
+          73.3,
+          73.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "skok_w_warsztacie": {
+      "s10": {
+        "peak_kw": 50,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 384.0,
+        "energy_kwh": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "pozny_powrot": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 2,
+        "short_kwh": 18.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          110.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 124.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          73.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "awaria_czujnika": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      }
+    }
+  }
+}

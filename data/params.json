@@ -1,0 +1,39 @@
+{
+  "_opis": "Parametry zajezdni referencyjnej i scenariuszy. Jedno źródło liczb dla symulacji, sterownika i planera. Zmiany tylko tutaj.",
+  "zajezdnia": {
+    "limit_przylacza_kw": 40,
+    "budynek_bazowy_kw": 5,
+    "skok_warsztatu_kw": 15,
+    "skok_warsztatu_h": 2,
+    "maks_na_wyjscie_kw": 15,
+    "staly_podzial_kw": 10,
+    "autobusy": 3,
+    "przebieg_km": 100,
+    "zuzycie_kwh_km": 1.15,
+    "zuzycie_zima_kwh_km": 1.7,
+    "sprawnosc_ladowania": 0.9,
+    "potrzeba_kwh_na_autobus": 128,
+    "okno_noc_h": 11,
+    "okno_noc_i_poludnie_h": 14,
+    "pozny_powrot_h": 3
+  },
+  "stanowisko": {
+    "skala_kw_na_amper": 40,
+    "limit_a": 1.0,
+    "maks_suma_wyjsc_a": 0.9,
+    "zasilacz_a": 1.5,
+    "krok_symulacji_h": 0.25
+  },
+  "scenariusze": {
+    "zwykly_dzien": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": true},
+    "tylko_noc": {"okno_h": 11, "warsztat": false, "pozny_powrot": false, "czujnik": true},
+    "skok_w_warsztacie": {"okno_h": 14, "warsztat": true, "pozny_powrot": false, "czujnik": true},
+    "pozny_powrot": {"okno_h": 14, "warsztat": false, "pozny_powrot": true, "czujnik": true},
+    "awaria_czujnika": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": false}
+  },
+  "tryby": {
+    "s10": "stały podział 3×10 kW",
+    "s67": "stały podział liczony na najgorszy pobór budynku (3×6,67 kW)",
+    "ctl": "sterownik GridLight"
+  }
+}

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridLight stanowisko 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: datasheet of a cheap bench prototype, read by the team now and by judges later
+   IDEA an engineering datasheet for a test bench: cobalt title strip, exact panels, a parts list with prices
+   PICTURE the bench in 3D, large: depot model, breadboard, laptop; every bought part labelled with name and price
+   COLOUR white ground, near-black ink, cobalt #1240e0 for strip and marks, red only for the 40 kW limit and trips
+   TYPE Space Grotesk 600 for titles and figures, Inter for text
+   LAYOUT strip; 3D view with the simulation panel beside it (panel under the view below 980px); parts table and notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1c,#e7ebf6);--mut:light-dark(#4b546a,#a2adc4);--pale:light-dark(#eef2ff,#121a2f);--line:light-dark(#d5dcf1,#28324e);--co:light-dark(#1240e0,#6d8eff);--red:light-dark(#c8261c,#ff6a5f);--amb:light-dark(#9a5b00,#f0b24a);--strip:light-dark(#1240e0,#10298f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,tr:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.band{padding:clamp(22px,3.4vw,44px) max(4vw,16px)}
+.top{background:var(--strip);color:#fff;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
+.top h1{font-size:clamp(30px,4.2vw,48px);line-height:1.05;text-wrap:balance;margin-bottom:10px}
+.top p{margin:0;max-width:62ch;color:#dde5ff}
+.figs{display:flex;flex-wrap:wrap;gap:14px 32px}
+.figs div{display:grid;gap:2px;transition:opacity .2s}
+.figs b{font:600 clamp(30px,3.6vw,42px)/1 "Space Grotesk",sans-serif;white-space:nowrap}
+.figs span{font-size:14px;color:#dde5ff}
+.figs .dim{opacity:.5}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:start;border-bottom:1px solid var(--line)}
+.view{position:sticky;top:0;height:min(80vh,740px);min-height:440px;background:radial-gradient(110% 80% at 45% 15%,var(--bg),var(--pale) 72%);overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ln line{stroke:var(--co);stroke-width:1.3}
+#ln circle{fill:var(--co);stroke:var(--bg);stroke-width:2}
+.lbs{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 93%,transparent);font:500 13px/1.2 Inter,sans-serif;white-space:nowrap;cursor:pointer;will-change:transform}
+.lb i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--co);color:var(--bg);font:600 12px/1 "Space Grotesk",sans-serif}
+.lb b{color:var(--co);font-weight:600}
+.lb.on{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
+.lb.off{display:none}
+.home{position:absolute;top:12px;right:12px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.hint{position:absolute;left:14px;bottom:10px;margin:0;font-size:13px;color:var(--mut);max-width:calc(100% - 28px);pointer-events:none}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--mut)}
+.nogl[hidden]{display:none}
+.panel{padding:20px max(2vw,16px) 24px;display:grid;gap:20px;border-left:1px solid var(--line)}
+.panel h3{font-size:15px;margin-bottom:8px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip,.seg button,.tg{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:14px;line-height:1.2}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--co);border-color:var(--co);color:var(--bg)}
+.pd{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.tgs{display:grid;gap:6px}
+.tg{display:flex;align-items:center;gap:10px;text-align:left}
+.sw{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .2s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg[aria-pressed=true] .sw{background:var(--co)}
+.tg[aria-pressed=true] .sw::after{transform:translateX(14px)}
+.read{background:var(--pale);border-radius:14px;padding:16px}
+.read h3{margin-bottom:4px}
+.bigrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font:600 clamp(40px,5vw,52px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.bigrow small{display:block;font-size:13px;color:var(--mut)}
+.meter{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 70%,var(--bg));margin:12px 0 14px}
+.meter i{display:block;height:100%;border-radius:5px;background:var(--co);transition:width .35s}
+.meter i.bad{background:var(--red)}
+.meter s{position:absolute;left:80%;top:-5px;bottom:-5px;width:2px;background:var(--red)}
+.row{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.4em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.bar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--line) 60%,var(--bg));overflow:hidden}
+.bar i{display:block;height:100%;background:var(--co);transition:width .35s}
+.row:last-child .bar i{background:var(--amb)}
+.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{margin:12px 0 0;font-size:14px;padding-left:10px;border-left:3px solid var(--co)}
+.st.bad{border-color:var(--red);color:var(--red)}
+.st.warn{border-color:var(--amb)}
+.cmp{width:100%;border-collapse:collapse;font-size:14px}
+.cmp th,.cmp td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp thead th{font-weight:600;font-size:13px;line-height:1.2;white-space:normal;cursor:pointer;vertical-align:bottom}
+.cmp tbody th{text-align:left;font-weight:500;color:var(--mut);white-space:normal}
+.cmp .act{background:var(--pale)}
+.cmp td.bad{color:var(--red)}
+.cmp small{display:block;font-size:12px}
+.bomh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;align-items:end;margin-bottom:16px}
+.bomh h2{font-size:clamp(26px,3vw,34px);line-height:1.1;text-wrap:balance}
+.bomh p{margin:0;max-width:56ch;color:var(--mut);font-size:15px}
+.scroll{overflow-x:auto}
+.parts{width:100%;border-collapse:collapse;font-size:15px}
+.parts th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+.parts td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.parts tbody tr{cursor:pointer}
+.parts tbody tr:hover,.parts tr.sel{background:var(--pale)}
+.parts tr.off{opacity:.5}
+.parts .r{text-align:right}
+.nw{white-space:nowrap}
+.parts tfoot td{font-weight:600;border-bottom:0;padding-top:12px}
+.nb{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--co);color:var(--bg);font:600 13px/1 "Space Grotesk",sans-serif}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px;margin-top:26px}
+.notes h3{font-size:17px;margin-bottom:6px}
+.notes p{margin:0;font-size:15px;color:var(--mut)}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.view{position:relative;height:min(64vh,600px)}.panel{border-left:0;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.panel{grid-template-columns:minmax(0,1fr)}.lb span,.lb b{display:none}.lb{padding:3px}.view{height:54svh;min-height:360px}.hint{display:none}
+table.parts{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top band">
+  <div>
+    <h1>GridLight Depot: stanowisko 12 V</h1>
+    <p>Makieta zajezdni na trzy autobusy przy przyłączu 40 kW. Jasność taśm LED to moc ładowania, 1 A na stole odpowiada 40 kW w zajezdni. Przełącz scenariusz i sposób ładowania, żeby zobaczyć, kiedy sterownik coś daje, a kiedy jest remis.</p>
+  </div>
+  <div class="figs">
+    <div id="f1"><b id="t1"></b><span>zestaw z jednym ESP32</span></div>
+    <div id="f2"><b id="t2"></b><span>z drugim ESP32 i prawdziwym OCPP</span></div>
+  </div>
+</header>
+
+<section class="stage">
+  <div class="view" id="view">
+    <svg id="ln"></svg>
+    <div class="lbs" id="lbs"></div>
+    <button type="button" class="home" id="home">Widok ogólny</button>
+    <p class="hint">Przeciągnij, żeby obrócić. Kółko lub dwa palce przybliżają. Numer pokazuje część z bliska.</p>
+    <p class="nogl" id="nogl" hidden>Ta przeglądarka nie uruchomiła grafiki 3D. Symulacja obok i lista części działają dalej.</p>
+  </div>
+  <aside class="panel">
+    <div>
+      <h3>Scenariusz</h3>
+      <div class="chips" id="pre"></div>
+      <p class="pd" id="pd"></p>
+    </div>
+    <div>
+      <h3>Sposób ładowania</h3>
+      <div class="seg" id="mode"></div>
+    </div>
+    <div class="read">
+      <h3>Teraz na makiecie</h3>
+      <div class="bigrow"><span class="big" id="tot">0</span><span>kW z sieci<small id="amp"></small></span></div>
+      <div class="meter"><i id="mt"></i><s title="limit 40 kW"></s></div>
+      <div id="rows"></div>
+      <p class="st" id="st"></p>
+    </div>
+    <div>
+      <h3 id="cmpH"></h3>
+      <table class="cmp" id="cmp"></table>
+    </div>
+    <div>
+      <h3>Ustawienia ręczne</h3>
+      <div class="seg" id="win" style="margin-bottom:6px"></div>
+      <div class="tgs" id="tgs"></div>
+    </div>
+    <div>
+      <h3>Wariant zestawu</h3>
+      <div class="seg" id="var"></div>
+    </div>
+  </aside>
+</section>
+
+<section class="band" id="bom">
+  <div class="bomh">
+    <h2 id="bomT"></h2>
+    <p>Kliknij wiersz, żeby obejrzeć część z bliska. Ceny orientacyjne z polskich sklepów, listopad 2026.</p>
+  </div>
+  <div class="scroll"><table class="parts stack" id="parts"></table></div>
+  <div class="notes">
+    <div><h3>Tor prądu</h3><p>Zasilacz 12 V, bezpiecznik 2 A, INA219, szyna +12 V, taśmy LED, IRLZ44N, masa. Taśma warsztatu idzie przez przełącznik prosto do masy, bo budynku sterownik nie steruje, tylko go mierzy na przyłączu.</p></div>
+    <div><h3>Skala</h3><p>1 A na stole to 40 kW. Wyjście ładowarki max 15 kW (0,375 A), biuro 5 kW, warsztat +15 kW. Najwięcej płynie przy stałym podziale ze skokiem: 1,25 A, więc zasilacz i bezpiecznik mają zapas. Wyłączenie „przyłącza” przy 1 A robi program. Model jest poglądowy: części w prawdziwych wymiarach, makieta i kable uproszczone.</p></div>
+    <div><h3>Taniej i bez ryzyka</h3><p>Jeśli pożyczymy z koła ESP32, płytki z przewodami i zasilacz, wydajemy ok. 80 zł. INA219 za 22 zł jest w gotronik. Bez AliExpress, bo dostawa przed nagraniem 6 i 7 grudnia jest niepewna.</p></div>
+  </div>
+</section>
+
+<script>
+{
+const LIM=40,BASE=5,SPIKE=15,MAXO=15,NEED=128;
+const P=[
+ {n:1,id:'mak',name:'Makieta zajezdni',short:'Makieta',price:15,role:'Tektura i farba, 3 autobusy z papieru lub z druku 3D, ładowarka i budynek z kartonu',real:'Gminna zajezdnia autobusów szkolnych'},
+ {n:2,id:'led',name:'Taśma LED 12 V (5050)',short:'Taśma LED',price:20,role:'Ok. 1,3 m z rolki: 2×15 cm przy każdym stanowisku, kawałek w biurze i w warsztacie. Jasność to moc',real:'Moc ładowania autobusów i pobór budynku'},
+ {n:3,id:'sw',name:'Przełącznik dźwigniowy',short:'Przełącznik',price:4,role:'Włącza taśmę w warsztacie: nagły pobór, którego sterownik nie kontroluje, tylko go widzi',real:'Sprężarka, myjnia, spawarka'},
+ {n:4,id:'psu',name:'Zasilacz 12 V 3 A z gniazdem DC',short:'Zasilacz 12 V',price:30,role:'Zasila całość. Wystarczy też stary zasilacz 12 V od 2 A wzwyż',real:'Sieć za przyłączem'},
+ {n:5,id:'fuse',name:'Bezpiecznik w przewodzie 2 A',short:'Bezpiecznik',price:5,role:'Fizyczna ochrona stanowiska. Limit 1 A „przyłącza” pilnuje program',real:'Zabezpieczenie przedlicznikowe'},
+ {n:6,id:'ina',name:'Czujnik prądu INA219',short:'INA219',price:22,role:'Jeden pomiar dla całej makiety, do 3,2 A, odczyt przez I²C',real:'Licznik na przyłączu'},
+ {n:7,id:'mos',name:'3× IRLZ44N, rezystory 220 Ω i 10 kΩ',short:'3× IRLZ44N',price:15,role:'Tranzystory sterowane z 3,3 V ściemniają taśmy stanowisk przez PWM',real:'Trzy wyjścia ładowarki DC 40 kW'},
+ {n:8,id:'esp',name:'ESP32 DevKit',short:'ESP32',price:35,role:'Czyta INA219, ustawia PWM, przez USB wymienia dane z laptopem',real:'Sterownik zajezdni'},
+ {n:9,id:'esp2',name:'Drugi ESP32 (opcja)',short:'ESP32 nr 2',price:35,opt:true,role:'Udaje ładowarkę: dostaje limity przez OCPP 1.6J (MicroOcpp) po Wi-Fi, laptop jest serwerem OCPP, pierwszy ESP32 zostaje licznikiem',real:'Ładowarka z obsługą Smart Charging'},
+ {n:10,id:'bb',name:'Płytki stykowe i przewody',short:'Płytki i przewody',price:15,role:'Wszystko bez lutowania, po nagraniu rozbieramy',real:'Okablowanie rozdzielnicy'},
+ {n:11,id:'lap',name:'Laptop',short:'Laptop',price:0,role:'Algorytm sterownika w Pythonie i wykres na żywo. Mamy',real:'Planer GridLight i panel dyspozytora'}
+];
+const PRE=[
+ {k:'Zwykły dzień',d:'Noc i 3 h w południe. Stały podział 3×10 kW też daje radę, więc mówimy wprost: remis.',s:{}},
+ {k:'Tylko noc',d:'Ładowanie tylko przez 11 h nocnej taryfy. Stały podział nie dobija autobusów, sterownik kończy na styk.',s:{H:11}},
+ {k:'Skok w warsztacie',d:'Ktoś włącza sprężarkę na 2 h. Stały 3×10 kW wyłącza przyłącze, bezpieczny 3×6,7 kW nie naładuje autobusów, sterownik ścina i wraca.',s:{ws:true}},
+ {k:'Późny powrót',d:'Autobus 3 wraca 3 h później. Sterownik daje pełną moc dwóm pierwszym, potem dociąga trzeci.',s:{late:true}},
+ {k:'Awaria czujnika',d:'Odłączamy przewód INA219. Sterownik przechodzi w tryb bezpieczny zamiast ładować w ciemno.',s:{sensor:false},mode:'ctl'}
+];
+const DEF={H:14,ws:false,late:false,sensor:true};
+const MODES={s10:'Stały 3×10 kW',s67:'Stały 3×6,7 kW',ctl:'Sterownik GridLight'};
+const HEAD={s10:'Stały<br>3×10 kW',s67:'Stały<br>3×6,7 kW',ctl:'Sterownik'};
+const WORD={1:'jeden autobus',2:'dwa autobusy',3:'trzy autobusy'};
+const S=Object.assign({mode:'ctl',v2:false},DEF);
+const f=v=>{const r=Math.round(v*10)/10;return(Number.isInteger(r)?String(r):r.toFixed(1)).replace('.',',')};
+const G=window.GLD={S,P,MODES,LIM,MAXO,f,subs:[],cur:null,fly:null,sel:null};
+const $=id=>document.getElementById(id);
+const t1=P.filter(p=>!p.opt).reduce((a,p)=>a+p.price,0),t2=P.reduce((a,p)=>a+p.price,0);
+
+function perBus(mode,b,n){if(mode==='s10')return 10;if(mode==='s67')return(LIM-BASE-SPIKE)/3;const av=S.sensor?LIM-b:LIM-BASE-SPIKE;return Math.min(MAXO,av/n)}
+function inst(){const b=BASE+(S.ws?SPIKE:0),pres=[1,1,S.late?0:1],n=pres[0]+pres[1]+pres[2],p=perBus(S.mode,b,n),out=pres.map(x=>x?p:0),total=b+out[0]+out[1]+out[2];return{b,out,total,n,over:total>LIM+1e-6,safe:S.mode==='ctl'&&!S.sensor}}
+function sim(mode){
+  const dt=.25,E=[0,0,0];let peak=0,trip=false;
+  for(let t=0;t<S.H-1e-9;t+=dt){
+    const b=BASE+(S.ws&&t<2?SPIKE:0),pres=[1,1,(S.late&&t<3)?0:1];
+    const want=pres.map((x,i)=>x&&E[i]<NEED-1e-6?1:0),n=want[0]+want[1]+want[2];
+    let p=[0,0,0];
+    if(n){const each=mode==='ctl'?Math.min(MAXO,(S.sensor?LIM-b:LIM-BASE-SPIKE)/n):mode==='s10'?10:(LIM-BASE-SPIKE)/3;p=want.map(w=>w?each:0)}
+    p=p.map((x,i)=>Math.min(x,(NEED-E[i])/dt));
+    const tot=b+p[0]+p[1]+p[2];peak=Math.max(peak,tot);
+    if(tot>LIM+1e-6){trip=true;break}
+    p.forEach((x,i)=>E[i]+=x*dt);
+  }
+  return{peak,trip,ready:E.filter(e=>e>=NEED-.5).length,short:E.reduce((a,e)=>a+Math.max(0,NEED-e),0)};
+}
+function matchPre(){return PRE.findIndex(p=>{const s=Object.assign({},DEF,p.s);return['H','ws','late','sensor'].every(k=>s[k]===S[k])})}
+function status(c){
+  if(c.tripped)return['bad','Pobór przekroczył 40 kW i zabezpieczenie przyłącza wyłączyło całą zajezdnię, razem z budynkiem.'];
+  if(c.over)return['bad',`Pobór ${f(c.total)} kW przy limicie 40 kW. Za chwilę zadziała zabezpieczenie.`];
+  if(S.mode==='s10')return['',`Każde wyjście dostaje 10 kW bez względu na budynek. Z przyłącza zostaje ${f(LIM-c.total)} kW niewykorzystane.`];
+  if(S.mode==='s67')return['',S.ws?'Przy włączonym warsztacie ten podział akurat wykorzystuje całe przyłącze. Przez resztę nocy marnuje 15 kW.':`Podział liczony na najgorszy pobór budynku (20 kW). Nie wyłączy przyłącza, ale teraz ${f(LIM-c.total)} kW leży odłogiem.`];
+  const p=c.out.find(x=>x)||0;
+  if(c.safe)return['warn',`Brak pomiaru z INA219. Sterownik zakłada najgorszy pobór budynku i ogranicza ładowanie do ${f(p)} kW na autobus, zamiast ładować w ciemno.`];
+  return['',`Sterownik mierzy przyłącze i rozdziela ${f(LIM-c.b)} kW wolnej mocy na ${WORD[c.n]}${p>=MAXO-1e-6?', każdy dostaje maksimum wyjścia (15 kW)':''}.`];
+}
+function render(c){
+  const pr=(el,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))));
+  pr($('mode'),S.mode);pr($('win'),S.H);pr($('var'),S.v2?'1':'0');
+  document.querySelectorAll('.tg').forEach(b=>b.setAttribute('aria-pressed',String(!!S[b.dataset.k])));
+  const pi=matchPre();document.querySelectorAll('.chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===pi)));
+  $('pd').textContent=pi>=0?PRE[pi].d:'Własne ustawienia scenariusza.';
+  $('tot').textContent=f(c.total);
+  $('amp').textContent=`${(c.total/LIM).toFixed(2).replace('.',',')} A na stole, limit 1 A`;
+  $('mt').style.width=Math.min(100,c.total/50*100)+'%';$('mt').className=c.over||c.tripped?'bad':'';
+  $('rows').innerHTML=[['Autobus 1',c.out[0],MAXO],['Autobus 2',c.out[1],MAXO],['Autobus 3',c.out[2],MAXO,S.late&&!c.tripped?'na trasie':''],['Budynek',c.b,20]].map(([n,v,m,x])=>`<div class="row"><span>${n}</span><span class="bar"><i style="width:${v/m*100}%"></i></span><span class="v">${x||f(v)+' kW'}</span></div>`).join('');
+  const st=status(c);$('st').className='st '+st[0];$('st').textContent=st[1];
+  $('cmpH').textContent=`Przez całe okno ładowania, ${S.H} h`;
+  const ms=['s10','s67','ctl'],Rr={};ms.forEach(m=>Rr[m]=sim(m));
+  const cell=(m,html,cls)=>`<td class="${m===S.mode?'act':''} ${cls||''}">${html}</td>`;
+  $('cmp').innerHTML=`<thead><tr><th></th>${ms.map(m=>`<th class="${m===S.mode?'act':''}" data-m="${m}">${HEAD[m]}</th>`).join('')}</tr></thead><tbody>
+<tr><th>Szczyt poboru</th>${ms.map(m=>cell(m,f(Rr[m].peak)+' kW'+(Rr[m].trip?'<small>wyłącza</small>':''),Rr[m].trip?'bad':'')).join('')}</tr>
+<tr><th>Gotowe do wyjazdu</th>${ms.map(m=>cell(m,Rr[m].ready+'/3',Rr[m].ready<3?'bad':'')).join('')}</tr>
+<tr><th>Brakuje energii</th>${ms.map(m=>cell(m,f(Rr[m].short)+' kWh',Rr[m].short>.5?'bad':'')).join('')}</tr></tbody>`;
+  $('f1').classList.toggle('dim',S.v2);$('f2').classList.toggle('dim',!S.v2);
+  document.querySelectorAll('#parts tr[data-id]').forEach(tr=>{tr.classList.toggle('sel',tr.dataset.id===G.sel);if(tr.dataset.id==='esp2')tr.classList.toggle('off',!S.v2)});
+}
+let tripped=false,tmr=0;
+function emit(){const i=inst();const c=tripped?Object.assign({},i,{out:[0,0,0],b:0,total:0,tripped:true}):Object.assign({},i,{tripped:false});G.cur=c;render(c);G.subs.forEach(fn=>fn(c,S))}
+function upd(){
+  const i=inst();
+  if(i.over&&S.mode!=='ctl'){if(!tripped&&!tmr)tmr=setTimeout(()=>{tmr=0;tripped=true;emit()},900)}
+  else{clearTimeout(tmr);tmr=0;tripped=false}
+  emit();
+}
+G.upd=upd;
+function seg(el,opts,key){el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;S[key]=key==='H'?+v:key==='v2'?v==='1':v;upd()}}
+seg($('mode'),[['s10','Stały<br>3×10 kW'],['s67','Stały<br>3×6,7 kW'],['ctl','Sterownik<br>GridLight']],'mode');
+seg($('win'),[['11','Noc, 11 h'],['14','Noc i południe, 14 h']],'H');
+seg($('var'),[['0',`1 ESP32<br>${t1} zł`],['1',`2 ESP32, OCPP<br>${t2} zł`]],'v2');
+$('tgs').innerHTML=[['ws','Warsztat włączony, +15 kW na 2 h'],['late','Autobus 3 wraca 3 h później'],['sensor','Czujnik INA219 podłączony']].map(([k,l])=>`<button type="button" class="tg" data-k="${k}"><span class="sw"></span>${l}</button>`).join('');
+$('tgs').onclick=e=>{const b=e.target.closest('.tg');if(!b)return;S[b.dataset.k]=!S[b.dataset.k];upd()};
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" class="chip" data-i="${i}">${p.k}</button>`).join('');
+$('pre').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const p=PRE[+b.dataset.i];Object.assign(S,DEF,p.s);if(p.mode)S.mode=p.mode;upd()};
+$('cmp').onclick=e=>{const th=e.target.closest('th[data-m]');if(th){S.mode=th.dataset.m;upd()}};
+$('t1').textContent=t1+' zł';$('t2').textContent=t2+' zł';
+$('bomT').textContent=`Całość za ${t1} zł, z prawdziwym OCPP ${t2} zł`;
+$('parts').innerHTML=`<thead><tr><th>Nr</th><th>Część</th><th>Na stanowisku</th><th>W prawdziwej zajezdni</th><th class="r">Cena</th></tr></thead><tbody>${P.map(p=>`<tr data-id="${p.id}" tabindex="0"><td><i class="nb">${p.n}</i></td><td><b>${p.name}</b></td><td>${p.role}</td><td>${p.real}</td><td class="r nw">${p.price?p.price+' zł':'mamy'}</td></tr>`).join('')}</tbody><tfoot><tr><td data-l=""></td><td data-l="" colspan="3">Razem z jednym ESP32</td><td data-l="" class="r nw">${t1} zł</td></tr><tr><td data-l=""></td><td data-l="" colspan="3">Razem z dwoma ESP32 (prawdziwe OCPP)</td><td data-l="" class="r nw">${t2} zł</td></tr></tfoot>`;
+function focus(id,scroll){
+  if(id==='esp2'&&!S.v2){S.v2=true;upd()}
+  G.sel=id==='home'?null:id;render(G.cur);G.fly&&G.fly(id);
+  if(scroll){const r=$('view').getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-80)$('view').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+}
+G.focus=focus;
+$('parts').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)focus(tr.dataset.id,true)};
+$('parts').onkeydown=e=>{const tr=e.target.closest('tr[data-id]');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();focus(tr.dataset.id,true)}};
+$('home').onclick=()=>focus('home');
+upd();
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const G=window.GLD,host=document.getElementById('view'),PI=Math.PI;
+let R=null;
+try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){document.getElementById('nogl').hidden=false}
+if(R)main();
+function main(){
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+host.prepend(R.domElement);
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+const cam=new THREE.PerspectiveCamera(36,1,.3,900);
+const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=1.45;ctl.minDistance=5;ctl.maxDistance=240;
+scene.add(new THREE.HemisphereLight('#ffffff','#b49c7c',.5));
+const sun=new THREE.DirectionalLight('#fff4e6',2.1);sun.position.set(-35,85,45);sun.target.position.set(5,0,-3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-72,right:72,top:60,bottom:-60,near:20,far:220});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target);
+
+const std=(c,r=.6,m=0,x)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},x||{}));
+const K={black:std('#18191b',.5),pcb:std('#131517',.55),metal:std('#b9bdc3',.28,.95),gold:std('#d6aa45',.3,1),white:std('#f3f3f0',.42),rub:std('#141414',.85),card:std('#c2a679',.92),cardG:std('#d8d3c9',.88),roof:std('#8f9296',.8),alu:std('#c5c8ce',.3,.8),grey:std('#5d6166',.6,.3),tape:std('#f0f0ec',.5)};
+const ANI=R.capabilities.getMaxAnisotropy();
+function tex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANI;return t}
+function add(geo,mat,x,y,z,p,sh){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=sh!==false;m.receiveShadow=true;(p||scene).add(m);return m}
+const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),RB=(w,h,d,r,s)=>new RoundedBoxGeometry(w,h,d,s||3,r),CY=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||24);
+function dec(w,h,o,x,y,z,ry,p,rx){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),o.isMaterial?o:std('#ffffff',.6,0,o));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);m.receiveShadow=true;(p||scene).add(m);return m}
+function wire(pts,r,c,p){const cv=new THREE.CatmullRomCurve3(pts.map(a=>new THREE.Vector3(a[0],a[1],a[2])));const m=new THREE.Mesh(new THREE.TubeGeometry(cv,pts.length*14,r,8,false),typeof c==='string'?std(c,.45):c);m.castShadow=true;(p||scene).add(m);return m}
+const txt=(g,s,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.fillText(s,x,y)};
+const WP=(o,x,y,z)=>{o.updateMatrixWorld(true);const v=o.localToWorld(new THREE.Vector3(x,y,z));return[v.x,v.y,v.z]};
+
+/* desk */
+const wood=tex(1024,512,(g,w,h)=>{g.fillStyle='#b9895a';g.fillRect(0,0,w,h);for(let i=0;i<300;i++){const y=Math.random()*h;g.strokeStyle=`rgba(${70+Math.random()*50|0},${40+Math.random()*30|0},20,${.05+Math.random()*.16})`;g.lineWidth=.5+Math.random()*2.5;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*.005+i)*5+Math.sin(x*.021+i*1.7)*1.5);g.stroke()}});
+add(RB(106,3,64,.5,2),std('#ffffff',.55,0,{map:wood}),5,-1.5,-3);
+
+/* depot base, 50 x 36 cm, printed top */
+const X=x=>(x+37)*20,Z=z=>(z+22)*20,BAYS=[-30,-22,-14];
+const prn=tex(1000,720,(g,w,h)=>{
+  g.fillStyle='#5f6367';g.fillRect(0,0,w,h);
+  for(let i=0;i<16000;i++){const v=Math.random()<.5?255:0;g.fillStyle=`rgba(${v},${v},${v},${Math.random()*.07})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.fillStyle='#6c7074';g.fillRect(0,Z(3),X(2.5),h-Z(3));
+  g.fillStyle='#6d8c4c';g.fillRect(X(2.5),Z(4.5),w-X(2.5),h-Z(4.5));
+  for(let i=0;i<2500;i++){g.fillStyle=`rgba(40,70,20,${Math.random()*.25})`;g.fillRect(X(2.5)+Math.random()*(w-X(2.5)),Z(4.5)+Math.random()*(h-Z(4.5)),3,3)}
+  g.fillStyle='#86898c';g.fillRect(X(-7),Z(-20),X(12)-X(-7),Z(-5.5)-Z(-20));
+  g.save();g.beginPath();g.rect(X(-26),0,X(-18)-X(-26),Z(-19.3));g.clip();g.fillStyle='#cfae3a';g.fillRect(0,0,w,h);g.strokeStyle='rgba(30,30,30,.55)';g.lineWidth=6;for(let x=X(-26)-60;x<X(-18);x+=22){g.beginPath();g.moveTo(x,Z(-19.3));g.lineTo(x+54,0);g.stroke()}g.restore();
+  g.setLineDash([26,20]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=4;g.beginPath();g.moveTo(0,Z(8.5));g.lineTo(X(2.5),Z(8.5));g.stroke();g.setLineDash([]);
+  g.strokeStyle='#f2f2ee';g.lineWidth=4;
+  BAYS.forEach((c,i)=>{[-3.6,3.6].forEach(s=>{g.beginPath();g.moveTo(X(c+s),Z(-19.2));g.lineTo(X(c+s),Z(-2.4));g.stroke()});txt(g,String(i+1),X(c),Z(-.4),'700 44px Arial','rgba(255,255,255,.9)','center')});
+  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.moveTo(X(-25),Z(11));g.lineTo(X(-22),Z(10));g.lineTo(X(-22),Z(10.6));g.lineTo(X(-18),Z(10.6));g.lineTo(X(-18),Z(11.4));g.lineTo(X(-22),Z(11.4));g.lineTo(X(-22),Z(12));g.closePath();g.fill();
+  txt(g,'Zajezdnia gminna · makieta 1:100',X(-36),Z(13.3),'500 22px Arial','rgba(255,255,255,.8)');
+});
+add(B(50,.6,36),[K.card,K.card,std('#ffffff',.85,0,{map:prn}),K.card,K.card,K.card],-12,.3,-4);
+
+/* buses */
+const busM=std('#f4f4f1',.38);
+const busSide=(frontRight,doors)=>tex(1120,230,(g,w,h)=>{
+  g.fillStyle='#f4f4f1';g.fillRect(0,0,w,h);const at=d=>frontRight?w-d:d;
+  g.fillStyle='#1a2330';g.fillRect(30,20,w-60,96);g.fillStyle='#f4f4f1';for(let d=150;d<w-40;d+=128)g.fillRect(at(d)-4,20,8,96);
+  g.fillStyle='#1240e0';g.fillRect(0,172,w,16);
+  txt(g,'AUTOBUS SZKOLNY',at(330),156,'700 30px Arial','#1240e0','center');
+  if(doors)[[40,92],[540,92]].forEach(([d,dw])=>{const x=Math.min(at(d),at(d+dw));g.fillStyle='#202a38';g.fillRect(x,20,dw,h-40);g.fillStyle='#f4f4f1';g.fillRect(x+dw/2-2,20,4,h-40)});
+  g.fillStyle='#9aa0a8';g.fillRect(at(1010)-18,128,36,26);
+  g.fillStyle='#1c1c1c';[190,890].forEach(d=>{g.beginPath();g.arc(at(d),h+18,66,PI,0);g.fill()});
+});
+const sideA=busSide(false,false),sideB=busSide(true,true);
+const busFront=tex(200,250,(g,w,h)=>{g.fillStyle='#f4f4f1';g.fillRect(0,0,w,h);g.fillStyle='#0e0e10';g.fillRect(14,8,w-28,26);txt(g,'SZKOLNY',w/2,29,'700 20px Arial','#ffa21f','center');g.fillStyle='#1a2330';g.beginPath();g.roundRect(8,42,w-16,118,10);g.fill();g.fillStyle='#1240e0';g.fillRect(0,176,w,12);g.fillStyle='#fffbe8';g.fillRect(14,198,38,16);g.fillRect(w-52,198,38,16);g.fillStyle='#fff';g.fillRect(70,222,60,16);g.strokeStyle='#444';g.strokeRect(70,222,60,16)});
+const busRear=tex(200,250,(g,w,h)=>{g.fillStyle='#f4f4f1';g.fillRect(0,0,w,h);g.fillStyle='#1a2330';g.beginPath();g.roundRect(30,30,w-60,70,8);g.fill();g.fillStyle='#1240e0';g.fillRect(0,176,w,12);g.fillStyle='#c0261e';g.fillRect(12,150,30,60);g.fillRect(w-42,150,30,60);g.fillStyle='#fff';g.fillRect(70,214,60,16);g.strokeStyle='#444';g.strokeRect(70,214,60,16)});
+const buses=[];
+BAYS.forEach(c=>{
+  const g=new THREE.Group();g.position.set(c,.6,-10.5);scene.add(g);
+  add(RB(2.6,3,12,.32,3),busM,0,2.05,0,g);
+  dec(11.2,2.3,{map:sideA,roughness:.4},1.302,2.05,0,PI/2,g);
+  dec(11.2,2.3,{map:sideB,roughness:.4},-1.302,2.05,0,-PI/2,g);
+  dec(2,2.5,{map:busFront,roughness:.35},0,2.0,6.002,0,g);
+  dec(2,2.5,{map:busRear,roughness:.4},0,2.0,-6.002,PI,g);
+  add(RB(2.1,.32,4.6,.08,2),K.grey,0,3.7,-1.2,g);
+  [[3.7,1.16],[3.7,-1.16],[-3.3,1.16],[-3.3,-1.16]].forEach(([z,x])=>{const t=add(CY(.52,.52,.34,28),K.rub,x,.52,z,g);t.rotation.z=PI/2;const hb=add(CY(.28,.28,.35,18),K.metal,x+Math.sign(x)*.01,.52,z,g);hb.rotation.z=PI/2});
+  buses.push(g);
+});
+
+/* charger with three outputs */
+add(RB(4,6.5,2,.25,3),K.white,-22,.6+3.25,-20.5);
+const chS=tex(260,160,(g,w,h)=>{g.fillStyle='#0d1626';g.fillRect(0,0,w,h);for(let i=0;i<3;i++){txt(g,String(i+1),48+i*80,36,'600 22px Arial','#8fa6d8','center');g.fillStyle='#1f2d4a';g.fillRect(20+i*80,52,56,92);g.fillStyle='#3f6bff';g.fillRect(20+i*80,92,56,52)}});
+dec(2.6,1.6,{map:chS,emissiveMap:chS,emissive:'#ffffff',emissiveIntensity:.7,roughness:.3},-22,.6+5,-19.495);
+const chL=tex(280,60,(g,w,h)=>{g.fillStyle='#f3f3f0';g.fillRect(0,0,w,h);txt(g,'DC 40 kW · 3 wyjścia',w/2,40,'600 24px Arial','#1240e0','center')});
+dec(3.2,.7,{map:chL},-22,.6+1.5,-19.495);
+add(B(3.4,.5,.3),K.black,-22,.6+3.6,-19.35);
+const cables=[-23.2,-22,-20.8].map((x,i)=>{const c=BAYS[i];return wire([[x,.6+3.5,-19.3],[x,.6+1.2,-18.8],[(x+c)/2,.6+.3,-18],[c+1,.6+.25,-17.2],[c+1,.6+1.6,-16.75],[c+1,.6+2.4,-16.53]],.12,K.black)});
+
+/* building: office and workshop hall */
+const winPair=(w,h,fn)=>[tex(w,h,g=>fn(g,false)),tex(w,h,g=>fn(g,true))];
+const winDraw=(g,em,x,y,ww,hh)=>{if(em){g.fillStyle='#fff';g.fillRect(x+4,y+4,ww-8,hh-8);return}g.fillStyle='#3a3f45';g.fillRect(x,y,ww,hh);g.fillStyle='#2a3542';g.fillRect(x+4,y+4,ww-8,hh-8);g.fillStyle='#3a3f45';g.fillRect(x+ww/2-2,y,4,hh)};
+const offF=winPair(400,350,(g,em)=>{g.fillStyle=em?'#000':'#dbd5ca';g.fillRect(0,0,400,350);[40,160,280].forEach(x=>winDraw(g,em,x,50,80,80));winDraw(g,em,40,210,80,80);winDraw(g,em,280,210,80,80);if(em){g.fillStyle='#666';g.fillRect(166,206,68,138)}else{g.fillStyle='#3a3f45';g.fillRect(160,200,80,150);txt(g,'ZAJEZDNIA',200,186,'700 26px Arial','#2b2f34','center');g.fillStyle='#bdb6a9';g.fillRect(0,332,160,18);g.fillRect(240,332,160,18)}});
+const offS=winPair(400,350,(g,em)=>{g.fillStyle=em?'#000':'#dbd5ca';g.fillRect(0,0,400,350);[40,160,280].forEach(x=>{winDraw(g,em,x,50,80,80);winDraw(g,em,x,210,80,80)});if(!em){g.fillStyle='#bdb6a9';g.fillRect(0,332,400,18)}});
+const hallF=winPair(450,275,(g,em)=>{g.fillStyle=em?'#000':'#cbc5ba';g.fillRect(0,0,450,275);for(let x=40;x<400;x+=62){if(em){g.fillStyle='#fff';g.fillRect(x+3,24,52,32)}else{g.fillStyle='#3a3f45';g.fillRect(x,20,58,40);g.fillStyle='#2a3542';g.fillRect(x+3,24,52,32)}}if(!em)[[40,200],[250,410]].forEach(([a,b])=>{g.fillStyle='#9ea3a8';g.fillRect(a,85,b-a,190);g.strokeStyle='#80858a';g.lineWidth=2;for(let y=92;y<275;y+=11){g.beginPath();g.moveTo(a,y);g.lineTo(b,y);g.stroke()}})});
+const hallS=winPair(600,275,(g,em)=>{g.fillStyle=em?'#000':'#cbc5ba';g.fillRect(0,0,600,275);for(let x=40;x<560;x+=64){if(em){g.fillStyle='#fff';g.fillRect(x+3,24,54,32)}else{g.fillStyle='#3a3f45';g.fillRect(x,20,60,40);g.fillStyle='#2a3542';g.fillRect(x+3,24,54,32)}}});
+const emM=(p)=>std('#ffffff',.85,0,{map:p[0],emissiveMap:p[1],emissive:'#ffd59a',emissiveIntensity:0});
+const emOff=[emM(offF),emM(offS)],emHall=[emM(hallF),emM(hallS)];
+add(B(8,7,8),K.cardG,-2,.6+3.5,-15);add(B(8.3,.3,8.3),K.roof,-2,.6+7.15,-15);
+add(B(9,5.5,12),K.cardG,6.5,.6+2.75,-13);add(B(9.3,.3,12.3),K.roof,6.5,.6+5.65,-13);
+dec(8,7,emOff[0],-2,.6+3.5,-10.995);dec(8,7,emOff[1],-6.005,.6+3.5,-15,-PI/2);
+dec(9,5.5,emHall[0],6.5,.6+2.75,-6.995);dec(12,5.5,emHall[1],11.005,.6+2.75,-13,PI/2);
+const sky=std('#dfe6ee',.3,0,{emissive:'#ffe2b5',emissiveIntensity:0});emHall.push(sky);
+dec(1.6,10,sky,6.5,.6+5.81,-13,0,scene,-PI/2);
+const offL=new THREE.PointLight('#ffd9a8',0,25,2);offL.position.set(-2,3,-9.6);
+const hallL=new THREE.PointLight('#ffd9a8',0,25,2);hallL.position.set(6.5,2.6,-5.6);scene.add(offL,hallL);
+
+/* connection cabinet, switch, terminal block on the model */
+add(RB(3.2,4.6,1.6,.15,2),std('#cfd1cb',.6),10.5,.6+2.3,7.2);
+const cabT=tex(160,230,(g,w,h)=>{g.fillStyle='#cfd1cb';g.fillRect(0,0,w,h);g.strokeStyle='#9a9d97';g.lineWidth=3;g.strokeRect(10,10,w-20,h-20);g.fillStyle='#1d2228';g.fillRect(40,36,80,40);txt(g,'40 kW',80,64,'600 20px Arial','#7cf0a0','center');txt(g,'Przyłącze',80,116,'600 22px Arial','#2a2e33','center');g.fillStyle='#f2c230';g.beginPath();g.moveTo(80,138);g.lineTo(110,192);g.lineTo(50,192);g.closePath();g.fill();g.fillStyle='#111';g.beginPath();g.moveTo(84,150);g.lineTo(72,172);g.lineTo(81,172);g.lineTo(76,186);g.lineTo(89,164);g.lineTo(80,164);g.closePath();g.fill()});
+dec(3,4.3,{map:cabT},10.5,.6+2.3,8.005);
+const indM=std('#2ecc71',.4,0,{emissive:'#2ecc71',emissiveIntensity:1.6});
+add(new THREE.SphereGeometry(.18,16,12),indM,11.55,.6+4.25,8.05);
+const swG=new THREE.Group();swG.position.set(6,.6,10);scene.add(swG);
+add(B(1.6,.35,1.1),K.black,0,.175,0,swG);add(CY(.38,.38,.18,6),K.metal,0,.44,0,swG);add(CY(.22,.22,.32,18),K.metal,0,.66,0,swG);
+const lev=new THREE.Group();lev.position.set(0,.8,0);swG.add(lev);add(CY(.07,.05,1.1,12),K.metal,0,.55,0,lev);lev.rotation.x=-.45;
+const swL=tex(220,60,(g,w,h)=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,w,h);txt(g,'warsztat',w/2,40,'600 28px Arial','#222','center')});
+dec(2.2,.6,{map:swL},6,.605,11.3,0,scene,-PI/2);
+add(B(.8,.8,3),std('#2f8f4e',.5),12.2,.6+.4,1.7);
+[.5,1.1,1.7,2.3,2.9].forEach(z=>add(CY(.16,.16,.06,12),K.metal,12.2,.6+.83,z));
+
+/* LED strips around each bay */
+const glowT=tex(64,256,(g,w,h)=>{g.translate(w/2,h/2);g.scale(1,4);const r=g.createRadialGradient(0,0,0,0,0,30);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(-32,-32,64,64)});
+const LEDG=B(.5,.14,.5),bays=[];
+BAYS.forEach(c=>{
+  const em=std('#fbfbf8',.35,0,{emissive:'#e9f0ff',emissiveIntensity:0});
+  const im=new THREE.InstancedMesh(LEDG,em,18),mm=new THREE.Matrix4();let k=0;
+  [-3,3].forEach(s=>{add(B(.8,.05,15),K.tape,c+s,.625,-11,scene,false);for(let j=0;j<9;j++){mm.makeTranslation(c+s,.72,-18.2+j*1.8);im.setMatrixAt(k++,mm)}});
+  scene.add(im);
+  const gl=[-3,3].map(s=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(3.8,17.5),new THREE.MeshBasicMaterial({map:glowT,color:'#d6e2ff',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));m.rotation.x=-PI/2;m.position.set(c+s,.66,-11);scene.add(m);return m});
+  const pl=new THREE.PointLight('#e4ecff',0,30,2);pl.position.set(c,2.2,-11);scene.add(pl);
+  bays.push({em,gl,pl,lv:0});
+});
+
+/* breadboards */
+function bbTex(cols){return tex(Math.round(cols*25.4+50),550,(g,w,h)=>{
+  g.fillStyle='#f2f1eb';g.fillRect(0,0,w,h);
+  const hole=(x,y)=>{g.fillStyle='#c9c8c0';g.fillRect(x-6,y-6,12,12);g.fillStyle='#2a2a2a';g.fillRect(x-3.5,y-3.5,7,7)};
+  for(let i=0;i<cols;i++){const x=37.7+i*25.4;for(let r=0;r<5;r++){hole(x,125+r*25.4);hole(x,h-125-r*25.4)}if(i%6!==5){hole(x,42);hole(x,67.4);hole(x,h-42);hole(x,h-67.4)}}
+  g.fillStyle='#dedcd4';g.fillRect(0,h/2-11,w,22);
+  g.fillStyle='#d23b30';g.fillRect(10,20,w-20,3);g.fillRect(10,h-90,w-20,3);
+  g.fillStyle='#2b5bd7';g.fillRect(10,88,w-20,3);g.fillRect(10,h-23,w-20,3);
+  g.font='14px Arial';g.fillStyle='#8c8b84';for(let i=0;i<cols;i+=5)g.fillText(String(i+1),31+i*25.4,112);
+})}
+const bbM=t=>[K.white,K.white,std('#ffffff',.55,0,{map:t}),K.white,K.white,K.white];
+add(B(16.5,.85,5.5),bbM(bbTex(63)),30,.425,-1);
+const half=add(B(8.2,.85,5.5),bbM(bbTex(30)),30,.425,-6.8);
+
+/* ESP32 DevKit */
+const espT=tex(520,280,(g,w,h)=>{g.fillStyle='#121416';g.fillRect(0,0,w,h);for(let i=0;i<15;i++){const x=82.2+i*25.4;[25.7,254.3].forEach(y=>{g.fillStyle='#caa24a';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#121416';g.beginPath();g.arc(x,y,3.5,0,7);g.fill()})}
+  const L1=['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'],L2=['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+  g.font='11px Arial';g.fillStyle='#e8e8e8';g.textAlign='center';L1.forEach((s,i)=>g.fillText(s,82.2+i*25.4,52));L2.forEach((s,i)=>g.fillText(s,82.2+i*25.4,236));
+  txt(g,'ESP32 DEVKIT',140,146,'600 18px Arial','#e8e8e8','center')});
+const shT=tex(175,160,(g,w,h)=>{g.fillStyle='#c9ccd1';g.fillRect(0,0,w,h);g.strokeStyle='#aeb2b8';g.lineWidth=2;g.strokeRect(6,6,w-12,h-12);txt(g,'ESP32-WROOM-32',w/2,72,'600 15px Arial','#55595f','center');txt(g,'Wi-Fi + BT',w/2,96,'13px Arial','#6a6e74','center')});
+const antT=tex(70,170,(g,w,h)=>{g.fillStyle='#14202c';g.fillRect(0,0,w,h);g.strokeStyle='#c8a046';g.lineWidth=4;g.beginPath();let x=12;g.moveTo(12,10);for(let y=10;y<160;y+=18){g.lineTo(x,y);x=x===12?58:12;g.lineTo(x,y)}g.stroke()});
+const espTop=std('#ffffff',.5,0,{map:espT}),shTop=std('#ffffff',.35,.7,{map:shT});
+function esp(x,z){
+  const g=new THREE.Group();g.position.set(x,.85,z);scene.add(g);
+  [-1,1].forEach(s=>add(B(3.81,.25,.25),K.black,0,.125,s*1.143,g));
+  add(B(5.2,.16,2.8),[K.pcb,K.pcb,espTop,K.pcb,K.pcb,K.pcb],0,.33,0,g);
+  add(B(2.55,.08,1.8),std('#17222e',.5),1,.45,0,g);
+  add(B(1.75,.3,1.6),[K.metal,K.metal,shTop,K.metal,K.metal,K.metal],.62,.64,0,g);
+  dec(.7,1.7,{map:antT},1.9,.492,0,0,g,-PI/2);
+  add(B(.62,.28,.76),K.metal,-2.42,.55,0,g);
+  add(B(1,.45,.8),K.black,-3.25,.55,0,g);
+  [-.95,.95].forEach(zz=>{add(B(.36,.16,.36),K.metal,-1.9,.49,zz,g);add(CY(.1,.1,.08,12),K.black,-1.9,.6,zz,g)});
+  add(B(.65,.15,.35),K.black,-1.15,.485,-.62,g);
+  add(B(.15,.08,.1),std('#2f8cff',.4,0,{emissive:'#2f8cff',emissiveIntensity:3}),-1.55,.45,.75,g);
+  const im=new THREE.InstancedMesh(B(.09,.05,.09),K.gold,30),m=new THREE.Matrix4();let k=0;
+  [-1.143,1.143].forEach(zz=>{for(let i=0;i<15;i++){m.makeTranslation(-1.778+i*.254,.435,zz);im.setMatrixAt(k++,m)}});g.add(im);
+  return g;
+}
+const espA=esp(25.3,-1),espB=esp(30,-6.8);
+
+/* MOSFETs and resistors */
+const mosT=tex(100,90,(g,w,h)=>{g.fillStyle='#161616';g.fillRect(0,0,w,h);txt(g,'IRLZ44N',w/2,44,'600 17px Arial','#bcbcbc','center')});
+const mosB=std('#161616',.5),mosF=std('#ffffff',.5,0,{map:mosT}),MX=[29.6,31.8,34];
+MX.forEach(x=>{const g=new THREE.Group();g.position.set(x,.85,.8);scene.add(g);
+  [-.254,0,.254].forEach(dx=>add(B(.08,.45,.05),K.metal,dx,.225,0,g));
+  add(B(1,.9,.45),[mosB,mosB,mosB,mosB,mosF,mosB],0,.9,0,g);
+  add(B(1,.7,.13),K.metal,0,1.7,-.16,g);
+  const hl=add(CY(.17,.17,.15,16),K.black,0,1.78,-.16,g);hl.rotation.x=PI/2});
+const resT=b=>tex(32,128,(g,w,h)=>{g.fillStyle='#d8c39a';g.fillRect(0,0,w,h);[[30,b[0]],[46,b[1]],[62,b[2]],[96,'#c9a227']].forEach(([y,c])=>{g.fillStyle=c;g.fillRect(0,y,w,9)})});
+const r220=std('#ffffff',.6,0,{map:resT(['#d22','#d22','#7a4a1e'])}),r10k=std('#ffffff',.6,0,{map:resT(['#7a4a1e','#111','#f08a18'])});
+function resistor(x,z,mat){const g=new THREE.Group();g.position.set(x,.85,z);scene.add(g);const b=add(CY(.1,.1,.62,14),mat,0,.2,0,g);b.rotation.z=PI/2;[-1,1].forEach(d=>{add(B(.3,.03,.03),K.metal,d*.38,.2,0,g);add(B(.03,.22,.03),K.metal,d*.52,.1,0,g)})}
+MX.forEach(x=>{resistor(x-.87,0,r220);resistor(x-.1,-.55,r10k)});
+
+/* INA219 module */
+const inaT=tex(250,220,(g,w,h)=>{g.fillStyle='#4a2a80';g.fillRect(0,0,w,h);txt(g,'INA219',88,122,'700 22px Arial','#efe9ff','center');txt(g,'VCC GND SCL SDA',w/2,168,'12px Arial','#efe9ff','center');g.fillStyle='#caa24a';for(let i=0;i<6;i++){g.beginPath();g.arc(61.5+i*25.4,192,7,0,7);g.fill()}});
+const ina=new THREE.Group();ina.position.set(36.6,.85,-1.9);scene.add(ina);
+add(B(1.52,.25,.25),K.black,0,.125,.85,ina);
+add(B(2.5,.16,2.2),[K.pcb,K.pcb,std('#ffffff',.5,0,{map:inaT}),K.pcb,K.pcb,K.pcb],0,.33,0,ina);
+add(B(.62,.16,.32),K.black,.6,.49,-.05,ina);add(B(.3,.08,.3),K.black,.62,.45,.42,ina);
+add(B(1.1,.85,.75),std('#2a6fd0',.5),0,.835,-.72,ina);
+[-.27,.27].forEach(x=>add(CY(.17,.17,.06,14),K.metal,x,1.29,-.72,ina));
+
+/* DC socket, fuse, adapter */
+add(B(1.2,.9,1.6),K.black,44.2,.45,-6);
+const sock=add(CY(.42,.42,.8,20),K.black,45.1,.5,-6);sock.rotation.z=PI/2;
+const plug=add(CY(.33,.33,1.1,20),std('#262626',.5),45.9,.5,-6);plug.rotation.z=PI/2;
+add(B(1,.55,.7),std('#2f8f4e',.5),44,1.17,-6);[-6.17,-5.83].forEach(z=>add(CY(.14,.14,.06,12),K.metal,44,1.47,z));
+const fb=add(CY(.42,.42,1.7,20),K.black,40.6,.45,-6.4);fb.rotation.z=PI/2;
+[41.6,39.6].forEach(x=>{const c=add(CY(.36,.36,.45,20),std('#222',.6),x,.45,-6.4);c.rotation.z=PI/2});
+const ad=new THREE.Group();ad.position.set(48,0,13);ad.rotation.y=.35;scene.add(ad);
+add(RB(8.6,3.2,5,.6,3),std('#1b1b1d',.75),0,1.6,0,ad);
+const adT=tex(240,120,(g,w,h)=>{g.fillStyle='#1b1b1d';g.fillRect(0,0,w,h);txt(g,'12 V  3 A',w/2,58,'600 34px Arial','#9b9ea4','center');txt(g,'zasilacz impulsowy',w/2,92,'18px Arial','#6f7278','center')});
+dec(4.8,2.4,{map:adT,roughness:.75},0,3.205,0,0,ad,-PI/2);
+
+/* laptop */
+const L=new THREE.Group();L.position.set(40,0,-20);L.rotation.y=-.1;scene.add(L);
+add(RB(30.4,1.5,21.2,.5,3),K.alu,0,.75,0,L);
+const kbT=tex(1350,525,(g,w,h)=>{g.fillStyle='#b9bcc2';g.fillRect(0,0,w,h);g.fillStyle='#26282c';g.beginPath();g.roundRect(18,10,w-36,h-20,18);g.fill();let y=24;[[14,46],[14,70],[14,70],[13,70],[12,70]].forEach(([n,kh])=>{const kw=(w-80-(n-1)*12)/n;for(let i=0;i<n;i++){g.fillStyle='#111214';g.beginPath();g.roundRect(40+i*(kw+12),y,kw,kh,8);g.fill()}y+=kh+12});const kw=(w-80-9*12)/12;[1,1,1.2,6,1.2,1,1,1].reduce((x,u)=>{g.fillStyle='#111214';g.beginPath();g.roundRect(x,y,kw*u,70,8);g.fill();return x+kw*u+12},40)});
+dec(27,10.5,{map:kbT,roughness:.5},0,1.503,-3.9,0,L,-PI/2);
+dec(11.5,7.2,std('#b7bac0',.35,.6),0,1.503,5.8,0,L,-PI/2);
+add(B(1.4,.5,.9),K.black,-15.9,.75,-1,L);
+const usbPlugB=add(B(1.4,.5,.9),K.black,-15.9,.75,2.2,L);
+const lid=new THREE.Group();lid.position.set(0,1.5,-10.35);lid.rotation.x=-.26;L.add(lid);
+add(RB(30.4,20.6,.5,.4,3),K.alu,0,10.3,0,lid);
+add(B(29.4,19.6,.04),std('#0c0c0d',.3),0,10.4,.25,lid,false);
+const scrC=document.createElement('canvas');scrC.width=1024;scrC.height=640;const sg=scrC.getContext('2d');
+const scrT=new THREE.CanvasTexture(scrC);scrT.colorSpace=THREE.SRGBColorSpace;scrT.anisotropy=ANI;
+const scr=new THREE.Mesh(new THREE.PlaneGeometry(27.6,17.25),new THREE.MeshBasicMaterial({map:scrT,toneMapped:false}));scr.position.set(0,10.6,.28);lid.add(scr);
+
+/* wires */
+const MW=['#f39c12','#27ae60','#2f80ed'];
+const red=std('#d63031',.45),blk=std('#202020',.5),usbM=std('#8a8f96',.5);
+wire([WP(ad,-4.4,1,1.2),[44.6,.22,9],[47.5,.22,2],[47.8,.3,-5.2],[47.2,.45,-6],[46.45,.5,-6]],.2,K.black);
+wire([WP(ad,4.4,1,-1),[54,.22,9],[57.3,.22,6],[58.5,-3,5],[58.6,-12,5]],.22,K.black);
+wire([[43.4,1.2,-6.17],[42.8,.5,-6.35],[42.1,.45,-6.4]],.1,red);
+wire([[39.1,.45,-6.4],[38.2,.45,-5.6],[37,.9,-3.7],[36.33,1.5,-3.05]],.1,red);
+wire([[36.87,1.5,-3.05],[37.5,1.5,-3.45],[37.9,.87,-3.33]],.09,red);
+wire([[43.4,1.2,-5.83],[42,.3,-4.6],[39.5,.35,-3.6],[38.1,.87,-3.08]],.1,blk);
+wire([[22.3,.87,-3.33],[21.4,.3,-3.6],[18,.2,-2.5],[14.5,.2,.2],[13.3,.85,.5],[12.65,1,.5]],.1,red);
+MX.forEach((x,i)=>wire([[x,.87,1.5],[x,.35,2.4],[x-3,.2,3.2+.25*i],[17,.2,2.4+.3*i],[13.4,.85,1.1+.6*i],[12.65,1,1.1+.6*i]],.08,MW[i]));
+wire([[22.6,.87,1.33],[21.5,.25,2.4],[17,.2,3.9],[13.4,.85,2.9],[12.65,1,2.9]],.1,blk);
+const wA=MX.map((x,i)=>wire([[24.6+.6*i,.87,.5],[24.8+.6*i,1.5,.62],[(24.6+x)/2,1.6+.2*i,.35],[x-1.39,1.2,0],[x-1.39,.87,0]],.06,MW[i]));
+const wB=MX.map((x,i)=>wire([[28.6+.6*i,.87,-5.3],[28.8+.6*i,2.2,-4.6],[(28.6+x)/2,2.4+.15*i,-1.6],[x-1.39,1.5,-.3],[x-1.39,.87,0]],.06,MW[i]));
+const IC=['#d63031','#222222','#f1c40f','#27ae60'];
+const i2cOk=IC.map((c,i)=>wire([[23.4+.45*i,.87,-2.5],[23.6+.45*i,1.6,-2.8],[30,2.5+.15*i,-2.2],[35.96+.254*i,1.6,-.6],[35.96+.254*i,.87,-.52]],.06,c));
+const i2cLoose=[2,3].map(i=>wire([[23.4+.45*i,.87,-2.5],[23.6+.45*i,1.6,-2.8],[30,2.5+.15*i,-2.2],[33.5,2.2,-1.2],[36.2,1,1.5],[36.6+.3*i,.07,2.8]],.06,IC[i]));
+const usbA=wire([WP(L,-16.6,.75,-1),[22.6,.22,-20],[20.2,.22,-12],[19.6,.22,-5],[20.4,.7,-1.2],[21.5,1.4,-1]],.18,usbM);
+const usbB=wire([WP(L,-16.6,.75,2.2),[22.6,.22,-17],[22.4,.22,-11],[24.6,.5,-8],[25.4,1,-7],[26.2,1.4,-6.8]],.18,usbM);
+
+/* labels */
+const A={
+  mak:{a:[-30,4.7,-10.5],l:[-35,13,-4],v:[-16,2,-9,62]},
+  led:{a:[-19,.75,-4],l:[-17,9,5],v:[-22,1,-10,38]},
+  sw:{a:[6,1.9,10],l:[3,8,17],v:[6,1,9,16]},
+  psu:{a:[48,3.3,13],l:[51,10,20],v:[47,1,8,30]},
+  fuse:{a:[40.6,.9,-6.4],l:[46,7,-2],v:[41,.5,-5,16]},
+  ina:{a:[36.6,1.6,-1.9],l:[41,9,-10],v:[36,1,-2,13]},
+  mos:{a:[31.8,2.7,.6],l:[31,9,8],v:[31.8,1,.4,13]},
+  esp:{a:[25.3,1.6,-1],l:[18,9,4],v:[25.3,1,-1,13]},
+  esp2:{a:[30,1.6,-6.8],l:[24,11,-13],v:[30,1,-6.8,14]},
+  bb:{a:[22.2,.9,-3.2],l:[14,6,-9],v:[30,.5,-3,26]},
+  lap:{a:[40,18,-27],l:[32,25,-27],v:[40,8,-22,55]}
+};
+const lbs=document.getElementById('lbs'),ln=document.getElementById('ln'),NS='http://www.w3.org/2000/svg';
+const LB=G.P.map(p=>{const b=document.createElement('button');b.type='button';b.className='lb';b.innerHTML=`<i>${p.n}</i><span>${p.short}</span><b>${p.price?p.price+' zł':'mamy'}</b>`;b.setAttribute('aria-label',`${p.n}. ${p.name}, ${p.price?p.price+' zł':'mamy'}`);b.onclick=()=>G.focus(p.id);lbs.appendChild(b);const l=document.createElementNS(NS,'line'),d=document.createElementNS(NS,'circle');d.setAttribute('r','3.5');ln.append(l,d);return{p,b,l,d,a:new THREE.Vector3(...A[p.id].a),q:new THREE.Vector3(...A[p.id].l)}});
+const pv=new THREE.Vector3();
+function placeLabels(){
+  const W=host.clientWidth,H=host.clientHeight,vis=[];
+  LB.forEach(o=>{o.b.classList.toggle('off',!!o.p.opt&&!G.S.v2);o.b.classList.toggle('on',G.sel===o.p.id)});
+  LB.forEach(o=>{o.vis=false;if(o.b.classList.contains('off'))return;pv.copy(o.a).project(cam);if(pv.z>1||Math.abs(pv.x)>1.05||Math.abs(pv.y)>1.05)return;o.ax=(pv.x+1)/2*W;o.ay=(1-pv.y)/2*H;pv.copy(o.q).project(cam);if(pv.z>1)return;o.x=(pv.x+1)/2*W;o.y=(1-pv.y)/2*H;o.w=o.b.offsetWidth;o.h=o.b.offsetHeight;o.vis=true;vis.push(o)});
+  const cl=o=>{o.x=Math.max(o.w/2+6,Math.min(W-o.w/2-6,o.x));o.y=Math.max(o.h/2+58,Math.min(H-o.h/2-30,o.y))};
+  vis.forEach(cl);
+  for(let it=0;it<12;it++){for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const a=vis[i],b=vis[j],ox=(a.w+b.w)/2+6-Math.abs(a.x-b.x),oy=(a.h+b.h)/2+5-Math.abs(a.y-b.y);if(ox>0&&oy>0){if(oy<ox*1.6){const s=a.y<b.y?-1:a.y>b.y?1:(i%2?1:-1);a.y+=s*oy/2;b.y-=s*oy/2}else{const s=a.x<b.x?-1:1;a.x+=s*ox/2;b.x-=s*ox/2}}}vis.forEach(cl)}
+  LB.forEach(o=>{const v=o.vis?'visible':'hidden';o.b.style.visibility=v;o.l.style.visibility=v;o.d.style.visibility=v;if(!o.vis)return;o.b.style.transform=`translate(${o.x}px,${o.y}px) translate(-50%,-50%)`;o.l.setAttribute('x1',o.x);o.l.setAttribute('y1',o.y);o.l.setAttribute('x2',o.ax);o.l.setAttribute('y2',o.ay);o.d.setAttribute('cx',o.ax);o.d.setAttribute('cy',o.ay)});
+}
+
+/* camera */
+const homeDir=new THREE.Vector3(),homeT=new THREE.Vector3();let dHome=120,touched=false;
+const KP=[[-38,0,-22],[-38,0,15],[13,0,15],[52,3,17],[57,0,-8],[56,1,-29],[25,0,-31],[40,21,-31],[25,21,-29],[-37,7,-22]].map(a=>new THREE.Vector3(a[0],a[1],a[2]));
+function fit(){
+  homeDir.set(.07,cam.aspect<1.15?.82:.64,cam.aspect<1.15?.6:.76).normalize();
+  const tc=new THREE.PerspectiveCamera(cam.fov,cam.aspect,.3,900),t=new THREE.Vector3(8,0,-6),q=new THREE.Vector3();
+  const put=d=>{tc.position.copy(t).addScaledVector(homeDir,d);tc.lookAt(t);tc.updateMatrixWorld()};
+  for(let pass=0;pass<3;pass++){
+    let lo=30,hi=320;for(let i=0;i<24;i++){const d=(lo+hi)/2;put(d);const ok=KP.every(p=>{q.copy(p).project(tc);return Math.abs(q.x)<.93&&Math.abs(q.y)<.84});if(ok)hi=d;else lo=d}
+    dHome=hi;put(hi);let x0=9,x1=-9,y0=9,y1=-9;KP.forEach(p=>{q.copy(p).project(tc);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});
+    const hh=Math.tan(cam.fov*PI/360)*hi,ww=hh*cam.aspect;
+    t.addScaledVector(new THREE.Vector3().setFromMatrixColumn(tc.matrixWorld,0),(x0+x1)/2*ww).addScaledVector(new THREE.Vector3().setFromMatrixColumn(tc.matrixWorld,1),(y0+y1)/2*hh);
+  }
+  homeT.copy(t);
+}
+function goHome(){cam.position.copy(homeT).addScaledVector(homeDir,dHome);ctl.target.copy(homeT)}
+function size(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit();if(!touched)goHome()}
+const ro=new ResizeObserver(size);ro.observe(host);size();goHome();
+let fl=null;const RM=matchMedia('(prefers-reduced-motion: reduce)');
+G.fly=id=>{let tg,dist,dir;
+  if(id==='home'){tg=homeT.clone();dist=dHome;dir=homeDir.clone();touched=false}
+  else{const a=A[id];if(!a)return;touched=true;tg=new THREE.Vector3(a.v[0],a.v[1],a.v[2]);dist=a.v[3]*(cam.aspect<1?1.4:1);dir=cam.position.clone().sub(ctl.target).normalize();if(dir.y<.5){dir.y=.6;dir.normalize()}}
+  const p1=tg.clone().addScaledVector(dir,dist);
+  if(RM.matches){cam.position.copy(p1);ctl.target.copy(tg);return}
+  fl={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1,q1:tg}};
+ctl.addEventListener('start',()=>{fl=null;touched=true});
+
+/* laptop screen */
+const hist=[],logs=[];let lastMsg='';
+const clk=()=>new Date().toLocaleTimeString('pl-PL',{hour12:false});
+function msg(c,S){const f=G.f,p=c.out.find(x=>x)||0;if(c.tripped)return'zabezpieczenie przyłącza zadziałało, zajezdnia bez prądu';if(c.over)return`pobór ${f(c.total)} kW, limit przekroczony`;if(c.safe)return`brak odczytu INA219, tryb bezpieczny ${f(p)} kW na wyjście`;if(S.mode==='ctl')return`limit wyjść ${f(p)} kW`+(S.v2?' · OCPP SetChargingProfile':' · PWM przez USB');return`stały limit ${f(p)} kW na wyjście`}
+G.subs.push((c,S)=>{const m=msg(c,S);if(m!==lastMsg){lastMsg=m;logs.unshift([clk(),m]);logs.length=Math.min(logs.length,4)}});
+if(G.cur)G.subs[G.subs.length-1](G.cur,G.S);
+function drawScr(){
+  const c=G.cur;if(!c)return;const S=G.S,g=sg,W=1024,H=640,f=G.f;
+  g.fillStyle='#0b1120';g.fillRect(0,0,W,H);g.fillStyle='#131c33';g.fillRect(0,0,W,72);
+  txt(g,'GridLight · sterownik zajezdni',30,47,'600 30px Arial','#fff');
+  const tag=c.tripped?['WYŁĄCZENIE','#e5483f']:c.over?['PRZECIĄŻENIE','#e5483f']:c.safe?['TRYB BEZPIECZNY','#d9912b']:[{s10:'STAŁY 3×10 kW',s67:'STAŁY 3×6,7 kW',ctl:'STEROWNIK'}[S.mode],'#3360ff'];
+  g.font='600 21px Arial';const tw=g.measureText(tag[0]).width+34;g.fillStyle=tag[1];g.beginPath();g.roundRect(W-30-tw,17,tw,38,19);g.fill();txt(g,tag[0],W-30-tw+17,43,'600 21px Arial','#fff');
+  const x0=40,x1=650,y0=110,y1=430,mx=55,Y=v=>y1-v/mx*(y1-y0);
+  g.lineWidth=1;for(let v=0;v<=50;v+=10){g.strokeStyle='#1d2944';g.beginPath();g.moveTo(x0,Y(v));g.lineTo(x1,Y(v));g.stroke();txt(g,String(v),x1+10,Y(v)+6,'17px Arial','#7d89a8')}
+  g.setLineDash([12,8]);g.strokeStyle='#e5483f';g.lineWidth=3;g.beginPath();g.moveTo(x0,Y(40));g.lineTo(x1,Y(40));g.stroke();g.setLineDash([]);
+  txt(g,'limit przyłącza 40 kW',x0+8,Y(40)-10,'600 17px Arial','#ff7b72');
+  if(hist.length>1){const dx=(x1-x0)/119;g.beginPath();hist.forEach((v,i)=>{const x=x1-(hist.length-1-i)*dx,y=Y(Math.min(v,mx));i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#7397ff';g.lineWidth=4;g.stroke();g.lineTo(x1,y1);g.lineTo(x1-(hist.length-1)*dx,y1);g.closePath();g.fillStyle='rgba(90,130,255,.16)';g.fill()}
+  txt(g,'pobór zajezdni w kW, ostatnie 30 s',x0,y1+30,'17px Arial','#7d89a8');
+  txt(g,f(c.total)+' kW',712,168,'600 64px Arial',c.over||c.tripped?'#ff7b72':'#ffffff');
+  txt(g,'z sieci teraz',714,198,'19px Arial','#7d89a8');
+  [['Autobus 1',c.out[0],15],['Autobus 2',c.out[1],15],['Autobus 3',c.out[2],15],['Budynek',c.b,20]].forEach(([n,v,m],i)=>{const y=248+i*48;txt(g,n,714,y,'19px Arial','#c9d2ea');txt(g,f(v)+' kW',994,y,'19px Arial','#c9d2ea','right');g.fillStyle='#1d2944';g.fillRect(714,y+10,280,8);g.fillStyle=i<3?'#7397ff':'#e6a23c';g.fillRect(714,y+10,280*Math.min(1,v/m),8)});
+  g.fillStyle='#101a30';g.fillRect(30,478,W-60,132);g.textAlign='left';
+  logs.forEach(([t,m],i)=>txt(g,t+'   '+m,48,512+i*28,'17px "Courier New",monospace',i?'#7d89a8':'#d6def3'));
+  scrT.needsUpdate=true;
+}
+
+/* loop */
+const clock=new THREE.Clock();let acc=1,offLv=0,hallLv=0;
+function tick(){
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,c=G.cur,S=G.S,k=1-Math.exp(-dt*7);
+  const fk=c&&c.over&&!c.tripped?.78+.22*Math.sin(t*38):1;
+  bays.forEach((b,i)=>{const tg=c?c.out[i]/G.MAXO:0;b.lv+=(tg-b.lv)*k;const v=b.lv*fk;b.em.emissiveIntensity=v*4;b.gl.forEach(m=>m.material.opacity=v*.95);b.pl.intensity=v*9});
+  offLv+=(((c&&c.b>0)?1:0)-offLv)*k;hallLv+=(((c&&S.ws&&!c.tripped)?1:0)-hallLv)*k;
+  emOff.forEach(m=>m.emissiveIntensity=offLv*1.5);emHall.forEach(m=>m.emissiveIntensity=hallLv*1.9);offL.intensity=offLv*2.5;hallL.intensity=hallLv*4;
+  const bz=S.late?8.6:-10.5;buses[2].position.z+=(bz-buses[2].position.z)*(1-Math.exp(-dt*2.5));cables[2].visible=Math.abs(buses[2].position.z+10.5)<.25;
+  lev.rotation.x+=((S.ws?.45:-.45)-lev.rotation.x)*k;
+  if(c&&c.tripped){indM.color.set('#e74c3c');indM.emissive.set('#e74c3c');indM.emissiveIntensity=Math.sin(t*8)>0?2.6:.2}else{indM.color.set('#2ecc71');indM.emissive.set('#2ecc71');indM.emissiveIntensity=1.6}
+  espB.visible=half.visible=usbB.visible=usbPlugB.visible=S.v2;wA.forEach(w=>w.visible=!S.v2);wB.forEach(w=>w.visible=S.v2);
+  i2cOk.forEach((w,i)=>w.visible=S.sensor||i<2);i2cLoose.forEach(w=>w.visible=!S.sensor);
+  if(fl){let e=Math.min(1,(performance.now()-fl.t0)/900);e=e<.5?4*e*e*e:1-((-2*e+2)**3)/2;cam.position.lerpVectors(fl.p0,fl.p1,e);ctl.target.lerpVectors(fl.q0,fl.q1,e);if(e>=1)fl=null}
+  ctl.update();
+  acc+=dt;if(acc>.25){acc=0;hist.push(c?c.total:0);if(hist.length>120)hist.shift();drawScr()}
+  R.render(scene,cam);placeLabels();
+  requestAnimationFrame(tick);
+}
+tick();
+}
+}
+</script>
+</body>
+</html>

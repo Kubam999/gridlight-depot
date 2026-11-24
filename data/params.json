@@ -17,9 +17,29 @@
     "okno_noc_i_poludnie_h": 14,
     "pozny_powrot_h": 3
   },
+  "sterownik": {
+    "_opis": "Decyzje z 24.11 (dokument „Ocena z 24.11: odpowiedź i decyzje”). nastawa_kw: cel sterownika, 2 kW poniżej limitu (0,95 A na stanowisku). tryb_bezpieczny: wariant używany przy awarii czujnika, jeden z kluczy „tryby_bezpieczne”. margines_bezpieczny_kw: zapas dodawany do profilu i do ostatniego pomiaru. historia_dni: z ilu dni sterownik liczy profil godzinowy. historia_warsztatu_h: godziny okna (0 = początek okna, 19:00), w których warsztat pracował w ostatnich dniach; założenie zgodne ze scenariuszem skoku w warsztacie, do potwierdzenia u przewoźnika; null = brak historii, wtedy profil liczy z najgorszego przypadku. podtrzymanie_pomiaru_h: tylko wariant porównawczy „ostatni_pomiar”. przetrzymanie_odczytu_s: krótkie przerwy w odczycie przetrzymujemy na ostatniej wartości (dla sterownika na stanowisku).",
+    "nastawa_kw": 38,
+    "tryb_bezpieczny": "profil",
+    "margines_bezpieczny_kw": 3,
+    "historia_dni": 7,
+    "historia_warsztatu_h": [[0, 2]],
+    "podtrzymanie_pomiaru_h": 0.5,
+    "przetrzymanie_odczytu_s": 60
+  },
+  "tydzien": {
+    "_opis": "Tydzień pracy do bilansu baterii autobusów. Kursy pon.–pt. od wyjazd_h do przerwa_od_h i od przerwa_do_h do przyjazd_h, weekend w zajezdni. Godziny to założenie zgodne z oknami 11 h i 14 h, do potwierdzenia u przewoźnika, zwłaszcza czy autobusy wracają do zajezdni w południe (także w piątek). tygodnie_symulacji: ile tygodni liczymy, żeby sprawdzić, czy weekend odrabia deficyt.",
+    "wyjazd_h": 6,
+    "przerwa_od_h": 11,
+    "przerwa_do_h": 14,
+    "przyjazd_h": 19,
+    "dni_robocze": 5,
+    "tygodnie_symulacji": 2
+  },
   "stanowisko": {
     "skala_kw_na_amper": 40,
     "limit_a": 1.0,
+    "wylaczenie_po_s": 1.0,
     "maks_suma_wyjsc_a": 0.9,
     "zasilacz_a": 1.5,
     "krok_symulacji_h": 0.25
@@ -31,9 +51,18 @@
     "pozny_powrot": {"okno_h": 14, "warsztat": false, "pozny_powrot": true, "czujnik": true},
     "awaria_czujnika": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": false}
   },
+  "scenariusze_awarii": {
+    "awaria_i_warsztat_jak_zwykle": {"okno_h": 14, "warsztat": true, "warsztat_od_h": 0, "pozny_powrot": false, "czujnik": false},
+    "awaria_i_warsztat_o_innej_porze": {"okno_h": 14, "warsztat": true, "warsztat_od_h": 4, "pozny_powrot": false, "czujnik": false}
+  },
   "tryby": {
     "s10": "stały podział 3×10 kW",
     "s67": "stały podział liczony na najgorszy pobór budynku (3×6,67 kW)",
-    "ctl": "sterownik GridLight"
+    "ctl": "sterownik GridLight z nastawą"
+  },
+  "tryby_bezpieczne": {
+    "najgorszy": "budynek = najgorszy przypadek (biuro + warsztat)",
+    "ostatni_pomiar": "ostatni pomiar + margines przez podtrzymanie_pomiaru_h, potem najgorszy przypadek",
+    "profil": "najwyższy pobór o tej godzinie z ostatnich historia_dni dni + margines; bez historii najgorszy przypadek"
   }
 }

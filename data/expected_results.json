@@ -1,6 +1,363 @@
 {
-  "_opis": "Wyniki wzorcowe symulacji (python sim/gridlight_sim.py). Testy i planer muszą je odtwarzać.",
+  "_opis": "Wyniki wzorcowe symulacji (python sim/gridlight_sim.py --json). Testy, planer i sterownik muszą je odtwarzać. wyniki: nastawa i tryb bezpieczny z params.json; arkusz_40kw: nastawa równa limitowi i tryb najgorszy, jak w arkuszu Model energetyczny; tydzien: potrzebna użyteczna bateria na autobus w kWh.",
   "wyniki": {
+    "zwykly_dzien": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "tylko_noc": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 54.0,
+        "energy_kwh": [
+          110.0,
+          110.0,
+          110.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 164.0,
+        "energy_kwh": [
+          73.3,
+          73.3,
+          73.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 21.0,
+        "energy_kwh": [
+          121.0,
+          121.0,
+          121.0
+        ]
+      }
+    },
+    "skok_w_warsztacie": {
+      "s10": {
+        "peak_kw": 50,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 384.0,
+        "energy_kwh": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 40.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "pozny_powrot": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 2,
+        "short_kwh": 18.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          110.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 124.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          73.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "awaria_czujnika": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      },
+      "s67": {
+        "peak_kw": 25.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 104.0,
+        "energy_kwh": [
+          93.3,
+          93.3,
+          93.3
+        ]
+      },
+      "ctl": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    }
+  },
+  "tryb_bezpieczny": {
+    "awaria_czujnika": {
+      "s10": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      },
+      "najgorszy": {
+        "peak_kw": 23.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 132.0,
+        "energy_kwh": [
+          84.0,
+          84.0,
+          84.0
+        ]
+      },
+      "ostatni_pomiar": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 126.0,
+        "energy_kwh": [
+          86.0,
+          86.0,
+          86.0
+        ]
+      },
+      "profil": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "awaria_i_warsztat_jak_zwykle": {
+      "s10": {
+        "peak_kw": 50,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 384.0,
+        "energy_kwh": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "najgorszy": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 132.0,
+        "energy_kwh": [
+          84.0,
+          84.0,
+          84.0
+        ]
+      },
+      "ostatni_pomiar": {
+        "peak_kw": 50.0,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 384.0,
+        "energy_kwh": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "profil": {
+        "peak_kw": 35.0,
+        "trip": false,
+        "ready": 3,
+        "short_kwh": 0.0,
+        "energy_kwh": [
+          128.0,
+          128.0,
+          128.0
+        ]
+      }
+    },
+    "awaria_i_warsztat_o_innej_porze": {
+      "s10": {
+        "peak_kw": 50,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 264.0,
+        "energy_kwh": [
+          40.0,
+          40.0,
+          40.0
+        ]
+      },
+      "najgorszy": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 132.0,
+        "energy_kwh": [
+          84.0,
+          84.0,
+          84.0
+        ]
+      },
+      "ostatni_pomiar": {
+        "peak_kw": 38.0,
+        "trip": false,
+        "ready": 0,
+        "short_kwh": 126.0,
+        "energy_kwh": [
+          86.0,
+          86.0,
+          86.0
+        ]
+      },
+      "profil": {
+        "peak_kw": 50.0,
+        "trip": true,
+        "ready": 0,
+        "short_kwh": 294.0,
+        "energy_kwh": [
+          30.0,
+          30.0,
+          30.0
+        ]
+      }
+    }
+  },
+  "tydzien": {
+    "srednio": {
+      "przerwa_codziennie": 85.3,
+      "bez_przerwy_w_piatek": 115.0,
+      "bez_przerwy": 139.4
+    },
+    "zima": {
+      "przerwa_codziennie": 265.9,
+      "bez_przerwy_w_piatek": 295.6,
+      "bez_przerwy": 414.4
+    }
+  },
+  "sciezki": {
+    "srednio": {
+      "autobusy": 3,
+      "potrzeba_kwh_na_autobus": 127.8,
+      "zapas_kwh_na_dobe": 78.7,
+      "miesci_sie_autobusow": 3,
+      "potrzebne_przylacze_kw": 35,
+      "moc_na_autobus_kw": 9.1,
+      "bufor_kwh_na_dobe": 0.0
+    },
+    "zima": {
+      "autobusy": 3,
+      "potrzeba_kwh_na_autobus": 188.9,
+      "zapas_kwh_na_dobe": -104.7,
+      "miesci_sie_autobusow": 2,
+      "potrzebne_przylacze_kw": 48,
+      "moc_na_autobus_kw": 13.5,
+      "bufor_kwh_na_dobe": 104.7
+    }
+  },
+  "stanowisko": {
+    "nastawa_a": 0.95,
+    "wyjscie_maks_a": 0.375,
+    "biuro_a": 0.125,
+    "warsztat_a": 0.375,
+    "bez_laptopa_kw_na_wyjscie": 6.0,
+    "bez_laptopa_a_na_wyjscie": 0.15
+  },
+  "arkusz_40kw": {
     "zwykly_dzien": {
       "s10": {
         "peak_kw": 35.0,

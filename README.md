@@ -19,22 +19,53 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 
 ```bash
 cd sim
-python gridlight_sim.py   # scenario table
-pytest -q                 # tests against data/expected_results.json
+python gridlight_sim.py          # scenario, safe-mode, weekly and three-path tables
+pytest -q                        # tests against data/expected_results.json
+python gridlight_sim.py --json   # regenerate expected results after a deliberate change in data/params.json
 ```
 
 ## Reference depot
 
-Three school buses, 100 km a day each, 40 kW connection (5 kW building), one 40 kW DC charger with three outputs. Daily need about 384 kWh; 35 kW over a 14-hour stay gives 490 kWh.
+Three school buses, 100 km a day each, a 40 kW connection with a 5 kW building load, three DC chargers (up to 15 kW per bus). The controller holds the whole depot at a 38 kW setpoint, 2 kW below the limit. Daily need is about 384 kWh; 33 kW over a 14-hour stay (night plus midday break) gives 462 kWh, a 20% margin.
 
 | Scenario | Fixed 3×10 kW | Fixed 3×6.7 kW | GridLight controller |
 | --- | --- | --- | --- |
 | Normal day (14 h) | 3/3 | 0/3 | 3/3 |
-| Night only (11 h) | 0/3 | 0/3 | 3/3 |
+| Night only (11 h) | 0/3 | 0/3 | 0/3, 21 kWh short |
 | Workshop spike, +15 kW for 2 h | connection trips | 0/3 | 3/3 |
 | Bus 3 returns 3 h late | 2/3 | 0/3 | 3/3 |
+| Current sensor fails (hourly-profile safe mode) | 3/3 | 0/3 | 3/3 |
 
-Buses ready for departure (128 kWh each). Simulation step 15 minutes.
+Buses ready for departure (128 kWh each). Simulation step 15 minutes. At a 38 kW setpoint the night alone is not enough: the buses need about an hour of charging at the midday break.
+
+### Safe mode when the current sensor fails
+
+Sensor down for the whole 14-hour window, 38 kW setpoint.
+
+| Variant | Quiet building | Workshop at its usual hours | Workshop at unusual hours |
+| --- | --- | --- | --- |
+| Fixed 3×10 kW, no measurement | 3/3 | connection trips | connection trips |
+| Worst-case building (20 kW) | 0/3, 132 kWh short | 0/3, connection safe | 0/3, connection safe |
+| Last reading + 3 kW for 30 min | 0/3, 126 kWh short | connection trips | 0/3, connection safe |
+| Hourly profile: 7-day maximum + 3 kW (chosen) | 3/3 | 3/3 | connection trips |
+
+Without a measurement no variant guarantees both 3/3 and a safe connection. The hourly profile covers a typical day and fails only when the building behaves unlike the past week, so safe mode always raises an alarm, and a real depot adds a second, independent meter.
+
+### Winter: weekly battery balance
+
+In winter (1.7 kWh/km) a bus uses 170 kWh a day, while the 38 kW setpoint puts about 139 kWh into its battery over the night and the midday break. The deficit builds up from Monday to Friday and the weekend refills it. Usable battery each bus needs:
+
+| Midday break at the depot | Average (1.15 kWh/km) | Winter (1.7 kWh/km) |
+| --- | --- | --- |
+| Every working day | 85 kWh | 266 kWh |
+| Every day except Friday | 115 kWh | 296 kWh |
+| Never | 139 kWh | 414 kWh |
+
+The timetable (routes 06:00–11:00 and 14:00–19:00, weekends at the depot) is an assumption to confirm with the operator.
+
+### Three paths for the planner
+
+Winter, three buses: the controller on the existing connection closes the day for two buses. For all three, the options are a 48 kW connection, a stationary buffer that adds about 105 kWh a day, or buses with the usable battery from the weekly table.
 
 ## License
 

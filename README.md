@@ -10,7 +10,7 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 | --- | --- |
 | `data/` | reference depot parameters (`params.json`) and expected simulation results |
 | `sim/` | core power-sharing logic and charging-window simulation, with tests |
-| `firmware/` | ESP32-C3 firmware: current measurement (INA219), PWM outputs, USB protocol, safe state |
+| `firmware/` | ESP32-C3 firmware: current measurement (ACS712), PWM outputs, main switch and alarm, USB protocol, safe state |
 | `controller/` | laptop controller: measures the connection, shares free power, logs data |
 | `planner/` | web planner: how many vehicles fit on an existing connection, winter check, three paths |
 | `docs/` | architecture, wiring, USB protocol, 3D model of the test bench |

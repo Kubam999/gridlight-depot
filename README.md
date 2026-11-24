@@ -22,6 +22,7 @@ cd sim
 python gridlight_sim.py          # scenario, safe-mode, weekly and three-path tables
 pytest -q                        # tests against data/expected_results.json
 python gridlight_sim.py --json   # regenerate expected results after a deliberate change in data/params.json
+python sensitivity.py            # which assumption moves the result most
 ```
 
 ## Reference depot
@@ -66,6 +67,23 @@ The timetable (routes 06:00–11:00 and 14:00–19:00, weekends at the depot) is
 ### Three paths for the planner
 
 Winter, three buses: the controller on the existing connection closes the day for two buses. For all three, the options are a 48 kW connection, a stationary buffer that adds about 105 kWh a day, or buses with the usable battery from the weekly table.
+
+### What matters most
+
+Usable winter battery per bus with a midday break every working day (base 266 kWh), changing one assumption at a time (`python sim/sensitivity.py`):
+
+| Assumption (base) | Lower / higher | Winter battery |
+| --- | --- | --- |
+| Buses (3) | 2 / 4 | 130 / 412 kWh |
+| Distance per bus (100 km) | 80 / 120 km | 106 / 436 kWh |
+| Connection (40 kW) | 35 / 50 kW | 354 / 131 kWh |
+| Winter consumption (1.7 kWh/km) | 1.5 / 1.9 kWh/km | 166 / 366 kWh |
+| Midday break (3 h) | none / 2 h / 4 h | 414 / 315 / 216 kWh |
+| Night at the depot (11 h) | 10 / 12 h | 306 / 226 kWh |
+| Building load (5 kW) | 3 / 8 kW | 231 / 319 kWh |
+| Charging efficiency (0.9) | 0.85 / 0.95 | 298 / 233 kWh |
+
+The fleet size, distance, connection power, midday break and winter consumption decide the result; the building load and charging efficiency matter less.
 
 ## License
 

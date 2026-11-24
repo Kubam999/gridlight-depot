@@ -171,6 +171,34 @@ def test_week_cycle_repeats_and_weekend_refills():
     assert max(monday["deficyt_kwh"]) < 1e-6        # w poniedziałek rano baterie znowu pełne
 
 
+def test_week_that_does_not_close_returns_none():
+    # 4 autobusy zimą bez przerwy w południe: weekend nie odrabia deficytu z tygodnia
+    q = g.with_changes(P, {"zajezdnia.autobusy": 4})
+    assert g.required_battery_kwh(q, True, midday=False, friday_midday=False) is None
+    d = g.simulate_week(q, None, True, midday=False, friday_midday=False)["najglebszy_deficyt_kwh"]
+    assert d[-1] > d[-2] + 1.0
+
+
+def test_sensitivity_consistent_with_core():
+    import sensitivity as s
+    rows = s.sensitivity()
+    base = rows[0]
+    assert base["zapas_zima_kwh_na_dobe"] == g.three_paths(P, True)["zapas_kwh_na_dobe"]
+    assert base["bateria_zima_przerwa_codziennie_kwh"] == g.week_table()["zima"]["przerwa_codziennie"]
+    # brak przerwy liczony przez zmianę godzin daje to samo co wariant tygodnia „bez_przerwy”
+    no_break = next(r for r in rows if r["parametr"] == "przerwa_h" and r["wartosc"] == 0)
+    for name in g.WEEK_VARIANTS:
+        assert no_break[f"bateria_zima_{name}_kwh"] == base["bateria_zima_bez_przerwy_kwh"]
+    night_only = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_h"] - Z["autobusy"] * g.need_kwh(P)
+    assert close(no_break["zapas_srednio_kwh_na_dobe"], night_only, 0.05)
+    for r in rows[1:]:
+        q = s.variant(P, r["parametr"], r["wartosc"])
+        zq, wq = q["zajezdnia"], q["tydzien"]
+        assert zq["okno_noc_h"] == 24 - wq["przyjazd_h"] + wq["wyjazd_h"], r
+        assert zq["okno_noc_i_poludnie_h"] - zq["okno_noc_h"] == wq["przerwa_do_h"] - wq["przerwa_od_h"], r
+        assert zq["limit_przylacza_kw"] - q["sterownik"]["nastawa_kw"] == Z["limit_przylacza_kw"] - C["nastawa_kw"]
+
+
 def test_three_paths():
     avg, win = g.three_paths(P, False), g.three_paths(P, True)
     assert avg["miesci_sie_autobusow"] == 3 and win["miesci_sie_autobusow"] == 2

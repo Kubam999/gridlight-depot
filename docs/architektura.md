@@ -17,8 +17,10 @@ Zasada: planer i sterownik nie mają własnej logiki podziału, tylko wołają r
 
 ## Skala stanowiska
 
-- 1 A na stole = 40 kW w zajezdni. Limit „przyłącza” to 1,0 A.
+- 1 A na stole = 40 kW w zajezdni. Limit „przyłącza” to 1,0 A; „przyłącze” wyłącza się, gdy pobór przekracza 1,0 A dłużej niż 1 s.
+- Nastawa sterownika 38 kW = 0,95 A (2 kW zapasu do limitu).
 - Wyjście ładowarki maks. 15 kW = 0,375 A. Biuro 5 kW = 0,125 A, warsztat +15 kW = 0,375 A.
+- Wszystkie te liczby w amperach liczy `sim.bench_values` z `data/params.json`.
 - Taśma 5050 12 V: ok. 1,2 A/m. Stanowisko: 2×15 cm na wyjście, ok. 10 cm biuro, ok. 31 cm warsztat.
 - Zasilacz 1,5 A. Firmware nie pozwala, żeby szacowany prąd trzech wyjść przekroczył 0,9 A.
 
@@ -45,18 +47,18 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 - ESP32 → laptop, 10 razy na sekundę: `{"t":12345,"i":0.98,"v":12.05,"ok":true,"duty":[0.78,0.78,0.78]}`
   - `i` prąd przyłącza [A], `v` napięcie [V], `ok` false gdy INA219 nie odpowiada.
 - Laptop → ESP32: `{"duty":[0.78,0.78,0.78]}` (0..1 na kanał).
-- Brak komendy przez 3 s → firmware ustawia `SAFE_DUTY` na wszystkich kanałach (odpowiednik 6,7 kW na wyjście).
+- Brak komendy przez 3 s → firmware ustawia `SAFE_DUTY` na wszystkich kanałach: (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, czyli 0,15 A. Firmware nie zna profilu budynku, więc liczy z najgorszego przypadku.
 
 ## Algorytm sterownika (laptop)
 
-1. Odczyt `i` z ESP32. Jeśli `ok` = false: tryb bezpieczny, budynek = najgorszy przypadek (20 kW).
-2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie.
-3. Wolna moc = limit − budynek − margines 0,02 A.
+1. Odczyt `i` z ESP32. Przerwę w odczycie do 60 s przetrzymujemy na ostatniej wartości. Dłuższa awaria (`ok` = false): tryb bezpieczny z profilu godzinowego, budynek = najwyższy pobór o tej godzinie z ostatnich 7 dni + 3 kW; bez historii najgorszy przypadek (20 kW). W trybie bezpiecznym zawsze alarm. Funkcja: `sim.safe_building_kw`.
+2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. Ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
+3. Wolna moc = nastawa (38 kW = 0,95 A) − budynek.
 4. Podział: `sim.allocate(...)` w jednostkach stanowiska.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.
 6. Log CSV: czas, i, budynek, duty, tryb. Z niego wykres model kontra pomiar.
 
-Tryby do porównania na filmie: `ctl` (sterownik), `s10` (stały 3×10 kW; program symuluje zadziałanie zabezpieczenia, gdy `i` > 1,0 A dłużej niż 0,9 s), `s67` (stały na najgorszy przypadek).
+Tryby do porównania na filmie: `ctl` (sterownik), `s10` (stały 3×10 kW; program symuluje zadziałanie zabezpieczenia, gdy `i` > 1,0 A dłużej niż 1 s), `s67` (stały na najgorszy przypadek). Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
 
 ## Kryteria „gotowe”
 

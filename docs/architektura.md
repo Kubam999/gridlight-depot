@@ -9,8 +9,8 @@ Kontrakt między częściami projektu. Zmiany w protokole, pinach albo parametra
 | Rdzeń i symulacja | `sim/` | podział mocy (`allocate`), symulacja okna ładowania, tryb bezpieczny, bilans tygodniowy baterii, trzy ścieżki; jedna implementacja dla wszystkich | Python |
 | Firmware | `firmware/` | ESP32-C3-Zero-M: odczyt dwóch ACS712 (ADC), PWM na 3 kanałach, wyłącznik główny, strażnik mocy i alarm, JSON po USB, stan bezpieczny | Arduino (C++) |
 | Sterownik | `controller/` | laptop: pętla co ok. 200 ms, wyliczenie poboru budynku, podział, komendy do ESP32, log CSV | Python |
-| Panel na żywo | `controller/` lub `planner/` | strona z wykresem poboru, otwierana z telefonu przez kod QR na makiecie | Python + web |
-| Planer | `planner/` | strona: pojazdy, przebiegi, postój, przyłącze → ile się mieści, harmonogram, zima, trzy ścieżki | dowolny (Streamlit albo JS) |
+| Panel na żywo | `controller/` lub `planner/` | strona z wykresem poboru, otwierana z telefonu przez kod QR na makiecie; tryb demo z `data/demo/` (format w `controller/README.md`) | Python + web |
+| Planer | `planner/` | strona: pojazdy, przebiegi, postój, przyłącze → ile się mieści, harmonogram, zima, trzy ścieżki z kosztami, ustawienia sterownika; logika w `sim/planer.py` (jedno wejście, format w `planner/README.md`) | dowolny (Streamlit albo JS) |
 | Strona projektu | `planner/` lub osobno | jeden link: wideo, planer, model 3D, repo, studium | statyczna strona |
 
 Zasada: planer i sterownik nie mają własnej logiki podziału, tylko wołają rdzeń (albo jego wierną kopię w JS, sprawdzaną testem na `data/expected_results.json`).
@@ -21,7 +21,8 @@ Zasada: planer i sterownik nie mają własnej logiki podziału, tylko wołają r
 - Gdy pobór przekracza 1,0 A dłużej niż 1 s, stanowisko wyłącza wszystko. To model strażnika mocy ustawionego na moc umowną, a nie bezpiecznika. Prawdziwe zabezpieczenie przedlicznikowe 63 A zadziała pewnie dopiero od 1,45 × 63 A, czyli ok. 63 kW (w skali 1,58 A, więcej niż daje zasilacz 1,5 A).
 - Dlatego symulacja rozdziela dwa zdarzenia: przekroczenie mocy umownej (pobór ponad 40 kW; liczymy energię i czas ponad limitem, pola `przekroczenie_kwh` i `przekroczenie_h`) i wyłączenie (pobór ponad `sim.trip_kw`, ok. 63 kW). Stały podział 3×10 kW ze skokiem w warsztacie to w symulacji 2 h na 125% mocy umownej, a na stanowisku zadziałanie strażnika mocy po 1 s.
 - Nastawa sterownika 38 kW = 0,95 A (2 kW zapasu do limitu).
-- Wyjście ładowarki maks. 15 kW = 0,375 A. Biuro 5 kW = 0,125 A, warsztat +15 kW = 0,375 A.
+- Wyjście ładowarki maks. 30 kW = 0,75 A (ładowarka Alfen DC Charger 30 kW, decyzja z 25.11; model i karta katalogowa w `data/params.json`, sekcja `ladowarka`). Biuro 5 kW = 0,125 A, warsztat +15 kW = 0,375 A.
+- Taśma jednego wyjścia (2×15 cm, ok. 0,36 A) pokaże najwyżej ok. 14 kW. W głównych scenach wyjście bierze 11 kW (0,275 A); więcej dostaje tylko jeden lub dwa autobusy, gdy reszta skończyła albo jeszcze nie przyjechała (późny powrót: 16,5 kW). Do decyzji przy budowie stanowiska: dłuższe taśmy albo zgoda, że stanowisko obcina wyjście do ok. 14 kW (suma trzech wyjść i tak ma limit 0,9 A).
 - Wszystkie te liczby w amperach liczy `sim.bench_values` z `data/params.json`.
 - Taśma 5050 12 V: ok. 1,2 A/m. Stanowisko: 2×15 cm na wyjście, ok. 10 cm biuro, ok. 31 cm warsztat.
 - Zasilacz 1,5 A. Firmware nie pozwala, żeby szacowany prąd trzech wyjść przekroczył 0,9 A. Bez bezpiecznika: zasilacz sam ogranicza prąd, a strażnika mocy robi firmware z drugiego czujnika.
@@ -78,8 +79,8 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 | `normal` | laptop | pomiar poprawny, sterownik dzieli wolną moc |
 | `hold` | laptop | krótka przerwa w odczycie, sterownik liczy z ostatniej wartości |
 | `safe` | laptop | tryb bezpieczny z profilu godzinowego, alarm |
-| `fw_fallback` | firmware | brak komendy przez 3 s, wyjścia na `safe_duty` |
-| `tripped` | firmware | strażnik mocy zadziałał: cztery tranzystory wyłączone, dioda alarmu |
+| `fw_fallback` | firmware | brak komendy przez 3 s, wyjścia na `safe_duty`, dioda alarmu miga |
+| `tripped` | firmware | strażnik mocy zadziałał: cztery tranzystory wyłączone, dioda alarmu świeci ciągle |
 
 `normal`, `hold` i `safe` to stany sterownika na laptopie. Laptop podaje swój stan w komendzie `duty`, a ESP32 go powtarza, żeby log i panel miały jedno źródło stanu (propozycja do potwierdzenia). Stan awaryjny firmware (`fw_fallback`, `tripped`) może nastąpić z każdego stanu laptopa i ma pierwszeństwo: `tripped` przed `fw_fallback`, `fw_fallback` przed stanem laptopa.
 
@@ -92,7 +93,7 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 
 ### Stany firmware
 
-- Brak komendy `duty` przez 3 s → `fw_fallback`: firmware ustawia `safe_duty` na wszystkich kanałach, czyli (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, 0,15 A (`sim.bench_values`). Firmware nie zna profilu budynku, więc to podział liczony z najgorszego przypadku. Pierwsza poprawna komenda `duty` kończy ten stan.
+- Brak komendy `duty` przez 3 s → `fw_fallback`: firmware ustawia `safe_duty` na wszystkich kanałach, czyli (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, 0,15 A (`sim.bench_values`). Firmware nie zna profilu budynku, więc to podział liczony z najgorszego przypadku. Dioda alarmu miga (`stanowisko.miganie_diody_hz`, 1 Hz), bo bez laptopa to jedyny sygnał awarii; miganie odróżnia ten stan od `tripped`, w którym dioda świeci ciągle (decyzja z 25.11). Pierwsza poprawna komenda `duty` kończy ten stan i gasi diodę.
 - Prąd z czujnika B powyżej 1,0 A dłużej niż 1 s → `tripped`, z każdego stanu, także z `fw_fallback`. Wyjście tylko przez `{"reset":true}`.
 
 ### Kolejność przy starcie
@@ -108,7 +109,8 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
    - `przetrzymanie_odczytu_s` = 60 s w prawdziwej zajezdni, gdzie krótkie przerwy w odczycie licznika nie powinny za każdym razem ograniczać ładowania. Skok w budynku w tym czasie to najwyżej minuta przekroczenia mocy umownej, a nie wyłączenie. Wartość do potwierdzenia przy wdrożeniu.
 
    Dłuższa awaria: tryb bezpieczny (stan `safe`) z profilu godzinowego, budynek = najwyższy pobór o tej godzinie z ostatnich 7 dni + 3 kW; bez historii najgorszy przypadek (20 kW). W trybie bezpiecznym zawsze alarm. Funkcja: `sim.safe_building_kw`.
-2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. Ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
+   Na stanowisku laptop wczytuje profil z pliku `data/profil_budynku.json` (24 wartości na godziny zegara, bez marginesu, generuje `python sim/demo.py`), bo przed nagraniem nie zbierzemy 7 dni historii (decyzja z 25.11). Godzina profilu to zegar sceny, który laptop prowadzi od przyjazdu autobusów (19:00).
+2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. W prawdziwej zajezdni ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
 3. Wolna moc = nastawa (38 kW = 0,95 A) − budynek.
 4. Podział: `sim.allocate(...)` w jednostkach stanowiska.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.
@@ -123,7 +125,7 @@ Tryby do porównania na filmie: `s67` (bezpieczny stały podział na najgorszy p
 - Odłączony czujnik albo laptop: tryb bezpieczny w ciągu 3 s (przetrzymanie odczytu na stanowisku 2 s).
 - Odłączony czujnik A nie wyłącza strażnika mocy: przekroczenie 1,0 A dłużej niż 1 s nadal kończy się stanem `tripped`.
 - Z logu da się zrobić wykres model kontra pomiar z jedną liczbą błędu.
-- Planer liczy trzy przypadki: zajezdnia autobusowa, przewoźnik, zajezdnia poza Europą.
+- Planer liczy trzy przypadki: zajezdnia autobusowa, przewoźnik, zajezdnia poza Europą (`data/params.json`, sekcja `przypadki`; wyniki w `data/expected_results.json`, klucz `przypadki`).
 
 ## Opcja: prawdziwe OCPP 1.6J
 

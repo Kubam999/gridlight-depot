@@ -8,9 +8,9 @@ Do zrobienia (Arduino, płytka „ESP32C3 Dev Module”, USB CDC On Boot: Enable
 - PWM LEDC na GPIO 3, 4, 5, ok. 5 kHz, 10 bit;
 - wyłącznik główny biura i warsztatu (4. IRLZ44N) na GPIO 7, po starcie wyłączony do komendy `{"main":true}`; dioda alarmu na GPIO 6; wbudowana dioda RGB na GPIO 10 tylko jako status;
 - protokół JSON po USB zgodnie z `docs/architektura.md`: pole `state` (`normal`, `hold`, `safe`, `fw_fallback`, `tripped`) i komendy `duty`, `main`, `safe_duty`, `reset`;
-- watchdog: 3 s bez komendy `duty` → stan `fw_fallback`, wyjścia na `safe_duty`. Wartość przysyła laptop po kalibracji (6 kW na wyjście, czyli 0,15 A z `sim.bench_values`, przeliczone na wypełnienie); firmware nie zna kalibracji, więc do czasu tej komendy wyłącza wyjścia;
+- watchdog: 3 s bez komendy `duty` → stan `fw_fallback`, wyjścia na `safe_duty`. Wartość przysyła laptop po kalibracji (6 kW na wyjście, czyli 0,15 A z `sim.bench_values`, przeliczone na wypełnienie); firmware nie zna kalibracji, więc do czasu tej komendy wyłącza wyjścia; w `fw_fallback` dioda alarmu miga (1 Hz, `stanowisko.miganie_diody_hz`);
 - limit sumy trzech wyjść 0,9 A (szacunek z kalibracji);
-- strażnik mocy: prąd z czujnika B powyżej 1,0 A dłużej niż 1 s → stan `tripped`, wszystkie cztery tranzystory wyłączone i dioda alarmu. Działa z każdego stanu, bez laptopa i bez czujnika A. Wyjście tylko komendą `{"reset":true}`. To model strażnika mocy ustawionego na moc umowną, a nie bezpiecznika.
+- strażnik mocy: prąd z czujnika B powyżej 1,0 A dłużej niż 1 s → stan `tripped`, wszystkie cztery tranzystory wyłączone i dioda alarmu świeci ciągle. Działa z każdego stanu, bez laptopa i bez czujnika A. Wyjście tylko komendą `{"reset":true}`. To model strażnika mocy ustawionego na moc umowną, a nie bezpiecznika.
 
 Wgrywanie: przytrzymać BOOT, podłączyć kabel USB-C, puścić. Piny sprawdzić na płytce przed pierwszym podłączeniem.
 

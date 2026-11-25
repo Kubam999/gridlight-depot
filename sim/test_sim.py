@@ -24,6 +24,10 @@ EXPECTED = EXPECTED_ALL["wyniki"]
 
 P = g.load_params()
 Z, C, W = P["zajezdnia"], P["sterownik"], P["tydzien"]
+# Bilans bez warsztatu, jak w dokumencie z 24.11 i przed punktem 6 planu z 25.11
+P0 = g.with_changes(P, {"tydzien.warsztat_od_h": None})
+# Warsztat w roboczy wieczór zabiera każdemu autobusowi tyle energii w baterii (15 kW × 2 h / 3 × 0,9 = 9 kWh)
+WORKSHOP_KWH_PER_BUS = Z["skok_warsztatu_kw"] * Z["skok_warsztatu_h"] / Z["autobusy"] * Z["sprawnosc_ladowania"]
 
 
 def close(a, b, tol):
@@ -118,8 +122,9 @@ def test_setpoint_results_match_team_document():
 def test_winter_week_matches_team_document():
     # „4 × 23 + 170 = 262 kWh użytecznej pojemności. Z nastawą 38 kW wychodzi 296 kWh.”
     # Ten rachunek nie liczy ładowania w piątkowej przerwie, czyli wariant bez_przerwy_w_piatek.
-    assert close(g.required_battery_kwh(P, True, friday_midday=False), 296, 0.5)
-    p40 = g.with_changes(P, {"sterownik.nastawa_kw": Z["limit_przylacza_kw"]})
+    # Dokument liczył bez warsztatu, więc porównujemy z bilansem bez warsztatu (P0).
+    assert close(g.required_battery_kwh(P0, True, friday_midday=False), 296, 0.5)
+    p40 = g.with_changes(P0, {"sterownik.nastawa_kw": Z["limit_przylacza_kw"]})
     assert close(g.required_battery_kwh(p40, True, friday_midday=False), 262, 0.5)
 
 
@@ -153,7 +158,7 @@ def test_week_formulas():
     night, day = Z["okno_noc_h"], Z["okno_noc_i_poludnie_h"]
     midday = day - night
     per_h = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) / n * eff     # kWh do baterii na godzinę postoju
-    wk = g.week_table()
+    wk = g.week_table(P0)                                             # wzory bez warsztatu
 
     # skrajny mróz: 170 kWh z baterii na dobę, deficyt 31,4 kWh; typowa zima: 150 kWh i 11,4 kWh
     for season, per_km in (("zima_mroz", Z["zuzycie_zima_kwh_km"]), ("zima_typowa", Z["zuzycie_zima_typowe_kwh_km"])):
@@ -164,7 +169,7 @@ def test_week_formulas():
         assert close(wk[season]["bez_przerwy_w_piatek"], (days - 1) * deficit + use, 0.05)
         assert close(wk[season]["bez_przerwy"], days * use - (days - 1) * per_h * night, 0.05)
     assert close(wk["zima_typowa"]["przerwa_codziennie"], 165.9, 0.05)
-    assert g.week_table()["zima_mroz"] == {name: g.required_battery_kwh(P, True, **flags)
+    assert g.week_table(P0)["zima_mroz"] == {name: g.required_battery_kwh(P0, True, **flags)
                                            for name, flags in g.WEEK_VARIANTS.items()}
 
     use = Z["przebieg_km"] * Z["zuzycie_kwh_km"]                      # 115 kWh, noc odrabia całą dobę
@@ -173,18 +178,44 @@ def test_week_formulas():
     assert close(wk["srednio"]["bez_przerwy"], (days - 1) * (use - per_h * night) + use, 0.05)
 
 
+def test_workshop_in_weekly_balance():
+    # Punkt 6 planu z 25.11: warsztat 19:00–21:00 w dni robocze zabiera 9 kWh na autobus każdego wieczoru.
+    # Deficyt z wieczorów od poniedziałku do czwartku przechodzi na piątek, więc gdy doba się nie domyka,
+    # bateria rośnie o (dni_robocze − 1) × 9 = 36 kWh; piątkowy wieczór odrabia weekend.
+    with_ws, without = g.week_table(P), g.week_table(P0)
+    delta = (W["dni_robocze"] - 1) * WORKSHOP_KWH_PER_BUS
+    assert close(delta, 36.0, 1e-9)
+    for season in ("zima_typowa", "zima_mroz"):
+        for name in g.WEEK_VARIANTS:
+            assert close(with_ws[season][name], without[season][name] + delta, 0.05), (season, name)
+    # średnio: z przerwą w południe noc odrabia dobę także z warsztatem, bez przerwy już nie
+    assert with_ws["srednio"]["przerwa_codziennie"] == without["srednio"]["przerwa_codziennie"]
+    assert with_ws["srednio"]["bez_przerwy_w_piatek"] == without["srednio"]["bez_przerwy_w_piatek"]
+    assert close(with_ws["srednio"]["bez_przerwy"], without["srednio"]["bez_przerwy"] + delta, 0.05)
+    # warsztat w weekend nic nie zmienia, bo weekend i tak odrabia deficyt
+    weekend = g.with_changes(P, {"tydzien.warsztat_w_weekend": True})
+    assert g.week_table(weekend)["zima_mroz"] == with_ws["zima_mroz"]
+    # pobór budynku w tygodniu: warsztat tylko w swoich godzinach i w dni robocze
+    assert g.week_building_kw(0, 19.0, P) == g.worst_building_kw(P)
+    assert g.week_building_kw(0, 21.0, P) == Z["budynek_bazowy_kw"]
+    assert g.week_building_kw(5, 19.0, P) == Z["budynek_bazowy_kw"]
+    assert g.week_building_kw(0, 19.0, P0) == Z["budynek_bazowy_kw"]
+
+
 def test_week_compared_with_real_batteries():
     # Solaris Urbino 12 electric: 260 do 350 kWh, rozładowanie 80% → 208 do 280 kWh użytecznej pojemności
     wk = g.week_table()
     usable = wk["uzyteczna_bateria_kwh"]
     assert usable == [208.0, 280.0]
     verdict = wk["wystarcza_bateria"]
-    # typowa zima domyka się z każdą baterią, jeśli jest przerwa w południe w zajezdni
-    assert verdict["zima_typowa"] == {"przerwa_codziennie": "kazda", "bez_przerwy_w_piatek": "kazda",
+    # z warsztatem: typowa zima domyka się z każdą baterią przy przerwie w każde południe (202 kWh),
+    # bez piątkowej przerwy już tylko z największą (232 kWh)
+    assert verdict["zima_typowa"] == {"przerwa_codziennie": "kazda", "bez_przerwy_w_piatek": "tylko_najwieksza",
                                       "bez_przerwy": "zadna"}
-    # skrajny mróz: tylko największa bateria i ładowanie w każde południe
-    assert verdict["zima_mroz"] == {"przerwa_codziennie": "tylko_najwieksza", "bez_przerwy_w_piatek": "zadna",
+    # skrajny mróz z warsztatem: żadna bateria (302 kWh > 280 kWh); bez warsztatu tylko największa (266 kWh)
+    assert verdict["zima_mroz"] == {"przerwa_codziennie": "zadna", "bez_przerwy_w_piatek": "zadna",
                                     "bez_przerwy": "zadna"}
+    assert g.week_table(P0)["wystarcza_bateria"]["zima_mroz"]["przerwa_codziennie"] == "tylko_najwieksza"
     assert set(verdict["srednio"].values()) == {"kazda"}
     # werdykt zgadza się z symulacją tygodnia z prawdziwą baterią
     for season in g.SEASONS:
@@ -234,7 +265,8 @@ def test_sensitivity_consistent_with_core():
     no_break = next(r for r in rows if r["parametr"] == "przerwa_h" and r["wartosc"] == 0)
     for name in g.WEEK_VARIANTS:
         assert no_break[f"bateria_zima_{name}_kwh"] == base["bateria_zima_bez_przerwy_kwh"]
-    night_only = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_h"] - Z["autobusy"] * g.need_kwh(P)
+    night_only = ((C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_h"]
+                  - Z["skok_warsztatu_kw"] * Z["skok_warsztatu_h"] - Z["autobusy"] * g.need_kwh(P))
     assert close(no_break["zapas_srednio_kwh_na_dobe"], night_only, 0.05)
     for r in rows[1:]:
         q = s.variant(P, r["parametr"], r["wartosc"])
@@ -250,19 +282,26 @@ def test_three_paths():
     assert avg["bufor_kwh_na_dobe"] == 0 and avg["potrzebne_przylacze_kw"] <= Z["limit_przylacza_kw"]
     headroom = Z["limit_przylacza_kw"] - C["nastawa_kw"]
     window = Z["okno_noc_i_poludnie_h"]
-    expected_kw = Z["budynek_bazowy_kw"] + Z["autobusy"] * g.need_kwh(P, True) / window + headroom
-    assert win["potrzebne_przylacze_kw"] == math.ceil(expected_kw) == 48       # 47,5 kW
-    expected_buffer = Z["autobusy"] * g.need_kwh(P, True) - (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * window
-    assert close(win["bufor_kwh_na_dobe"], expected_buffer, 0.05)             # 104,7 kWh na dobę
+    workshop = Z["skok_warsztatu_kw"] * Z["skok_warsztatu_h"]                 # 30 kWh w roboczej dobie
+    expected_kw = Z["budynek_bazowy_kw"] + (Z["autobusy"] * g.need_kwh(P, True) + workshop) / window + headroom
+    assert win["potrzebne_przylacze_kw"] == math.ceil(expected_kw) == 50       # 49,6 kW
+    expected_buffer = (Z["autobusy"] * g.need_kwh(P, True) + workshop
+                       - (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * window)
+    assert close(win["bufor_kwh_na_dobe"], expected_buffer, 0.05)             # 134,7 kWh na dobę
     assert avg["powod"] is None and win["powod"] is None
     typical = g.three_paths(P, "zima_typowa")
-    assert typical["miesci_sie_autobusow"] == 2 and typical["potrzebne_przylacze_kw"] == 43   # 42,7 kW
+    assert typical["miesci_sie_autobusow"] == 2 and typical["potrzebne_przylacze_kw"] == 45   # 44,9 kW
+    # bez warsztatu: liczby z przeglądu 24.11 (48 kW, 104,7 kWh, 43 kW)
+    assert g.three_paths(P0, True)["potrzebne_przylacze_kw"] == 48
+    assert g.three_paths(P0, True)["bufor_kwh_na_dobe"] == 104.7
+    assert g.three_paths(P0, "zima_typowa")["potrzebne_przylacze_kw"] == 43
 
 
 def test_three_paths_one_and_two_buses_hit_the_charger_limit():
-    # 1 i 2 autobusy: wolnej mocy jest 33 kW, ale wyjście daje najwyżej 15 kW,
-    # więc energię ogranicza ładowarka (15 i 30 kW), a nie przyłącze
-    window, max_out = Z["okno_noc_i_poludnie_h"], Z["maks_na_wyjscie_kw"]
+    # Przy ładowarkach 15 kW (do 25.11) i bilansie bez warsztatu: 1 i 2 autobusy mają 33 kW wolnej mocy,
+    # ale wyjście daje najwyżej 15 kW, więc energię ogranicza ładowarka (15 i 30 kW), a nie przyłącze.
+    P = g.with_changes(P0, {"zajezdnia.maks_na_wyjscie_kw": 15})
+    window, max_out = Z["okno_noc_i_poludnie_h"], 15
     free = C["nastawa_kw"] - Z["budynek_bazowy_kw"]
     for n, zapas_srednio, zapas_mroz in ((1, 82.2, 21.1), (2, 164.4, 42.2)):
         assert n * max_out < free
@@ -276,12 +315,18 @@ def test_three_paths_one_and_two_buses_hit_the_charger_limit():
             assert r["potrzebne_przylacze_kw"] <= Z["limit_przylacza_kw"]
     assert g.three_paths(P, False, n_bus=1)["potrzebne_przylacze_kw"] == 17                # 5 + 9,1 + 2 = 16,1 kW
     assert close(g.daily_energy_kwh(P, 3, window), free * window, 1e-9)                    # 3 autobusy: przyłącze
+    # z ładowarką 30 kW już jeden autobus bierze 30 kW, więc limit wyjścia przestaje ograniczać 2 autobusy
+    assert close(g.daily_energy_kwh(P0, 2, window), free * window, 1e-9)
+    # z warsztatem: 2 h po 18 kW wolnej mocy zamiast 33 kW
+    assert close(g.daily_energy_kwh(g.with_changes(P0, {"tydzien.warsztat_od_h": 19}), 3, window),
+                 free * window - Z["skok_warsztatu_kw"] * Z["skok_warsztatu_h"], 1e-9)
 
 
 def test_three_paths_charger_too_small():
-    # 120 km w skrajny mróz: 226,7 kWh na autobus, czyli 16,2 kW przez 14 h, a wyjście daje 15 kW
+    # Przy ładowarce 15 kW: 120 km w skrajny mróz to 226,7 kWh na autobus, czyli 16,2 kW przez 14 h
+    P = g.with_changes(P0, {"zajezdnia.maks_na_wyjscie_kw": 15})
     q = g.with_changes(P, {"zajezdnia.przebieg_km": 120})
-    window, max_out, n = Z["okno_noc_i_poludnie_h"], Z["maks_na_wyjscie_kw"], Z["autobusy"]
+    window, max_out, n = Z["okno_noc_i_poludnie_h"], 15, Z["autobusy"]
     assert g.need_kwh(q, True) / window > max_out
     r = g.three_paths(q, True)
     assert r["potrzebne_przylacze_kw"] is None and r["bufor_kwh_na_dobe"] is None
@@ -295,6 +340,13 @@ def test_three_paths_charger_too_small():
     assert close(n * g.need_kwh(q, True) - n * max_out * window, 50.0, 0.05)
     # ten sam przebieg przy średnim zużyciu mieści się w mocy ładowarki
     assert g.three_paths(q, False)["powod"] is None
+    # ładowarka 30 kW (decyzja z 25.11): ten sam przebieg ma odpowiedź, bo ograniczeniem jest przyłącze
+    r30 = g.three_paths(g.with_changes(P0, {"zajezdnia.przebieg_km": 120}), True)
+    assert r30["powod"] is None and r30["potrzebne_przylacze_kw"] == 56
+    # ładowarka za mała zdarza się dopiero ponad 30 kW na pojazd przez całe okno
+    far = g.with_changes(P0, {"zajezdnia.przebieg_km": 230})
+    assert g.need_kwh(far, True) / window > Z["maks_na_wyjscie_kw"]
+    assert g.three_paths(far, True)["powod"] == "moc ładowarki za mała"
 
 
 # ---------------------------------------------------------------- 5. moc umowna i zabezpieczenie
@@ -302,7 +354,11 @@ def test_three_paths_charger_too_small():
 def test_protection_values():
     prot = g.protection_values(P)
     # 40 kW na 3 × 400 V to 57,7 A; zabezpieczenie 63 A wyłącza pewnie od 1,45 × 63 = 91,35 A, czyli 63,3 kW
-    assert prot == {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3}
+    # bez sterownika ładowarka może mieć najwyżej (63,3 − 5) / 3 = 19,4 kW, a w godzinach warsztatu
+    # (63,3 − 20) / 3 = 14,4 kW; ładowarka 30 kW bez sterownika zawsze wyłącza przyłącze
+    assert prot == {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3,
+                    "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4}
+    assert Z["maks_na_wyjscie_kw"] > prot["ladowarka_bez_sterowania_maks_kw"]
     assert close(g.trip_kw(P), 63.29, 0.01)
     assert close(g.current_a(g.trip_kw(P), P), 91.35, 1e-9)
     assert close(g.current_a(50, P), 72.2, 0.05) and close(g.current_a(50, P) / 63, 1.15, 0.005)
@@ -339,8 +395,16 @@ def test_small_exceedance_is_counted():
 
 def test_uncontrolled_chargers_trip_the_connection():
     # trzy ładowarki po 30 kW plus budynek: 95 kW, 137 A, ponad 1,45 × 63 A → wyłączenie w pierwszym kroku
+    assert Z["maks_na_wyjscie_kw"] == 30
     r = g.threshold_table()["bez_sterowania"]["bez"]
     assert r["peak_kw"] == 95.0 and r["trip"]
+    assert g.threshold_table()["bez_sterowania_z_warsztatem"]["bez"]["peak_kw"] == 110.0
+    # ładowarki 15 kW bez sterownika: przy samym biurze tylko przekroczenie, w godzinach warsztatu wyłączenie
+    sc15 = {**P["scenariusze_progowe"]["bez_sterowania"], "moc_ladowarki_kw": 15}
+    quiet = g.simulate(g.UNCONTROLLED, sc15, P)
+    assert not quiet.trip and quiet.peak_kw == 50.0 and quiet.przekroczenie_h > 0
+    busy = g.simulate(g.UNCONTROLLED, {**sc15, "warsztat": True}, P)
+    assert busy.trip and busy.peak_kw == 65.0
     assert (r["ready"], r["short_kwh"], r["dostarczono_proc"]) == (0, 384.0, 0)
     assert (r["przekroczenie_h"], r["przekroczenie_kwh"]) == (0.0, 0.0)
 
@@ -456,8 +520,8 @@ def test_timestep_independence():
 
 def test_bench_values():
     b, s = g.bench_values(P), P["stanowisko"]
-    # „Nastawa 38 kW (0,95 A na stanowisku)”; wyjście 15 kW = 0,375 A; biuro 0,125 A; warsztat 0,375 A
-    assert (b["nastawa_a"], b["wyjscie_maks_a"], b["biuro_a"], b["warsztat_a"]) == (0.95, 0.375, 0.125, 0.375)
+    # „Nastawa 38 kW (0,95 A na stanowisku)”; wyjście 30 kW = 0,75 A; biuro 0,125 A; warsztat 0,375 A
+    assert (b["nastawa_a"], b["wyjscie_maks_a"], b["biuro_a"], b["warsztat_a"]) == (0.95, 0.75, 0.125, 0.375)
     assert (b["bez_laptopa_kw_na_wyjscie"], b["bez_laptopa_a_na_wyjscie"]) == (6.0, 0.15)
     # limit sumy wyjść w firmware (ochrona zasilacza) nie obcina sterownika w zwykłej pracy
     assert b["nastawa_a"] - b["biuro_a"] <= s["maks_suma_wyjsc_a"]
@@ -480,6 +544,12 @@ def test_params_consistent():
     assert Z["zuzycie_kwh_km"] < Z["zuzycie_zima_typowe_kwh_km"] < Z["zuzycie_zima_kwh_km"]
     assert 0 < Z["glebokosc_rozladowania"] <= 1
     assert Z["bateria_nominalna_kwh"] == sorted(Z["bateria_nominalna_kwh"]) and len(Z["bateria_nominalna_kwh"]) == 2
-    assert set(g.scenarios(P, "scenariusze_progowe")) == {"male_przekroczenie", "bez_sterowania"}
+    assert set(g.scenarios(P, "scenariusze_progowe")) == {"male_przekroczenie", "bez_sterowania",
+                                                         "bez_sterowania_z_warsztatem"}
+    # moc ładowarki jest w jednym miejscu: żaden scenariusz nie podaje własnej
+    for group in ("scenariusze", "scenariusze_awarii", "scenariusze_progowe", "scenariusze_demo"):
+        assert all("moc_ladowarki_kw" not in sc for sc in g.scenarios(P, group).values()), group
+    # warsztat w tygodniu zaczyna się wtedy, kiedy w scenariuszu skoku i w historii profilu (przyjazd + 0 h)
+    assert W["warsztat_od_h"] == W["przyjazd_h"] + C["historia_warsztatu_h"][0][0]
     for sc in g.all_scenarios(P).values():
         assert sc.get("warsztat_od_h", 0) + Z["skok_warsztatu_h"] <= sc["okno_h"]

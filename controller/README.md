@@ -21,7 +21,7 @@ Zanim stanowisko będzie gotowe, panel może odtwarzać przebiegi z `data/demo/`
 | `warsztat.json` | warsztat +15 kW 19:00–21:00 |
 | `awaria_czujnika.json` | warsztat jak zwykle, czujnik psuje się o 22:00 → tryb bezpieczny z profilu, alarm |
 
-Każdy plik: `limit_kw`, `nastawa_kw`, `prog_wylaczenia_kw`, `krok_h`, `skala_kw_na_amper` i `tryby` → `ctl` (sterownik), `s67` (bezpieczny stały podział), `s10` (stały 3×10 kW). Każdy tryb ma `wynik` (gotowe autobusy, przekroczenie, wyłączenie) i `kroki`, krok co 15 min:
+Każdy plik: `limit_kw`, `nastawa_kw`, `prog_wylaczenia_kw`, `krok_h`, `skala_kw_na_amper` i `tryby` → `ctl` (sterownik), `s67` (bezpieczny stały podział), `s10` (stały 3×10 kW). Każdy tryb ma `wynik` (gotowe autobusy i procent dostarczonej energii, przekroczenie, wyłączenie) i `kroki`, krok co 15 min:
 
 `{"t_h": 3.0, "godzina": "22:00", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [10.0, 10.0, 10.0], "energia_kwh": [23.0, 23.0, 23.0], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false}`
 

@@ -116,7 +116,7 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.
 6. Log CSV: czas, i, budynek, duty, tryb, stan. Z niego wykres model kontra pomiar.
 
-Tryby do porównania na filmie: `s67` (bezpieczny stały podział na najgorszy przypadek, 0/3) kontra `ctl` (sterownik, 3/3) to główne porównanie; `s10` (stały 3×10 kW) pokazuje przekroczenie: na stanowisku strażnik mocy wyłącza, gdy prąd przekracza 1,0 A dłużej niż 1 s, a w symulacji to 2 h na 125% mocy umownej. Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
+Punkty odniesienia bez pomiaru liczy jedna funkcja rdzenia, `sim.fixed_split_kw`: `s10`, `s67` i `zegar` (harmonogram na zegarze: w zwykłych godzinach warsztatu 3×6,67 kW, poza nimi 3×11,67 kW). `zegar` remisuje ze sterownikiem, dopóki budynek trzyma się zegara, a przy warsztacie o innej porze daje 55 kW przez 2 h (scenariusz `warsztat_o_innej_porze`); czy pokazujemy go też na stanowisku i na filmie, jest do decyzji. Tryby do porównania na filmie: `s67` (bezpieczny stały podział na najgorszy przypadek, 0/3 i 73% energii) kontra `ctl` (sterownik, 3/3 i 100%) to główne porównanie; `s10` (stały 3×10 kW) pokazuje przekroczenie: na stanowisku strażnik mocy wyłącza, gdy prąd przekracza 1,0 A dłużej niż 1 s, a w symulacji to 2 h na 125% mocy umownej. Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
 
 ## Symulacja: dwie osie czasu
 

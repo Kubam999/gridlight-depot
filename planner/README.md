@@ -23,7 +23,7 @@ wynik = planer.plan({"pojazdy": 3, "przebieg_km": 100, "zuzycie_kwh_km": 1.15, "
                      "budynek_kw": 5, "przyjazd_h": 19, "wyjazd_h": 6})
 ```
 
-Błędne wejście kończy się `ValueError` z opisem, który zaczyna się od nazwy pola (np. „brak pól: pojazdy”, „przebieg_km: liczba większa od 0”). Z wiersza poleceń ten sam opis wychodzi jako jedna linia „Błąd: …” i kod wyjścia 1.
+Błędne wejście kończy się `ValueError` z opisem po angielsku, który zaczyna się od nazwy pola (np. `missing fields: pojazdy`, `przebieg_km: must be greater than 0`). Z wiersza poleceń ten sam opis wychodzi jako jedna linia `Error: …` i kod wyjścia 1. Wszystkie teksty, które planer oddaje do interfejsu, są po angielsku: komunikaty błędów, `ostrzezenia` i `powod` w ścieżkach (`charger power too low`).
 
 ## Sprawdzanie wejścia
 
@@ -73,13 +73,13 @@ Warsztat może pracować o dowolnej porze, także przez północ albo w czasie k
 | --- | --- |
 | `wejscie` | wejście uzupełnione wartościami domyślnymi |
 | `okno_h` | postój: `noc` i `noc_i_poludnie` (h) |
-| `rano` | robocza doba ze sterownikiem (warsztat w swoich godzinach): `gotowe` z `pojazdy`, `dostarczono_proc`, `brak_kwh`, `potrzeba_kwh_na_pojazd`, `szczyt_kw`, `przekroczenie_h`, `przekroczenie_kwh`, `wylaczenie`. `gotowe` liczy pojazdy, które odzyskały całą energię zużytą poprzedniego dnia (brakuje mniej niż 0,5 kWh); sterownik dzieli moc po równo, więc przy niedoborze wszystkie pojazdy mają ten sam procent i `gotowe` wynosi 0. Wtedy pokazuj też `dostarczono_proc`: pojazd z 95% energii nie zostaje w zajezdni, a to, czy bateria wystarcza na cały tydzień, mówi bilans tygodniowy (dla zimy w kluczu `zima`) |
+| `rano` | robocza doba ze sterownikiem (warsztat w swoich godzinach): `gotowe` z `pojazdy`, `dostarczono_proc`, `brak_kwh`, `potrzeba_kwh_na_pojazd`, `szczyt_kw`, `przekroczenie_h`, `przekroczenie_kwh`, `wylaczenie`. `gotowe` liczy pojazdy, które odzyskały całą energię zużytą poprzedniego dnia (brakuje mniej niż 0,5 kWh); sterownik dzieli moc po równo, więc przy niedoborze wszystkie pojazdy mają ten sam procent i `gotowe` wynosi 0. Dlatego każde `gotowe` ma obok `dostarczono_proc` i interfejs pokazuje oba razem: pojazd z 95% energii nie zostaje w zajezdni, a to, czy bateria wystarcza na cały tydzień, mówi bilans tygodniowy (dla zimy w kluczu `zima`) |
 | `tylko_noc` | to samo bez ładowania w południe |
 | `zapas` | `kwh_na_dobe` i `proc_potrzeby` przy średnim zużyciu (ujemny = brakuje) |
 | `zima` | `uzyteczna_bateria_kwh` [min, max] i dla `zima_typowa`, `zima_mroz`: `rano`, `bateria_tygodniowa_kwh` (null = tydzień się nie domyka), `wystarcza_bateria` (`kazda`, `tylko_najwieksza`, `zadna`) |
 | `bez_sterownika` | `staly_podzial_bezpieczny` (stały podział na najgorszy pobór budynku) i `ladowarki_pelna_moc` (bez żadnego podziału), w formacie `rano` |
 | `przylacze` | prąd przy mocy umownej, próg wyłączenia zabezpieczenia, największa moc ładowarki bez sterownika (z warsztatem i bez), przyłącze potrzebne bez sterownika |
-| `sciezki` | trzy ścieżki dla `srednio`, `zima_typowa`, `zima_mroz` (format `sim.three_paths`) |
+| `sciezki` | trzy ścieżki dla `srednio`, `zima_typowa`, `zima_mroz` (format `sim.three_paths`); obok `miesci_sie_autobusow` z `autobusy` stoi `dostarczono_proc`, czyli procent potrzebnej energii, który sterownik dostarcza wszystkim pojazdom na obecnym przyłączu |
 | `koszty` | dla każdego sezonu: `sterowanie`, `przylacze_ze_sterownikiem`, `bufor_ze_sterownikiem`, `przylacze_bez_sterownika`; ilości zawsze, kwoty (`naklady_zl`, `oplaty_stale_zl`, `razem_po_dotacji_zl` dla 0/50/85%) null, dopóki `data/params.json` nie ma stawek |
 | `ustawienia_sterownika` | `nastawa_kw`, `moc_awaryjna_na_ladowarke_kw` i w amperach na fazę, tryb bezpieczny, oczekiwane godziny warsztatu, przetrzymanie odczytu, gotowy `ocpp_tx_default_profile` (ładunek komendy `SetChargingProfile`), `ostrzezenia` |
 | `harmonogram` | doba co 15 min: `godzina`, `budynek_kw`, `moc_kw` na pojazd, `pobor_kw` |

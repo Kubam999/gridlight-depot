@@ -21,6 +21,14 @@ EPS = 1e-6              # porównania mocy i energii
 READY_TOL_KWH = 0.5     # autobus jest gotowy, gdy brakuje mu mniej niż tyle
 
 MODES = ("s10", "s67", "ctl")
+UNCONTROLLED = "bez"    # bez sterowania: tylko scenariusze z polem moc_ladowarki_kw
+
+# Zużycie energii na kilometr w bilansie tygodniowym i trzech ścieżkach (klucze params["zajezdnia"])
+SEASONS = {
+    "srednio": "zuzycie_kwh_km",
+    "zima_typowa": "zuzycie_zima_typowe_kwh_km",
+    "zima_mroz": "zuzycie_zima_kwh_km",
+}
 
 # Warianty tygodnia: czy autobusy wracają do zajezdni w przerwie w południe
 WEEK_VARIANTS = {
@@ -32,6 +40,11 @@ WEEK_VARIANTS = {
 
 def load_params(path: Path = PARAMS_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def scenarios(p: dict, group: str) -> dict:
+    """Scenariusze z grupy params[group], bez pól opisowych (klucze od „_”)."""
+    return {name: sc for name, sc in p[group].items() if not name.startswith("_")}
 
 
 def with_changes(p: dict, changes: dict) -> dict:
@@ -75,9 +88,12 @@ def workshop_on(t_h: float, scenario: dict, p: dict) -> bool:
 
 
 def building_kw(t_h: float, scenario: dict, p: dict) -> float:
-    """Rzeczywisty pobór budynku: biuro, a w godzinach warsztatu także warsztat."""
+    """Rzeczywisty pobór budynku: biuro, a w godzinach warsztatu także warsztat.
+
+    Scenariusz może podać własny skok_warsztatu_kw (np. małe przekroczenie)."""
     z = p["zajezdnia"]
-    return z["budynek_bazowy_kw"] + (z["skok_warsztatu_kw"] if workshop_on(t_h, scenario, p) else 0.0)
+    spike = scenario.get("skok_warsztatu_kw", z["skok_warsztatu_kw"])
+    return z["budynek_bazowy_kw"] + (spike if workshop_on(t_h, scenario, p) else 0.0)
 
 
 def worst_building_kw(p: dict) -> float:
@@ -121,38 +137,72 @@ def safe_building_kw(safe_mode: str, p: dict, t_h: float, since_failure_h: float
     raise ValueError(safe_mode)
 
 
+# ---------------------------------------------------------------- moc umowna i zabezpieczenie
+
+def current_a(kw: float, p: dict) -> float:
+    """Prąd fazowy przyłącza przy mocy kw: P = √3 × U × I, cos φ = 1."""
+    return kw * 1000 / (math.sqrt(3) * p["zajezdnia"]["napiecie_v"])
+
+
+def trip_kw(p: dict) -> float:
+    """Moc, powyżej której zabezpieczenie przedlicznikowe wyłącza przyłącze (krotnosc_wylaczenia × In).
+
+    Poniżej tego progu pobór ponad limit to przekroczenie mocy umownej, a nie wyłączenie."""
+    z = p["zajezdnia"]
+    amps = z["krotnosc_wylaczenia"] * z["zabezpieczenie_przedlicznikowe_a"]
+    return math.sqrt(3) * z["napiecie_v"] * amps / 1000
+
+
+def protection_values(p: dict) -> dict:
+    """Prądy i próg wyłączenia do tabel i README."""
+    z = p["zajezdnia"]
+    return {
+        "prad_przy_mocy_umownej_a": round(current_a(z["limit_przylacza_kw"], p), 1),
+        "prog_wylaczenia_a": round(z["krotnosc_wylaczenia"] * z["zabezpieczenie_przedlicznikowe_a"], 2),
+        "prog_wylaczenia_kw": round(trip_kw(p), 1),
+    }
+
+
 # ---------------------------------------------------------------- doba: okno ładowania
 
 @dataclass
 class Result:
     peak_kw: float
-    trip: bool
+    trip: bool                  # zadziałało zabezpieczenie przedlicznikowe
     ready: int
     short_kwh: float
     energy_kwh: list[float]
+    przekroczenie_kwh: float    # energia pobrana ponad moc umowną
+    przekroczenie_h: float      # czas z poborem ponad moc umowną
+    dostarczono_proc: int       # ile procent potrzebnej energii dostały autobusy
 
 
 def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
              trace: list | None = None) -> Result:
     """Symulacja okna ładowania co krok_symulacji_h.
 
-    mode       's10' stały 3x10 kW, 's67' stały na najgorszy pobór budynku, 'ctl' sterownik z nastawą
+    mode       's10' stały 3x10 kW, 's67' stały na najgorszy pobór budynku, 'ctl' sterownik z nastawą,
+               'bez' każda ładowarka pełną mocą moc_ladowarki_kw ze scenariusza (bez sterowania)
     scenario   słownik z params.json: okno_h, warsztat, warsztat_od_h (domyślnie 0), pozny_powrot, czujnik
     safe_mode  wariant trybu bezpiecznego przy awarii czujnika; domyślnie sterownik.tryb_bezpieczny
     trace      lista; jeśli podana, dopisujemy do niej stan każdego kroku (wykresy, panel, testy)
 
     Czujnik psuje się na początku okna, więc ostatni poprawny pomiar to pobór bazowy budynku.
-    Wyłączenie przyłącza (pobór powyżej limitu) kończy ładowanie do końca okna, jak w arkuszu.
+    Dwa różne zdarzenia:
+    - przekroczenie mocy umownej (pobór > limit_przylacza_kw): ładowanie trwa, liczymy energię i czas ponad limitem;
+    - wyłączenie (pobór > trip_kw, czyli prąd ponad krotnosc_wylaczenia × In): kończy ładowanie do końca okna.
+    Uproszczenie: powyżej progu wyłączenie jest natychmiastowe, poniżej zabezpieczenie nie działa wcale.
     """
     z, s, c = p["zajezdnia"], p["stanowisko"], p["sterownik"]
     dt = s["krok_symulacji_h"]
-    lim, setpoint = z["limit_przylacza_kw"], c["nastawa_kw"]
+    lim, setpoint, trip_limit = z["limit_przylacza_kw"], c["nastawa_kw"], trip_kw(p)
     need, max_out, n_bus = z["potrzeba_kwh_na_autobus"], z["maks_na_wyjscie_kw"], z["autobusy"]
     safe_mode = safe_mode or c["tryb_bezpieczny"]
     last_measured = z["budynek_bazowy_kw"]
 
     energy = [0.0] * n_bus
     peak, trip = 0.0, False
+    over_kwh, over_h = 0.0, 0.0
     steps = round(scenario["okno_h"] / dt)
     for k in range(steps):
         t = k * dt
@@ -172,36 +222,54 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
             power = [z["staly_podzial_kw"] if w else 0.0 for w in wants]
         elif mode == "s67":
             power = [(lim - worst_building_kw(p)) / n_bus if w else 0.0 for w in wants]
+        elif mode == UNCONTROLLED:
+            power = [scenario["moc_ladowarki_kw"] if w else 0.0 for w in wants]
         else:
             raise ValueError(mode)
 
         power = [min(pw, (need - e) / dt) for pw, e in zip(power, energy)]
         total = building + sum(power)
         peak = max(peak, total)
-        tripped_now = total > lim + EPS
+        over_now = total > lim + EPS
+        tripped_now = total > trip_limit + EPS
         if trace is not None:
             trace.append({"t_h": t, "budynek_kw": building, "obecne": present, "moc_kw": power,
-                          "pobor_kw": total, "wylaczenie": tripped_now})
+                          "pobor_kw": total, "przekroczenie": over_now, "wylaczenie": tripped_now})
         if tripped_now:
             trip = True
             break
+        if over_now:
+            over_kwh += (total - lim) * dt
+            over_h += dt
         energy = [e + pw * dt for e, pw in zip(energy, power)]
 
     ready = sum(e >= need - READY_TOL_KWH for e in energy)
     short = sum(max(0.0, need - e) for e in energy)
-    return Result(round(peak, 2), trip, ready, round(short, 1), [round(e, 1) for e in energy])
+    delivered = round(100 * sum(energy) / (n_bus * need))
+    return Result(round(float(peak), 2), trip, ready, round(short, 1), [round(e, 1) for e in energy],
+                  round(over_kwh, 1), round(over_h, 2), delivered)
 
 
 def all_scenarios(p: dict) -> dict:
-    return {**p["scenariusze"], **p["scenariusze_awarii"]}
+    return {**scenarios(p, "scenariusze"), **scenarios(p, "scenariusze_awarii")}
 
 
 def table(p: dict | None = None) -> dict:
     """Tabela scenariuszy: każdy scenariusz × tryby s10, s67, ctl."""
     p = p or load_params()
     out = {}
-    for name, sc in p["scenariusze"].items():
+    for name, sc in scenarios(p, "scenariusze").items():
         out[name] = {m: simulate(m, sc, p).__dict__ for m in MODES}
+    return out
+
+
+def threshold_table(p: dict | None = None) -> dict:
+    """Tabela progów: małe przekroczenie mocy umownej (s10, s67, ctl) i brak sterowania (tryb „bez”)."""
+    p = p or load_params()
+    out = {}
+    for name, sc in scenarios(p, "scenariusze_progowe").items():
+        modes = (UNCONTROLLED,) if "moc_ladowarki_kw" in sc else MODES
+        out[name] = {m: simulate(m, sc, p).__dict__ for m in modes}
     return out
 
 
@@ -238,19 +306,26 @@ def vehicle_state(day: int, clock_h: float, p: dict, midday: bool = True, friday
     return "zajezdnia"
 
 
-def simulate_week(p: dict, battery_kwh: float | None = None, winter: bool = True, midday: bool = True,
+def consumption_kwh_km(p: dict, winter: bool | str = False) -> float:
+    """Zużycie na kilometr. winter: False = średnio, True = skrajny mróz, albo nazwa sezonu z SEASONS."""
+    season = winter if isinstance(winter, str) else ("zima_mroz" if winter else "srednio")
+    return p["zajezdnia"][SEASONS[season]]
+
+
+def simulate_week(p: dict, battery_kwh: float | None = None, winter: bool | str = True, midday: bool = True,
                   friday_midday: bool = True, trace: list | None = None) -> dict:
     """Bilans baterii autobusów w kolejnych tygodniach, krok krok_symulacji_h.
 
     Liczymy deficyt każdego autobusu, czyli ile energii brakuje mu do pełnej baterii.
     Start: baterie pełne w poniedziałek o 0:00. Budynek: pobór bazowy, czujnik działa.
     battery_kwh: użyteczna pojemność baterii; None = bez limitu (do liczenia potrzebnej pojemności).
+    winter: jak w consumption_kwh_km (True = skrajny mróz, albo nazwa sezonu).
     Zwraca najgłębszy deficyt w każdym tygodniu i energię, której zabrakło na kursy.
     """
     z, w, c = p["zajezdnia"], p["tydzien"], p["sterownik"]
     dt = p["stanowisko"]["krok_symulacji_h"]
     n, eff = z["autobusy"], z["sprawnosc_ladowania"]
-    per_km = z["zuzycie_zima_kwh_km"] if winter else z["zuzycie_kwh_km"]
+    per_km = consumption_kwh_km(p, winter)
     drive_h = (w["przerwa_od_h"] - w["wyjazd_h"]) + (w["przyjazd_h"] - w["przerwa_do_h"])
     drive_kw = z["przebieg_km"] * per_km / drive_h          # pobór z baterii w czasie kursu
     steps_per_day = round(24 / dt)
@@ -283,7 +358,7 @@ def simulate_week(p: dict, battery_kwh: float | None = None, winter: bool = True
     return {"najglebszy_deficyt_kwh": worst_by_week, "brak_na_kursy_kwh": unmet}
 
 
-def required_battery_kwh(p: dict, winter: bool = True, midday: bool = True,
+def required_battery_kwh(p: dict, winter: bool | str = True, midday: bool = True,
                          friday_midday: bool = True) -> float | None:
     """Najmniejsza użyteczna pojemność baterii na autobus (kWh), przy której tydzień się domyka.
 
@@ -294,22 +369,39 @@ def required_battery_kwh(p: dict, winter: bool = True, midday: bool = True,
     return round(d[-1], 1)
 
 
+def usable_battery_kwh(p: dict) -> list[float]:
+    """Użyteczna pojemność najmniejszej i największej baterii: nominalna × głębokość rozładowania."""
+    z = p["zajezdnia"]
+    return [round(b * z["glebokosc_rozladowania"], 1) for b in z["bateria_nominalna_kwh"]]
+
+
+def battery_verdict(required_kwh: float | None, usable: list[float]) -> str:
+    """Która bateria wystarcza: 'kazda', 'tylko_najwieksza' albo 'zadna' (także gdy tydzień się nie domyka)."""
+    if required_kwh is None or required_kwh > usable[-1] + EPS:
+        return "zadna"
+    return "kazda" if required_kwh <= usable[0] + EPS else "tylko_najwieksza"
+
+
 def week_table(p: dict | None = None) -> dict:
-    """Potrzebna użyteczna bateria na autobus (kWh): średnio i zimą, w trzech wariantach przerwy w południe.
+    """Potrzebna użyteczna bateria na autobus (kWh) w trzech wariantach przerwy w południe:
+    średnio, w typowym tygodniu zimy i w tygodniu skrajnych mrozów (SEASONS).
+    wystarcza_bateria porównuje wynik z użyteczną pojemnością prawdziwych autobusów (usable_battery_kwh).
     Bez wyboru wariantu bazowego: to zależy od rozkładu przewoźnika."""
     p = p or load_params()
-    return {season: {name: required_battery_kwh(p, season == "zima", **flags)
-                     for name, flags in WEEK_VARIANTS.items()}
-            for season in ("srednio", "zima")}
+    usable = usable_battery_kwh(p)
+    need = {season: {name: required_battery_kwh(p, season, **flags) for name, flags in WEEK_VARIANTS.items()}
+            for season in SEASONS}
+    verdict = {season: {name: battery_verdict(kwh, usable) for name, kwh in row.items()}
+               for season, row in need.items()}
+    return {"uzyteczna_bateria_kwh": usable, **need, "wystarcza_bateria": verdict}
 
 
 # ---------------------------------------------------------------- trzy ścieżki dla planera
 
-def need_kwh(p: dict, winter: bool = False) -> float:
+def need_kwh(p: dict, winter: bool | str = False) -> float:
     """Energia z sieci na autobus na dobę: przebieg × zużycie / sprawność ładowania."""
     z = p["zajezdnia"]
-    per_km = z["zuzycie_zima_kwh_km"] if winter else z["zuzycie_kwh_km"]
-    return z["przebieg_km"] * per_km / z["sprawnosc_ladowania"]
+    return z["przebieg_km"] * consumption_kwh_km(p, winter) / z["sprawnosc_ladowania"]
 
 
 def daily_energy_kwh(p: dict, n_bus: int, window_h: float) -> float:
@@ -318,13 +410,17 @@ def daily_energy_kwh(p: dict, n_bus: int, window_h: float) -> float:
     return min(c["nastawa_kw"] - z["budynek_bazowy_kw"], n_bus * z["maks_na_wyjscie_kw"]) * window_h
 
 
-def three_paths(p: dict, winter: bool = False, n_bus: int | None = None) -> dict:
+def three_paths(p: dict, winter: bool | str = False, n_bus: int | None = None) -> dict:
     """Trzy ścieżki dla planera, bilans doby w oknie noc + południe:
 
     1. sterowanie na obecnym przyłączu: ile autobusów domyka dobę i jaki zostaje zapas,
     2. rozbudowa przyłącza: moc przyłącza, przy której doba się domyka (ten sam zapas do limitu),
     3. bufor bateryjny: ile energii na dobę musi dołożyć bufor przy obecnym przyłączu.
     Bilans tygodniowy (bateria autobusu zamiast bufora) jest w week_table.
+
+    Gdy potrzeba autobusu / okno przekracza maks_na_wyjscie_kw, ograniczeniem jest ładowarka: ani większe
+    przyłącze, ani bufor nie domkną doby. Wtedy potrzebne_przylacze_kw i bufor_kwh_na_dobe są None,
+    a powod mówi dlaczego.
     """
     z, c = p["zajezdnia"], p["sterownik"]
     n = n_bus or z["autobusy"]
@@ -336,14 +432,16 @@ def three_paths(p: dict, winter: bool = False, n_bus: int | None = None) -> dict
     headroom = z["limit_przylacza_kw"] - c["nastawa_kw"]
     connection = math.ceil(z["budynek_bazowy_kw"] + n * need / window + headroom - EPS)
     available = daily_energy_kwh(p, n, window)
+    charger_too_small = need / window > z["maks_na_wyjscie_kw"] + EPS
     return {
         "autobusy": n,
         "potrzeba_kwh_na_autobus": round(need, 1),
         "zapas_kwh_na_dobe": round(available - n * need, 1),
         "miesci_sie_autobusow": fits,
-        "potrzebne_przylacze_kw": connection,
+        "potrzebne_przylacze_kw": None if charger_too_small else connection,
         "moc_na_autobus_kw": round(need / window, 1),
-        "bufor_kwh_na_dobe": round(max(0.0, n * need - available), 1),
+        "bufor_kwh_na_dobe": None if charger_too_small else round(max(0.0, n * need - available), 1),
+        "powod": "moc ładowarki za mała" if charger_too_small else None,
     }
 
 
@@ -384,19 +482,36 @@ def expected_results(p: dict | None = None) -> dict:
         "_opis": ("Wyniki wzorcowe symulacji (python sim/gridlight_sim.py --json). Testy, planer i sterownik "
                   "muszą je odtwarzać. wyniki: nastawa i tryb bezpieczny z params.json; arkusz_40kw: nastawa "
                   "równa limitowi i tryb najgorszy, jak w arkuszu Model energetyczny; tydzien: potrzebna "
-                  "użyteczna bateria na autobus w kWh."),
+                  "użyteczna bateria na autobus w kWh i porównanie z bateriami prawdziwych autobusów; progi: "
+                  "małe przekroczenie mocy umownej i brak sterowania. trip: zadziałało zabezpieczenie "
+                  "przedlicznikowe; przekroczenie_kwh i przekroczenie_h: energia i czas ponad mocą umowną; "
+                  "dostarczono_proc: procent potrzebnej energii, który dostały autobusy."),
         "wyniki": table(p),
+        "progi": threshold_table(p),
+        "zabezpieczenie": protection_values(p),
         "tryb_bezpieczny": safe_table(p),
         "tydzien": week_table(p),
-        "sciezki": {"srednio": three_paths(p, False), "zima": three_paths(p, True)},
+        "sciezki": {season: three_paths(p, season) for season in SEASONS},
         "stanowisko": bench_values(p),
         "arkusz_40kw": table(sheet_params(p)),
     }
 
 
-def _row(name: str, mode: str, r: dict, n_bus: int) -> str:
-    return (f"{name:32} {mode:15} {r['peak_kw']:9.1f} {str(r['trip']):>8} "
-            f"{r['ready']:>5}/{n_bus} {r['short_kwh']:9.1f}")
+HEAD = (f"{'scenariusz':32} {'tryb':15} {'szczyt kW':>9} {'szczyt A':>8} {'ponad h':>7} {'ponad kWh':>9} "
+        f"{'wyłącza':>8} {'gotowe':>7} {'brak kWh':>9} {'dost. %':>7}")
+
+
+def _row(name: str, mode: str, r: dict, p: dict) -> str:
+    return (f"{name:32} {mode:15} {r['peak_kw']:9.1f} {current_a(r['peak_kw'], p):8.0f} "
+            f"{r['przekroczenie_h']:7.2f} {r['przekroczenie_kwh']:9.1f} {str(r['trip']):>8} "
+            f"{r['ready']:>5}/{p['zajezdnia']['autobusy']} {r['short_kwh']:9.1f} {r['dostarczono_proc']:7d}")
+
+
+def _print_table(title: str, rows: dict, p: dict) -> None:
+    print(f"\n{title}\n{HEAD}")
+    for name, cols in rows.items():
+        for m, r in cols.items():
+            print(_row(name, m, r, p))
 
 
 def main() -> None:
@@ -404,23 +519,24 @@ def main() -> None:
     if "--json" in sys.argv[1:]:
         print(json.dumps(expected_results(p), ensure_ascii=False, indent=2))
         return
-    n = p["zajezdnia"]["autobusy"]
-    head = f"{'scenariusz':32} {'tryb':15} {'szczyt kW':>9} {'wyłącza':>8} {'gotowe':>7} {'brak kWh':>9}"
-    print(f"Nastawa {p['sterownik']['nastawa_kw']} kW, tryb bezpieczny: {p['sterownik']['tryb_bezpieczny']}\n")
-    print(head)
-    for name, modes in table(p).items():
-        for m, r in modes.items():
-            print(_row(name, m, r, n))
-    print("\nTryb bezpieczny (awaria czujnika przez całe okno)\n" + head)
-    for name, cols in safe_table(p).items():
-        for m, r in cols.items():
-            print(_row(name, m, r, n))
-    print("\nPotrzebna użyteczna bateria na autobus, kWh (bilans tygodniowy)")
-    for season, row in week_table(p).items():
-        print(f"  {season:8} " + "  ".join(f"{k}: {v}" for k, v in row.items()))
+    z, prot = p["zajezdnia"], protection_values(p)
+    print(f"Nastawa {p['sterownik']['nastawa_kw']} kW, tryb bezpieczny: {p['sterownik']['tryb_bezpieczny']}")
+    print(f"Moc umowna {z['limit_przylacza_kw']} kW ({prot['prad_przy_mocy_umownej_a']} A), zabezpieczenie "
+          f"{z['zabezpieczenie_przedlicznikowe_a']} A, wyłączenie powyżej {prot['prog_wylaczenia_a']} A "
+          f"({prot['prog_wylaczenia_kw']} kW)")
+    _print_table("Scenariusze", table(p), p)
+    _print_table("Progi: małe przekroczenie i brak sterowania", threshold_table(p), p)
+    _print_table("Tryb bezpieczny (awaria czujnika przez całe okno)", safe_table(p), p)
+    week = week_table(p)
+    usable = week["uzyteczna_bateria_kwh"]
+    print(f"\nPotrzebna użyteczna bateria na autobus, kWh (bilans tygodniowy); "
+          f"prawdziwe autobusy: {usable[0]} do {usable[1]} kWh")
+    for season in SEASONS:
+        print(f"  {season:12} " + "  ".join(f"{k}: {v} ({week['wystarcza_bateria'][season][k]})"
+                                           for k, v in week[season].items()))
     print("\nTrzy ścieżki (doba, okno noc + południe)")
-    for season, winter in (("srednio", False), ("zima", True)):
-        print(f"  {season:8} {three_paths(p, winter)}")
+    for season in SEASONS:
+        print(f"  {season:12} {three_paths(p, season)}")
     print(f"\nStanowisko 12 V: {bench_values(p)}")
 
 

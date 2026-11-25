@@ -1,7 +1,11 @@
 {
   "_opis": "Parametry zajezdni referencyjnej i scenariuszy. Jedno źródło liczb dla symulacji, sterownika i planera. Zmiany tylko tutaj.",
   "zajezdnia": {
+    "_opis": "limit_przylacza_kw to moc umowna. zabezpieczenie_przedlicznikowe_a i napiecie_v: zabezpieczenie 63 A na przyłączu trójfazowym 400 V; prąd liczymy z P = √3 × U × I przy cos φ = 1 (40 kW to ok. 58 A, 50 kW to ok. 72 A, czyli 1,15 In). krotnosc_wylaczenia: zabezpieczenie zadziała pewnie dopiero od tej krotności prądu znamionowego (1,45 × 63 A, ok. 63 kW); wyłącznik nadprądowy trzyma 1,13 In co najmniej godzinę, a wkładka gG zadziała pewnie dopiero od 1,6 In. Poniżej tego progu liczymy przekroczenie mocy umownej (energia i czas ponad limitem), a nie wyłączenie. Typ i prąd zabezpieczenia do potwierdzenia u przewoźnika i operatora. zuzycie_zima_kwh_km: skrajny mróz; Solaris podaje 1,7 kWh/km jako maksimum w bardzo mroźne dni i rozładowanie co najmniej 80% (vision-mobility.de), stąd glebokosc_rozladowania. zuzycie_zima_typowe_kwh_km: typowy tydzień zimy, założenie do potwierdzenia. bateria_nominalna_kwh: najmniejsza i największa bateria autobusu Solaris Urbino 12 electric z programu Kangur, 260 do 350 kWh (sustainable-bus.com), do potwierdzenia u przewoźnika; użyteczna pojemność to bateria × glebokosc_rozladowania, czyli 208 do 280 kWh.",
     "limit_przylacza_kw": 40,
+    "zabezpieczenie_przedlicznikowe_a": 63,
+    "napiecie_v": 400,
+    "krotnosc_wylaczenia": 1.45,
     "budynek_bazowy_kw": 5,
     "skok_warsztatu_kw": 15,
     "skok_warsztatu_h": 2,
@@ -11,6 +15,9 @@
     "przebieg_km": 100,
     "zuzycie_kwh_km": 1.15,
     "zuzycie_zima_kwh_km": 1.7,
+    "zuzycie_zima_typowe_kwh_km": 1.5,
+    "bateria_nominalna_kwh": [260, 350],
+    "glebokosc_rozladowania": 0.8,
     "sprawnosc_ladowania": 0.9,
     "potrzeba_kwh_na_autobus": 128,
     "okno_noc_h": 11,
@@ -18,14 +25,15 @@
     "pozny_powrot_h": 3
   },
   "sterownik": {
-    "_opis": "Decyzje z 24.11 (dokument „Ocena z 24.11: odpowiedź i decyzje”). nastawa_kw: cel sterownika, 2 kW poniżej limitu (0,95 A na stanowisku). tryb_bezpieczny: wariant używany przy awarii czujnika, jeden z kluczy „tryby_bezpieczne”. margines_bezpieczny_kw: zapas dodawany do profilu i do ostatniego pomiaru. historia_dni: z ilu dni sterownik liczy profil godzinowy. historia_warsztatu_h: godziny okna (0 = początek okna, 19:00), w których warsztat pracował w ostatnich dniach; założenie zgodne ze scenariuszem skoku w warsztacie, do potwierdzenia u przewoźnika; null = brak historii, wtedy profil liczy z najgorszego przypadku. podtrzymanie_pomiaru_h: tylko wariant porównawczy „ostatni_pomiar”. przetrzymanie_odczytu_s: krótkie przerwy w odczycie przetrzymujemy na ostatniej wartości (dla sterownika na stanowisku).",
+    "_opis": "Decyzje z 24.11 (dokument „Ocena z 24.11: odpowiedź i decyzje”). nastawa_kw: cel sterownika, 2 kW poniżej limitu (0,95 A na stanowisku). tryb_bezpieczny: wariant używany przy awarii czujnika, jeden z kluczy „tryby_bezpieczne”. margines_bezpieczny_kw: zapas dodawany do profilu i do ostatniego pomiaru. historia_dni: z ilu dni sterownik liczy profil godzinowy. historia_warsztatu_h: godziny okna (0 = początek okna, 19:00), w których warsztat pracował w ostatnich dniach; założenie zgodne ze scenariuszem skoku w warsztacie, do potwierdzenia u przewoźnika; null = brak historii, wtedy profil liczy z najgorszego przypadku. podtrzymanie_pomiaru_h: tylko wariant porównawczy „ostatni_pomiar”. przetrzymanie_odczytu_s: krótkie przerwy w odczycie przetrzymujemy na ostatniej wartości; 60 s to wartość dla prawdziwej zajezdni. przetrzymanie_odczytu_stanowisko_s: to samo na stanowisku 12 V, krócej niż 3 s z kryterium „tryb bezpieczny w ciągu 3 s”, żeby scena awarii czujnika nie trwała minuty.",
     "nastawa_kw": 38,
     "tryb_bezpieczny": "profil",
     "margines_bezpieczny_kw": 3,
     "historia_dni": 7,
     "historia_warsztatu_h": [[0, 2]],
     "podtrzymanie_pomiaru_h": 0.5,
-    "przetrzymanie_odczytu_s": 60
+    "przetrzymanie_odczytu_s": 60,
+    "przetrzymanie_odczytu_stanowisko_s": 2
   },
   "tydzien": {
     "_opis": "Tydzień pracy do bilansu baterii autobusów. Kursy pon.–pt. od wyjazd_h do przerwa_od_h i od przerwa_do_h do przyjazd_h, weekend w zajezdni. Godziny to założenie zgodne z oknami 11 h i 14 h, do potwierdzenia u przewoźnika, zwłaszcza czy autobusy wracają do zajezdni w południe (także w piątek). tygodnie_symulacji: ile tygodni liczymy, żeby sprawdzić, czy weekend odrabia deficyt.",
@@ -55,10 +63,16 @@
     "awaria_i_warsztat_jak_zwykle": {"okno_h": 14, "warsztat": true, "warsztat_od_h": 0, "pozny_powrot": false, "czujnik": false},
     "awaria_i_warsztat_o_innej_porze": {"okno_h": 14, "warsztat": true, "warsztat_od_h": 4, "pozny_powrot": false, "czujnik": false}
   },
+  "scenariusze_progowe": {
+    "_opis": "Scenariusze do sprawdzenia dwóch progów: przekroczenia mocy umownej i wyłączenia zabezpieczenia. male_przekroczenie: warsztat dokłada 6 kW zamiast 15 (skok_warsztatu_kw w scenariuszu zastępuje wartość z zajezdni), więc stały podział 3×10 kW daje 41 kW. bez_sterowania: trzy ładowarki pracują pełną mocą moc_ladowarki_kw bez żadnego podziału (tryb „bez”), razem z budynkiem 95 kW, czyli 137 A; moc 30 kW na ładowarkę to założenie, do potwierdzenia.",
+    "male_przekroczenie": {"okno_h": 14, "warsztat": true, "skok_warsztatu_kw": 6, "pozny_powrot": false, "czujnik": true},
+    "bez_sterowania": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": true, "moc_ladowarki_kw": 30}
+  },
   "tryby": {
     "s10": "stały podział 3×10 kW",
     "s67": "stały podział liczony na najgorszy pobór budynku (3×6,67 kW)",
-    "ctl": "sterownik GridLight z nastawą"
+    "ctl": "sterownik GridLight z nastawą",
+    "bez": "bez sterowania: każda ładowarka pełną mocą moc_ladowarki_kw ze scenariusza"
   },
   "tryby_bezpieczne": {
     "najgorszy": "budynek = najgorszy przypadek (biuro + warsztat)",

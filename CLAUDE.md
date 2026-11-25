@@ -12,10 +12,12 @@ Najpierw przeczytaj `docs/architektura.md`: moduły, piny, protokół USB, algor
 - Po każdej zmianie rdzenia: `pytest -q` w katalogu `sim/`.
 - Nie wymyślaj danych zajezdni ani firm. Brakująca liczba zostaje parametrem z opisem „do potwierdzenia”.
 - Stanowisko 12 V to model w skali: 1 A = 40 kW, limit 1,0 A, nastawa 0,95 A, zasilacz 1,5 A, suma trzech wyjść maks. 0,9 A.
+- Przekroczenie mocy umownej (ponad 40 kW) to nie wyłączenie: zabezpieczenie 63 A wyłącza dopiero od 1,45 × In (ok. 63 kW). Wyłączenie na stanowisku po 1 s powyżej 1,0 A to model strażnika mocy, nie bezpiecznika.
+- Piny: PWM na GPIO 3, 4, 5; ACS712 A (pomiar sterownika) na GPIO 0, ACS712 B (strażnik mocy, „po stronie operatora”) na GPIO 1; dioda alarmu GPIO 6; wyłącznik główny GPIO 7. Wyłączenie robi firmware z czujnika B.
 - Bezpieczeństwo: tylko 12 V z gotowego zasilacza; nic nie dotyka 230 V.
 - Teksty w interfejsie i README po angielsku (zgłoszenie jest po angielsku), komentarze w kodzie mogą być po polsku.
 - Repozytorium będzie publiczne na licencji MIT: żadnych kluczy, haseł ani danych firm w kodzie. Dane od firm trzymamy na wspólnym Google Drive.
 
 ## Sprzęt
 
-Zamówienie z 24.11, bez lutowania: ESP32-C3-Zero-M (2 szt., piny przylutowane), czujnik prądu ACS712 5 A (zmontowany moduł, 2 szt.), 5× IRLZ44N (3 wyjścia PWM, wyłącznik główny, zapas) z rezystorami 220 Ω i 10 kΩ, czerwona dioda alarmu, taśma LED 12 V 5050, zasilacz 12 V 1,5 A z gniazdem DC z zaciskami, płytka stykowa, przełącznik (warsztat), złączki do taśm i WAGO, multimetr, laptop (MacBook Air M1).
+Zamówienie z 24.11, bez lutowania: ESP32-C3-Zero-M (2 szt., piny przylutowane), czujnik prądu ACS712 5 A (zmontowany moduł, 2 szt.: pomiar sterownika i niezależny strażnik mocy, każdy przez dzielnik 10 kΩ / 10 kΩ), 5× IRLZ44N (3 wyjścia PWM, wyłącznik główny, zapas) z rezystorami 220 Ω i 10 kΩ, czerwona dioda alarmu, taśma LED 12 V 5050, zasilacz 12 V 1,5 A z gniazdem DC z zaciskami, płytka stykowa, przełącznik (warsztat), złączki do taśm i WAGO, multimetr, laptop (MacBook Air M1).

@@ -5,6 +5,7 @@ a przypadki z params.json muszą zgadzać się z data/expected_results.json.
 """
 import copy
 import json
+import sys
 
 import pytest
 
@@ -21,7 +22,8 @@ MINIMAL = {"pojazdy": 3, "przebieg_km": 100, "zuzycie_kwh_km": 1.15, "moc_przyla
 
 
 def test_cases_match_expected():
-    assert json.loads(json.dumps(planer.cases(P))) == EXPECTED["przypadki"]
+    assert json.loads(json.dumps(planer.cases(P))) == EXPECTED["przypadki"], \
+        "po celowej zmianie odtwórz: python sim/gridlight_sim.py --json > data/expected_results.json"
 
 
 def test_school_case_is_the_reference_depot():
@@ -103,6 +105,10 @@ def test_schedule_clock_follows_night_then_midday():
     for row in h:
         assert row["pobor_kw"] <= C["nastawa_kw"] + 1e-6
         assert all(0 <= p <= Z["maks_na_wyjscie_kw"] + 1e-9 for p in row["moc_kw"])
+    # zegar harmonogramu i czas okna rdzenia to wzajemne odwrotności
+    dt = P["stanowisko"]["krok_symulacji_h"]
+    for k in range(round(Z["okno_noc_i_poludnie_h"] / dt)):
+        assert g.window_time(planer.window_clock(k * dt, P), P) == k * dt
 
 
 def test_fuse_default_and_trip():
@@ -120,10 +126,113 @@ def test_fuse_default_and_trip():
     ({"przerwa_od_h": 5, "przerwa_do_h": 8}, "wyjazd_h < przerwa_od_h"),
     ({"przyjazd_h": 25}, "godzina"),
     ({"przyjazd_h": 5}, "wyjazd_h < przyjazd_h"),
+    # typy: napis, wartość logiczna, nieskończoność i NaN to nie liczby
+    ({"pojazdy": "3"}, "pojazdy: wymagana liczba"),
+    ({"pojazdy": True}, "pojazdy: wymagana liczba"),
+    ({"pojazdy": 2.5}, "pojazdy: liczba całkowita"),
+    ({"przebieg_km": "sto"}, "przebieg_km: wymagana liczba"),
+    ({"przebieg_km": float("nan")}, "przebieg_km: wymagana liczba"),
+    ({"przebieg_km": float("inf")}, "przebieg_km: wymagana liczba"),
+    # zakresy: dawniej dzielenie przez zero albo wynik bez sensu (ujemny przebieg dawał 3/3)
+    ({"przebieg_km": 0}, "przebieg_km: liczba większa od 0"),
+    ({"przebieg_km": -10}, "przebieg_km: liczba większa od 0"),
+    ({"zuzycie_kwh_km": 0}, "zuzycie_kwh_km"),
+    ({"zuzycie_zima_kwh_km": -1}, "zuzycie_zima_kwh_km"),
+    ({"moc_przylacza_kw": 0}, "moc_przylacza_kw"),
+    ({"moc_przylacza_kw": 2}, "moc_przylacza_kw: musi być większa niż zapas"),
+    ({"budynek_kw": -5}, "budynek_kw: liczba od 0"),
+    ({"warsztat_kw": -15}, "warsztat_kw: liczba od 0"),
+    ({"warsztat_h": -2}, "warsztat_h"),
+    ({"warsztat_h": 30}, "warsztat_h"),
+    ({"moc_ladowarki_kw": 0}, "moc_ladowarki_kw"),
+    ({"moc_ladowarki_kw": -30}, "moc_ladowarki_kw"),
+    ({"napiecie_v": 0}, "napiecie_v"),
+    ({"zabezpieczenie_a": 0}, "zabezpieczenie_a"),
+    ({"zabezpieczenie_a": 10}, "zabezpieczenie_a: mniejsze niż prąd przy mocy przyłącza"),
+    ({"sprawnosc_ladowania": 0}, "sprawnosc_ladowania: ułamek"),
+    ({"sprawnosc_ladowania": 90}, "sprawnosc_ladowania: ułamek"),
+    ({"glebokosc_rozladowania": 80}, "glebokosc_rozladowania: ułamek"),
+    ({"dni_robocze": 2.5}, "dni_robocze: liczba całkowita"),
+    ({"dni_robocze": 8}, "dni_robocze: od 1 do 7"),
+    ({"bateria_nominalna_kwh": []}, "bateria_nominalna_kwh"),
+    ({"bateria_nominalna_kwh": [350, 260]}, "bateria_nominalna_kwh"),
+    ({"bateria_nominalna_kwh": -5}, "bateria_nominalna_kwh"),
+    ({"bateria_nominalna_kwh": "duza"}, "bateria_nominalna_kwh"),
+    # godziny muszą leżeć na siatce symulacji, inaczej okno byłoby po cichu zaokrąglane
+    ({"przyjazd_h": 19.1}, "przyjazd_h: godziny co 15 min"),
+    ({"przerwa_od_h": 11.2, "przerwa_do_h": 14}, "przerwa_od_h: godziny co 15 min"),
 ])
 def test_invalid_input(change, message):
     with pytest.raises(ValueError, match=message):
-        planer.normalize({**MINIMAL, **change}, P)
+        planer.plan({**MINIMAL, **change}, P)
+
+
+@pytest.mark.parametrize("bad", [None, [], "x", 5])
+def test_input_must_be_a_dict(bad):
+    with pytest.raises(ValueError, match="wejście planera"):
+        planer.plan(bad, P)
+
+
+def test_valid_edge_inputs_still_work():
+    # pół godziny i kwadrans są na siatce; jedna bateria jako liczba; warsztat 0 h = brak warsztatu
+    out = planer.plan({**MINIMAL, "przyjazd_h": 19.5, "wyjazd_h": 5.75, "bateria_nominalna_kwh": 300,
+                       "warsztat_kw": 15, "warsztat_h": 0}, P)
+    assert out["okno_h"]["noc"] == 10.25 and out["zima"]["uzyteczna_bateria_kwh"] == [240.0, 240.0]
+    assert out["ustawienia_sterownika"]["oczekiwane_godziny_warsztatu"] == []
+    assert out["rano"]["szczyt_kw"] == C["nastawa_kw"]
+    assert "NaN" not in json.dumps(out) and "Infinity" not in json.dumps(out)
+
+
+@pytest.mark.parametrize("start, length, rows_with_workshop, hours_in_stay", [
+    (19, 2, ("19:00", "20:45", 8), 2),       # jak zajezdnia referencyjna
+    (12, 2, ("12:00", "13:45", 8), 2),       # w przerwie w południe
+    (18, 2, ("19:00", "19:45", 4), 1),       # zaczyna godzinę przed przyjazdem
+    (5, 2, ("05:00", "05:45", 4), 1),        # kończy godzinę po wyjeździe
+    (23, 2, ("23:00", "00:45", 8), 2),       # przez północ
+    (8, 8, ("11:00", "13:45", 12), 3),       # warsztat dzienny: wspólna tylko przerwa w południe
+    (15, 2, None, 0),                        # w czasie kursów
+])
+def test_workshop_at_any_clock_hour(start, length, rows_with_workshop, hours_in_stay):
+    # Harmonogram, zapas doby i bilans tygodnia muszą widzieć warsztat w tych samych godzinach zegara.
+    out = planer.plan({**SCHOOL, "warsztat_od_h": start, "warsztat_h": length}, P)
+    busy = [row["godzina"] for row in out["harmonogram"] if row["budynek_kw"] > SCHOOL["budynek_kw"]]
+    assert ((busy[0], busy[-1], len(busy)) if busy else None) == rows_with_workshop
+    free_kwh = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_i_poludnie_h"]
+    margin = free_kwh - Z["skok_warsztatu_kw"] * hours_in_stay - Z["autobusy"] * g.need_kwh(P)
+    assert out["zapas"]["kwh_na_dobe"] == round(margin, 1)
+    assert out["rano"]["gotowe"] == 3 and max(row["pobor_kw"] for row in out["harmonogram"]) <= C["nastawa_kw"] + 1e-6
+    end = (start + length) % 24
+    assert out["ustawienia_sterownika"]["oczekiwane_godziny_warsztatu"] == [[f"{start:02d}:00", f"{end:02d}:00"]]
+    # tydzień liczy na zegarze: warsztat w czasie kursów daje baterię jak bez warsztatu
+    if hours_in_stay == 0:
+        no_workshop = g.with_changes(P, {"tydzien.warsztat_od_h": None})
+        assert out["zima"]["zima_mroz"]["bateria_tygodniowa_kwh"] == g.week_table(no_workshop)["zima_mroz"]["przerwa_codziennie"]
+    # tylko_noc nie widzi warsztatu z przerwy w południe
+    night_rows = sum(1 for clock in busy if not SCHOOL["przerwa_od_h"] <= int(clock[:2]) < SCHOOL["przerwa_do_h"])
+    night = planer.plan({**SCHOOL, "warsztat_od_h": start, "warsztat_h": length, "przerwa_od_h": None,
+                         "przerwa_do_h": None}, P)
+    assert out["tylko_noc"] == night["rano"]
+    assert sum(1 for row in night["harmonogram"] if row["budynek_kw"] > SCHOOL["budynek_kw"]) == night_rows
+
+
+def test_no_midday_break_needs_no_week_variant():
+    # bez przerwy w wejściu tydzień nie ma przerwy, więc każdy wariant tygodnia daje tę samą baterię
+    trucks = planer.to_params(planer.normalize(P["przypadki"]["przewoznik_ciezarowek"], P), P)
+    assert len({g.required_battery_kwh(trucks, "zima_mroz", **flags) for flags in g.WEEK_VARIANTS.values()}) == 1
+
+
+def test_command_line_reports_errors_in_one_line(monkeypatch, tmp_path, capsys):
+    bad = tmp_path / "zle.json"
+    bad.write_text(json.dumps({**MINIMAL, "pojazdy": 0}), encoding="utf-8")
+    for args, text in ((["--przypadek", "nie_ma"], "autobusy_szkolne"), ([str(bad)], "pojazdy"),
+                       ([str(tmp_path / "brak.json")], "Błąd"), (["--przypadek"], "podaj przypadek")):
+        monkeypatch.setattr(sys, "argv", ["planer.py", *args])
+        with pytest.raises(SystemExit) as stop:
+            planer.main()
+        assert str(stop.value).startswith("Błąd") and text in str(stop.value)
+    monkeypatch.setattr(sys, "argv", ["planer.py", "--przypadek", "autobusy_szkolne"])
+    planer.main()
+    assert json.loads(capsys.readouterr().out)["rano"]["gotowe"] == 3
 
 
 def test_costs_quantities_and_rates():
@@ -165,6 +274,13 @@ def test_demo_files_match_core():
     for name, data in demo.all_demos(P).items():
         path = demo.DEMO_DIR / f"{name}.json"
         assert path.read_text(encoding="utf-8") == demo.dump(data), f"{path}: uruchom python sim/demo.py"
+
+
+def test_demo_marks_a_trip():
+    # żaden scenariusz demo nie wyłącza przyłącza, więc stan tripped sprawdzamy na ładowarkach bez sterowania
+    result, steps = demo.steps(g.UNCONTROLLED, P["scenariusze_progowe"]["bez_sterowania"], P)
+    assert result["trip"] and len(steps) == 1
+    assert steps[-1]["stan"] == "tripped" and steps[-1]["alarm"] and steps[-1]["wylaczenie"]
 
 
 def test_demo_scenarios():

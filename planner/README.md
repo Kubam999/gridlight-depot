@@ -23,7 +23,18 @@ wynik = planer.plan({"pojazdy": 3, "przebieg_km": 100, "zuzycie_kwh_km": 1.15, "
                      "budynek_kw": 5, "przyjazd_h": 19, "wyjazd_h": 6})
 ```
 
-Błędne wejście kończy się `ValueError` z opisem (np. „brak pól: pojazdy”).
+Błędne wejście kończy się `ValueError` z opisem, który zaczyna się od nazwy pola (np. „brak pól: pojazdy”, „przebieg_km: liczba większa od 0”). Z wiersza poleceń ten sam opis wychodzi jako jedna linia „Błąd: …” i kod wyjścia 1.
+
+## Sprawdzanie wejścia
+
+- wejście to słownik; brak pola wymaganego albo pole spoza tabeli to błąd;
+- pola liczbowe muszą być liczbami (nie napisem, nie wartością logiczną, nie NaN);
+- większe od 0: `przebieg_km`, zużycia, `moc_przylacza_kw` (i większa niż zapas sterownika do limitu, 2 kW), `moc_ladowarki_kw`, `napiecie_v`, `zabezpieczenie_a` (i nie mniejsze niż prąd przy mocy przyłącza);
+- od 0 w górę: `budynek_kw`, `warsztat_kw`; `warsztat_h` od 0 do 24 (0 = bez warsztatu);
+- `sprawnosc_ladowania` i `glebokosc_rozladowania`: ułamek większy od 0, najwyżej 1;
+- `pojazdy`: liczba całkowita od 1; `dni_robocze`: liczba całkowita od 1 do 7;
+- `bateria_nominalna_kwh`: liczba większa od 0 albo dwie liczby [najmniejsza, największa];
+- godziny (`przyjazd_h`, `wyjazd_h`, `przerwa_od_h`, `przerwa_do_h`, `warsztat_od_h`) od 0 do 24 i razem z `warsztat_h` co 15 min, bo taki jest krok symulacji (19.5 = 19:30).
 
 ## Wejście
 
@@ -54,13 +65,15 @@ Wymagane pola są pogrubione. Brakujące pola biorą wartość z zajezdni refere
 
 Ograniczenie: kursy w ciągu dnia (`wyjazd_h < przerwa_od_h < przerwa_do_h < przyjazd_h`), postój nocny przez północ.
 
+Warsztat może pracować o dowolnej porze, także przez północ albo w czasie kursów. Planer liczy tylko te godziny warsztatu, które pokrywają się z postojem pojazdów, i widzi je tak samo w harmonogramie doby, w zapasie, w trzech ścieżkach i w bilansie tygodnia. Warsztat w czasie kursów nie zabiera ładowaniu nic.
+
 ## Wyjście
 
 | Klucz | Co zawiera |
 | --- | --- |
 | `wejscie` | wejście uzupełnione wartościami domyślnymi |
 | `okno_h` | postój: `noc` i `noc_i_poludnie` (h) |
-| `rano` | robocza doba ze sterownikiem (warsztat w swoich godzinach): `gotowe` z `pojazdy`, `dostarczono_proc`, `brak_kwh`, `potrzeba_kwh_na_pojazd`, `szczyt_kw`, `przekroczenie_h`, `przekroczenie_kwh`, `wylaczenie` |
+| `rano` | robocza doba ze sterownikiem (warsztat w swoich godzinach): `gotowe` z `pojazdy`, `dostarczono_proc`, `brak_kwh`, `potrzeba_kwh_na_pojazd`, `szczyt_kw`, `przekroczenie_h`, `przekroczenie_kwh`, `wylaczenie`. `gotowe` liczy pojazdy, które odzyskały całą energię zużytą poprzedniego dnia (brakuje mniej niż 0,5 kWh); sterownik dzieli moc po równo, więc przy niedoborze wszystkie pojazdy mają ten sam procent i `gotowe` wynosi 0. Wtedy pokazuj też `dostarczono_proc`: pojazd z 95% energii nie zostaje w zajezdni, a to, czy bateria wystarcza na cały tydzień, mówi bilans tygodniowy (dla zimy w kluczu `zima`) |
 | `tylko_noc` | to samo bez ładowania w południe |
 | `zapas` | `kwh_na_dobe` i `proc_potrzeby` przy średnim zużyciu (ujemny = brakuje) |
 | `zima` | `uzyteczna_bateria_kwh` [min, max] i dla `zima_typowa`, `zima_mroz`: `rano`, `bateria_tygodniowa_kwh` (null = tydzień się nie domyka), `wystarcza_bateria` (`kazda`, `tylko_najwieksza`, `zadna`) |

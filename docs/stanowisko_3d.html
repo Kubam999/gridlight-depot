@@ -111,6 +111,11 @@ table.parts{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padd
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
 </head>
 <body>
+<!-- UWAGA (przegląd 25.11.2026): strona pochodzi sprzed zmian z 24.11 i nie zgadza się z data/params.json ani z sim/.
+     Ma własną kopię symulacji ze stałymi w kodzie (LIM=40, MAXO=15, bez nastawy 38 kW, wyłączenie już ponad 40 kW,
+     tryb bezpieczny = najgorszy przypadek) i stary sprzęt (INA219, ESP32 DevKit, bezpiecznik). Nie kopiuj stąd logiki
+     ani liczb. Do decyzji zespołu: zaktualizować albo usunąć przed upublicznieniem repo. -->
+<p role="note" style="margin:0;padding:10px 16px;background:var(--pale);color:var(--ink);border-bottom:2px solid var(--red);font:500 14px/1.45 Inter,system-ui,sans-serif">Outdated page. It shows the bench design from before 24 November 2026 (INA219 sensor, ESP32 DevKit, 15 kW outputs, a trip at 40 kW, no 38 kW setpoint) and runs its own copy of the simulation with fixed numbers. Current numbers and logic: <code>data/params.json</code> and <code>sim/</code>, described in <code>docs/architektura.md</code>.</p>
 <header class="top band">
   <div>
     <h1>GridLight Depot: stanowisko 12 V</h1>

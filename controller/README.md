@@ -13,7 +13,7 @@ Do czasu dostawy części: tryb symulowanego stanowiska (te same wiadomości JSO
 
 ## Tryb demo panelu
 
-Zanim stanowisko będzie gotowe, panel może odtwarzać przebiegi z `data/demo/` (generuje je `python sim/demo.py`, test pilnuje zgodności z rdzeniem):
+Zanim stanowisko będzie gotowe, panel może odtwarzać przebiegi z `data/demo/`. To pliki generowane: nie edytuj ich ręcznie, odtwarza je `python sim/demo.py`, a test pilnuje zgodności z rdzeniem. Zwykły JSON, jeden krok symulacji w jednej linii:
 
 | Plik | Scenariusz |
 | --- | --- |

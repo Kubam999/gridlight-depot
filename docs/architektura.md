@@ -112,11 +112,21 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
    Na stanowisku laptop wczytuje profil z pliku `data/profil_budynku.json` (24 wartości na godziny zegara, bez marginesu, generuje `python sim/demo.py`), bo przed nagraniem nie zbierzemy 7 dni historii (decyzja z 25.11). Godzina profilu to zegar sceny, który laptop prowadzi od przyjazdu autobusów (19:00).
 2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. W prawdziwej zajezdni ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
 3. Wolna moc = nastawa (38 kW = 0,95 A) − budynek.
-4. Podział: `sim.allocate(...)` w jednostkach stanowiska.
+4. Podział: `sim.allocate(...)` w jednostkach stanowiska. Równo między pojazdy, które jeszcze potrzebują energii; moc, której pojazd nie może przyjąć, wraca do pozostałych. Służy do tego ostatni argument `can_take_kw` (ile każdy pojazd może teraz przyjąć): w symulacji to energia brakująca do pełna, w prawdziwej zajezdni moc, którą ładowarka zgłasza w MeterValues, gdy pojazd bierze mniej, niż mu wolno. Na stanowisku zostaje pusty, bo taśma LED bierze tyle, ile dostanie.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.
 6. Log CSV: czas, i, budynek, duty, tryb, stan. Z niego wykres model kontra pomiar.
 
 Tryby do porównania na filmie: `s67` (bezpieczny stały podział na najgorszy przypadek, 0/3) kontra `ctl` (sterownik, 3/3) to główne porównanie; `s10` (stały 3×10 kW) pokazuje przekroczenie: na stanowisku strażnik mocy wyłącza, gdy prąd przekracza 1,0 A dłużej niż 1 s, a w symulacji to 2 h na 125% mocy umownej. Warianty trybu bezpiecznego (`najgorszy`, `ostatni_pomiar`, `profil`) porównuje tabela `tryb_bezpieczny` w `data/expected_results.json`.
+
+## Symulacja: dwie osie czasu
+
+- Czas okna ładowania `t_h`: godziny postoju liczone od przyjazdu, najpierw noc, zaraz po niej przerwa w południe. Tak liczy `simulate`, tak są zapisane scenariusze w `data/params.json` (`warsztat_od_h`, `awaria_od_h`, `historia_warsztatu_h`) i pole `t_h` w `data/demo/`.
+- Godzina zegara 0–24: sekcja `tydzien`, bilans tygodniowy (`simulate_week`), wejście planera, pole `godzina` w harmonogramie i w `data/demo/`.
+- Przeliczenie jest w jednym miejscu: `sim.workshop_window_h` (godziny warsztatu z zegara na czas okna, tylko część wspólna z postojem) i `sim.window_time`. Dzięki temu warsztat podany w planerze o dowolnej godzinie, także przez północ albo w czasie kursów, trafia w te same godziny w harmonogramie doby, w trzech ścieżkach i w bilansie tygodnia.
+
+## Pliki generowane
+
+`data/expected_results.json` (`python sim/gridlight_sim.py --json > data/expected_results.json`), `data/demo/*.json` i `data/profil_budynku.json` (`python sim/demo.py`). Nie edytujemy ich ręcznie; testy sprawdzają, że zgadzają się z rdzeniem. Każdy ma w polu `_opis`, czym go odtworzyć.
 
 ## Kryteria „gotowe”
 

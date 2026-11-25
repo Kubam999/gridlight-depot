@@ -4,29 +4,56 @@ A low-cost, open kit that lets small bus and truck depots go electric on the gri
 
 Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transition (SDG 7).
 
-## What is here
+## Repository map
 
-| Folder | Content |
-| --- | --- |
-| `data/` | reference depot and three planner cases (`params.json`), expected results, demo runs for the live panel (`demo/`) |
-| `sim/` | core power-sharing logic and charging-window simulation, planner entry point (`planer.py`), demo runs (`demo.py`), with tests |
-| `firmware/` | ESP32-C3 firmware: current measurement (ACS712), PWM outputs, main switch and alarm, USB protocol, safe state |
-| `controller/` | laptop controller: measures the connection, shares free power, logs data |
-| `planner/` | web planner: how many vehicles fit on an existing connection, winter check, three paths |
-| `docs/` | architecture, wiring, USB protocol, 3D model of the test bench |
+| Path | What it is | State |
+| --- | --- | --- |
+| `data/params.json` | every number in the project: reference depot, scenarios, controller settings, three planner cases, cost rates | source of truth, edit here |
+| `sim/gridlight_sim.py` | the core: the one power-sharing function (`allocate`), the charging-window simulation (`simulate`), safe mode, weekly battery balance, three paths | working, tested |
+| `sim/planer.py` | planner entry point: one input dictionary in, everything the web app shows out (`plan`) | working, tested |
+| `sim/demo.py` | writes the step-by-step runs for the live panel's demo mode and the building profile for the bench | working, tested |
+| `sim/sensitivity.py` | which assumption moves the result most | working, tested |
+| `sim/test_sim.py`, `sim/test_planer.py` | tests of the core and of the planner and demo data | `pytest -q` in `sim/` |
+| `data/expected_results.json`, `data/demo/`, `data/profil_budynku.json` | generated files, see below | do not edit by hand |
+| `planner/README.md` | planner input and output format (the contract for the web app) | format fixed, app to build |
+| `controller/README.md` | laptop controller and live panel: what to build, demo data format | to build |
+| `firmware/README.md` | ESP32-C3 firmware: what to build, current measurement notes | to build |
+| `docs/architektura.md` | contract between the parts: modules, pins, USB protocol, controller algorithm, done criteria | read first |
+| `docs/stanowisko_3d.html` | interactive 3D model of the 12 V test bench | outdated, see the note at the top of the page |
 
-## Quick start
+Documentation and code comments are in Polish; the interface and this README are in English.
+
+## Where to start
+
+1. `docs/architektura.md`: how the parts fit together.
+2. `data/params.json`: the numbers. The code in `sim/` reads them from here instead of hard-coding them; a number we do not have yet stays a parameter marked “do potwierdzenia” (to confirm).
+3. `sim/gridlight_sim.py`: `allocate` and `simulate`. The planner and the controller call this logic and never keep their own copy (a JavaScript copy is allowed only if it reproduces `data/expected_results.json`).
+4. Building the web app: `planner/README.md` (planner) and `controller/README.md` (live panel demo data).
+
+## Run
+
+Python 3.9 or newer (checked on 3.9 and 3.14), no dependencies besides `pytest` for the tests (`pip install pytest`).
 
 ```bash
 cd sim
+pytest -q                        # all tests, under 2 s
 python gridlight_sim.py          # scenario, threshold, safe-mode, weekly and three-path tables
-pytest -q                        # tests against data/expected_results.json
-python gridlight_sim.py --json   # regenerate expected results after a deliberate change in data/params.json
 python sensitivity.py            # which assumption moves the result most
 python planer.py                 # planner results for the three cases (JSON)
 python planer.py my_depot.json   # planner results for your own depot (input format in planner/README.md)
-python demo.py                   # regenerate step-by-step demo runs for the live panel (data/demo/)
 ```
+
+## Generated files
+
+Three kinds of files are written by scripts and checked by the tests. After a deliberate change in `data/params.json` or in the core, regenerate them from the repository root and commit them together with the change:
+
+| File | Regenerate with | Test that fails when it is stale |
+| --- | --- | --- |
+| `data/expected_results.json` | `python sim/gridlight_sim.py --json > data/expected_results.json` | `test_table_matches_expected`, `test_other_tables_match_expected`, `test_cases_match_expected` |
+| `data/demo/*.json` | `python sim/demo.py` | `test_demo_files_match_core` |
+| `data/profil_budynku.json` | `python sim/demo.py` | `test_profile_file_for_the_bench` |
+
+They are plain JSON with one result or one simulation step per line, so a diff shows exactly which numbers moved.
 
 ## Reference depot
 
@@ -34,9 +61,9 @@ Three school buses, 100 km a day each, a 40 kW contracted connection (58 A per p
 
 ### Charger
 
-Alfen DC Charger 30 kW: one CCS2 connector, 30 kW DC output, OCPP 1.6J ([datasheet](https://info.alfen.com/hubfs/Alfen%20DC%20Charger%2030%20kW-datasheet.pdf)). The controller needs OCPP smart charging (`SetChargingProfile` with a `TxDefaultProfile`), which the datasheet does not state explicitly, so it is a condition of purchase to confirm with the manufacturer. Fallback: Sungrow IDC30E (30 kW, CCS2, OCPP 1.6J, load management in the [datasheet](https://info-support.sungrowpower.com/application/pdf/2025/08/04/DS_20250722_IDC30E_Datasheet_V2_EN.pdf)). The 30 kW charger power is used everywhere: parameters, the uncontrolled scenario, costs and the single-line diagram.
+The charger chosen for the project is the Alfen DC Charger 30 kW: one CCS2 connector, 30 kW DC output, OCPP 1.6J ([datasheet](https://info.alfen.com/hubfs/Alfen%20DC%20Charger%2030%20kW-datasheet.pdf)). The controller needs OCPP smart charging (`SetChargingProfile` with a `TxDefaultProfile`), which the datasheet does not state explicitly, so it is a condition of purchase to confirm with the manufacturer. Fallback: Sungrow IDC30E (30 kW, CCS2, OCPP 1.6J, load management in the [datasheet](https://info-support.sungrowpower.com/application/pdf/2025/08/04/DS_20250722_IDC30E_Datasheet_V2_EN.pdf)). The charger power is defined once, in `data/params.json` (`zajezdnia.maks_na_wyjscie_kw`), and every calculation in `sim/` reads it from there.
 
-The main comparison is the safe fixed split against the controller. Without a controller, the only fixed split that never exceeds the contracted power is sized for the worst-case building load (3×6.7 kW), and it never gets a single bus ready. The controller uses the power the building leaves free and gets all three ready.
+The main comparison is the safe fixed split against the controller. Without a controller, the only fixed split that never exceeds the contracted power is sized for the worst-case building load (3×6.7 kW), and it never gets a single bus ready. The controller uses the power the building leaves free and gets all three ready. It splits that power equally between the vehicles that still need energy, and whatever one vehicle cannot take (a nearly full battery, the charger's own limit) goes to the others.
 
 | Scenario | Safe fixed split, 3×6.7 kW | GridLight controller | Fixed 3×10 kW (not safe) |
 | --- | --- | --- | --- |
@@ -46,7 +73,7 @@ The main comparison is the safe fixed split against the controller. Without a co
 | Bus 3 returns 3 h late | 0/3 | 3/3 | 2/3 |
 | Current sensor fails (hourly-profile safe mode) | 0/3 | 3/3 | 3/3 |
 
-Buses ready for departure (128 kWh each). Simulation step 15 minutes. At a 38 kW setpoint the night alone is not enough: the buses get 95% of their energy and need about an hour of charging at the midday break.
+“Ready” means the bus got back all the energy it used the day before (128 kWh from the grid). Simulation step 15 minutes. At a 38 kW setpoint the night alone returns 95% of that, so the table shows 0/3, and under an hour of charging at the midday break closes the gap. A bus at 95% is not a bus that stays in the depot: the weekly balance below shows that with night charging only, at average consumption, the week closes with 175 kWh of usable battery, less than the smallest real battery (208 kWh).
 
 ### Exceeding contracted power is not a trip
 
@@ -109,7 +136,7 @@ The fleet size, distance, connection power, midday break and winter consumption 
 
 ## Planner and live panel data
 
-`sim/planer.py` is the single entry point for the planner app. You give it the fleet, distance, consumption, connection power, building load and depot hours; it returns how many vehicles are ready in the morning and with what share of their energy, the daily margin, winter (day and weekly battery), the three paths with costs, what happens without a controller, and the controller settings for that depot: setpoint and the fallback power per charger, ready as an OCPP `TxDefaultProfile`. Input and output format: `planner/README.md`.
+`sim/planer.py` is the single entry point for the planner app. Wrong input (a missing or unknown field, text instead of a number, a value out of range, hours off the 15-minute grid) raises a `ValueError` that starts with the field name. You give it the fleet, distance, consumption, connection power, building load and depot hours; it returns how many vehicles are ready in the morning and with what share of their energy, the daily margin, winter (day and weekly battery), the three paths with costs, what happens without a controller, and the controller settings for that depot: setpoint and the fallback power per charger, ready as an OCPP `TxDefaultProfile`. Input and output format: `planner/README.md`.
 
 Three cases are stored as planner inputs in `data/params.json`: the school bus depot (the reference depot), a truck operator and a depot on a weak grid outside Europe. Numbers we do not have yet are working values listed under `do_potwierdzenia` (“to confirm”) and will be replaced with data from the operators. Cost rates (meter, mini-PC, installation, connection fee per kW, fixed charges, buffer per kWh) stay empty until we have them from the tariff and quotes; the planner always returns the quantities and fills in the amounts once the rates are set, with 0%, 50% and 85% subsidy variants.
 

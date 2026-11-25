@@ -15,14 +15,16 @@ import gridlight_sim as g
 
 
 def variant(p: dict, key: str, value: float) -> dict:
-    """Parametry z jedną zmienioną wartością. Godziny kursów zmieniamy razem z oknami postoju."""
+    """Parametry z jedną zmienioną wartością. Godziny kursów zmieniamy razem z oknami postoju;
+    warsztat zaczyna się razem z przyjazdem autobusów."""
     z, w = p["zajezdnia"], p["tydzien"]
     if key == "przerwa_h":
         return g.with_changes(p, {"tydzien.przerwa_do_h": w["przerwa_od_h"] + value,
                                   "zajezdnia.okno_noc_i_poludnie_h": z["okno_noc_h"] + value})
     if key == "noc_h":
         delta = value - z["okno_noc_h"]
-        return g.with_changes(p, {"tydzien.przyjazd_h": w["przyjazd_h"] - delta,
+        changes = {} if w["warsztat_od_h"] is None else {"tydzien.warsztat_od_h": w["warsztat_od_h"] - delta}
+        return g.with_changes(p, {**changes, "tydzien.przyjazd_h": w["przyjazd_h"] - delta,
                                   "zajezdnia.okno_noc_h": value,
                                   "zajezdnia.okno_noc_i_poludnie_h": z["okno_noc_i_poludnie_h"] + delta})
     if key == "zajezdnia.limit_przylacza_kw":

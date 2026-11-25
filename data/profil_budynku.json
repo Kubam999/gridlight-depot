@@ -1,0 +1,32 @@
+{
+ "_opis": "Profil budynku do trybu bezpiecznego na stanowisku (python sim/demo.py). kw[h]: najwyższy pobór budynku o godzinie h z ostatnich historia_dni dni, bez marginesu. Laptop przyjmuje w trybie bezpiecznym kw[godzina sceny] + margines_kw (sim.safe_building_kw); godzina sceny to zegar zajezdni, który laptop prowadzi dla nagrania (scena zaczyna się o przyjeździe autobusów). null = brak historii, wtedy najgorszy przypadek.",
+ "historia_dni": 7,
+ "margines_kw": 3,
+ "najgorszy_przypadek_kw": 20,
+ "kw": [
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  5.0,
+  20,
+  20,
+  5.0,
+  5.0,
+  5.0
+ ]
+}

@@ -114,6 +114,16 @@ def profile_kw(t_h: float, p: dict) -> float | None:
     return z["budynek_bazowy_kw"] + (z["skok_warsztatu_kw"] if busy else 0.0)
 
 
+def hourly_profile(p: dict) -> list[float] | None:
+    """Profil budynku na każdą godzinę zegara (0–23), bez marginesu: to, co sterownik zebrałby z historia_dni
+    dni. Na stanowisku laptop wczytuje go z pliku data/profil_budynku.json (sim/demo.py) i dodaje
+    margines_bezpieczny_kw. None, gdy historii nie ma."""
+    start = p["tydzien"]["przyjazd_h"]
+    if p["sterownik"]["historia_warsztatu_h"] is None:
+        return None
+    return [profile_kw((h - start) % 24, p) for h in range(24)]
+
+
 def safe_building_kw(safe_mode: str, p: dict, t_h: float, since_failure_h: float,
                      last_measured_kw: float) -> float:
     """Pobór budynku, który sterownik przyjmuje, gdy czujnik nie działa.

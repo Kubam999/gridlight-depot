@@ -79,8 +79,8 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 | `normal` | laptop | pomiar poprawny, sterownik dzieli wolną moc |
 | `hold` | laptop | krótka przerwa w odczycie, sterownik liczy z ostatniej wartości |
 | `safe` | laptop | tryb bezpieczny z profilu godzinowego, alarm |
-| `fw_fallback` | firmware | brak komendy przez 3 s, wyjścia na `safe_duty` |
-| `tripped` | firmware | strażnik mocy zadziałał: cztery tranzystory wyłączone, dioda alarmu |
+| `fw_fallback` | firmware | brak komendy przez 3 s, wyjścia na `safe_duty`, dioda alarmu miga |
+| `tripped` | firmware | strażnik mocy zadziałał: cztery tranzystory wyłączone, dioda alarmu świeci ciągle |
 
 `normal`, `hold` i `safe` to stany sterownika na laptopie. Laptop podaje swój stan w komendzie `duty`, a ESP32 go powtarza, żeby log i panel miały jedno źródło stanu (propozycja do potwierdzenia). Stan awaryjny firmware (`fw_fallback`, `tripped`) może nastąpić z każdego stanu laptopa i ma pierwszeństwo: `tripped` przed `fw_fallback`, `fw_fallback` przed stanem laptopa.
 
@@ -93,7 +93,7 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
 
 ### Stany firmware
 
-- Brak komendy `duty` przez 3 s → `fw_fallback`: firmware ustawia `safe_duty` na wszystkich kanałach, czyli (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, 0,15 A (`sim.bench_values`). Firmware nie zna profilu budynku, więc to podział liczony z najgorszego przypadku. Pierwsza poprawna komenda `duty` kończy ten stan.
+- Brak komendy `duty` przez 3 s → `fw_fallback`: firmware ustawia `safe_duty` na wszystkich kanałach, czyli (nastawa − biuro − warsztat) / 3 = (38 − 20) / 3 = 6 kW na wyjście, 0,15 A (`sim.bench_values`). Firmware nie zna profilu budynku, więc to podział liczony z najgorszego przypadku. Dioda alarmu miga (`stanowisko.miganie_diody_hz`, 1 Hz), bo bez laptopa to jedyny sygnał awarii; miganie odróżnia ten stan od `tripped`, w którym dioda świeci ciągle (decyzja z 25.11). Pierwsza poprawna komenda `duty` kończy ten stan i gasi diodę.
 - Prąd z czujnika B powyżej 1,0 A dłużej niż 1 s → `tripped`, z każdego stanu, także z `fw_fallback`. Wyjście tylko przez `{"reset":true}`.
 
 ### Kolejność przy starcie
@@ -109,7 +109,8 @@ JSON, jedna linia na wiadomość, USB CDC, 115200.
    - `przetrzymanie_odczytu_s` = 60 s w prawdziwej zajezdni, gdzie krótkie przerwy w odczycie licznika nie powinny za każdym razem ograniczać ładowania. Skok w budynku w tym czasie to najwyżej minuta przekroczenia mocy umownej, a nie wyłączenie. Wartość do potwierdzenia przy wdrożeniu.
 
    Dłuższa awaria: tryb bezpieczny (stan `safe`) z profilu godzinowego, budynek = najwyższy pobór o tej godzinie z ostatnich 7 dni + 3 kW; bez historii najgorszy przypadek (20 kW). W trybie bezpiecznym zawsze alarm. Funkcja: `sim.safe_building_kw`.
-2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. Ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
+   Na stanowisku laptop wczytuje profil z pliku `data/profil_budynku.json` (24 wartości na godziny zegara, bez marginesu, generuje `python sim/demo.py`), bo przed nagraniem nie zbierzemy 7 dni historii (decyzja z 25.11). Godzina profilu to zegar sceny, który laptop prowadzi od przyjazdu autobusów (19:00).
+2. Pobór budynku = `i` − Σ(kalibracja_k × duty_k). Kalibracja: prąd kanału przy duty 1,0, mierzony raz na starcie. W prawdziwej zajezdni ten pomiar zapisujemy co godzinę do profilu (maksimum z 7 dni).
 3. Wolna moc = nastawa (38 kW = 0,95 A) − budynek.
 4. Podział: `sim.allocate(...)` w jednostkach stanowiska.
 5. duty_k = prąd_k / kalibracja_k, obcięte do 0..1 i do limitu sumy 0,9 A.

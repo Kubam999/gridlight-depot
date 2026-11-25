@@ -61,12 +61,14 @@
     "warsztat_w_weekend": false
   },
   "stanowisko": {
+    "_opis": "Stanowisko 12 V w skali. miganie_diody_hz: dioda alarmu miga z tą częstotliwością w stanie fw_fallback (laptop milczy), a w stanie tripped świeci ciągle; decyzja z 25.11. Profil budynku dla trybu bezpiecznego laptop wczytuje z pliku data/profil_budynku.json (python sim/demo.py), bo na stanowisku nie zbierzemy 7 dni historii przed nagraniem; decyzja z 25.11.",
     "skala_kw_na_amper": 40,
     "limit_a": 1.0,
     "wylaczenie_po_s": 1.0,
     "maks_suma_wyjsc_a": 0.9,
     "zasilacz_a": 1.5,
-    "krok_symulacji_h": 0.25
+    "krok_symulacji_h": 0.25,
+    "miganie_diody_hz": 1
   },
   "scenariusze": {
     "zwykly_dzien": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": true},

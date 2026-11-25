@@ -198,3 +198,18 @@ def test_sensor_failure_later_equals_core_rules():
     g.simulate("ctl", P["scenariusze_demo"]["awaria_czujnika"], P, safe_mode="ostatni_pomiar", trace=trace)
     at = next(s for s in trace if s["stan"] == "safe")
     assert at["budynek_przyjety_kw"] == Z["budynek_bazowy_kw"] + C["margines_bezpieczny_kw"]
+
+
+def test_profile_file_for_the_bench():
+    # decyzja z 25.11: laptop na stanowisku wczytuje profil z pliku zamiast zbierać 7 dni historii
+    assert demo.PROFILE_PATH.read_text(encoding="utf-8") == demo.dump(demo.profile_file(P)), "uruchom python sim/demo.py"
+    f = demo.profile_file(P)
+    assert len(f["kw"]) == 24
+    assert f["kw"][19] == f["kw"][20] == Z["budynek_bazowy_kw"] + Z["skok_warsztatu_kw"]
+    assert f["kw"][21] == f["kw"][3] == Z["budynek_bazowy_kw"]
+    # plik + margines daje to samo co rdzeń w trybie bezpiecznym, w każdej pełnej godzinie okna
+    for k in range(int(Z["okno_noc_h"])):
+        clock = (W["przyjazd_h"] + k) % 24
+        assert f["kw"][clock] + f["margines_kw"] == g.safe_building_kw("profil", P, k, k, 0.0)
+    assert g.hourly_profile(g.with_changes(P, {"sterownik.historia_warsztatu_h": None})) is None
+    assert P["stanowisko"]["miganie_diody_hz"] > 0

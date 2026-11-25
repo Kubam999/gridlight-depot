@@ -5,7 +5,10 @@ Każdy scenariusz to jeden plik data/demo/<nazwa>.json z trybami ctl (sterownik)
 podział) i s10 (stały 3×10 kW). Format opisuje controller/README.md. Pliki generuje tylko ten skrypt;
 test sprawdza, że są zgodne z rdzeniem.
 
-Uruchom: python sim/demo.py    (zapisuje data/demo/*.json)
+Ten sam skrypt zapisuje data/profil_budynku.json: profil godzinowy budynku, który laptop na stanowisku
+wczytuje do trybu bezpiecznego (decyzja z 25.11), bo na stanowisku nie ma 7 dni historii.
+
+Uruchom: python sim/demo.py    (zapisuje data/demo/*.json i data/profil_budynku.json)
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ import gridlight_sim as g
 import planer
 
 DEMO_DIR = g.PARAMS_PATH.parent / "demo"
+PROFILE_PATH = g.PARAMS_PATH.parent / "profil_budynku.json"
 DEMO_MODES = ("ctl", "s67", "s10")
 
 
@@ -72,11 +76,30 @@ def all_demos(p: dict | None = None) -> dict:
     return {name: demo(name, p) for name in g.scenarios(p, "scenariusze_demo")}
 
 
+def profile_file(p: dict | None = None) -> dict:
+    """Plik profilu dla laptopa na stanowisku: pobór budynku na każdą godzinę zegara, bez marginesu."""
+    p = p or g.load_params()
+    c = p["sterownik"]
+    return {
+        "_opis": ("Profil budynku do trybu bezpiecznego na stanowisku (python sim/demo.py). kw[h]: najwyższy pobór "
+                  "budynku o godzinie h z ostatnich historia_dni dni, bez marginesu. Laptop przyjmuje w trybie "
+                  "bezpiecznym kw[godzina sceny] + margines_kw (sim.safe_building_kw); godzina sceny to zegar "
+                  "zajezdni, który laptop prowadzi dla nagrania (scena zaczyna się o przyjeździe autobusów). "
+                  "null = brak historii, wtedy najgorszy przypadek."),
+        "historia_dni": c["historia_dni"],
+        "margines_kw": c["margines_bezpieczny_kw"],
+        "najgorszy_przypadek_kw": g.worst_building_kw(p),
+        "kw": g.hourly_profile(p),
+    }
+
+
 def dump(data: dict) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
 
 def main() -> None:
+    PROFILE_PATH.write_text(dump(profile_file()), encoding="utf-8")
+    print(f"{PROFILE_PATH.relative_to(g.PARAMS_PATH.parent.parent)}: profil 24 h")
     DEMO_DIR.mkdir(exist_ok=True)
     for name, data in all_demos().items():
         path = DEMO_DIR / f"{name}.json"

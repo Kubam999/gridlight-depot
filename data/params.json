@@ -1,7 +1,7 @@
 {
   "_opis": "Parametry zajezdni referencyjnej i scenariuszy. Jedno źródło liczb dla symulacji, sterownika i planera. Zmiany tylko tutaj.",
   "zajezdnia": {
-    "_opis": "limit_przylacza_kw to moc umowna. zabezpieczenie_przedlicznikowe_a i napiecie_v: zabezpieczenie 63 A na przyłączu trójfazowym 400 V; prąd liczymy z P = √3 × U × I przy cos φ = 1 (40 kW to ok. 58 A, 50 kW to ok. 72 A, czyli 1,15 In). krotnosc_wylaczenia: zabezpieczenie zadziała pewnie dopiero od tej krotności prądu znamionowego (1,45 × 63 A, ok. 63 kW); wyłącznik nadprądowy trzyma 1,13 In co najmniej godzinę, a wkładka gG zadziała pewnie dopiero od 1,6 In. Poniżej tego progu liczymy przekroczenie mocy umownej (energia i czas ponad limitem), a nie wyłączenie. Typ i prąd zabezpieczenia do potwierdzenia u przewoźnika i operatora. zuzycie_zima_kwh_km: skrajny mróz; Solaris podaje 1,7 kWh/km jako maksimum w bardzo mroźne dni i rozładowanie co najmniej 80% (vision-mobility.de), stąd glebokosc_rozladowania. zuzycie_zima_typowe_kwh_km: typowy tydzień zimy, założenie do potwierdzenia. maks_na_wyjscie_kw: moc jednej ładowarki DC, decyzja zespołu z 25.11 (30 kW), model w sekcji „ladowarka”; liczymy ją jako moc pobieraną z sieci (ładowarka 30 kW DC przy sprawności 95% bierze ok. 31,6 kW, różnicę pokrywa sprawnosc_ladowania). bateria_nominalna_kwh: najmniejsza i największa bateria autobusu Solaris Urbino 12 electric z programu Kangur, 260 do 350 kWh (sustainable-bus.com), do potwierdzenia u przewoźnika; użyteczna pojemność to bateria × glebokosc_rozladowania, czyli 208 do 280 kWh.",
+    "_opis": "limit_przylacza_kw to moc umowna. zabezpieczenie_przedlicznikowe_a i napiecie_v: zabezpieczenie 63 A na przyłączu trójfazowym 400 V; prąd liczymy z P = √3 × U × I przy cos φ = 1 (40 kW to ok. 58 A, 50 kW to ok. 72 A, czyli 1,15 In). krotnosc_wylaczenia: zabezpieczenie zadziała pewnie dopiero od tej krotności prądu znamionowego (1,45 × 63 A, ok. 63 kW); wyłącznik nadprądowy trzyma 1,13 In co najmniej godzinę, a wkładka gG zadziała pewnie dopiero od 1,6 In. Poniżej tego progu liczymy przekroczenie mocy umownej (energia i czas ponad limitem), a nie wyłączenie. Typ i prąd zabezpieczenia do potwierdzenia u przewoźnika i operatora. zuzycie_zima_kwh_km: skrajny mróz; Solaris podaje 1,7 kWh/km jako maksimum w bardzo mroźne dni i rozładowanie co najmniej 80% (vision-mobility.de), stąd glebokosc_rozladowania. zuzycie_zima_typowe_kwh_km: typowy tydzień zimy, założenie do potwierdzenia. potrzeba_kwh_na_autobus: energia z sieci na autobus na dobę, przebieg × zużycie / sprawność = 100 × 1,15 / 0,9 = 127,8 kWh (do 0,1 kWh, tak jak liczy planer; test pilnuje zgodności). maks_na_wyjscie_kw: moc jednej ładowarki DC, decyzja zespołu z 25.11 (30 kW), model w sekcji „ladowarka”; liczymy ją jako moc pobieraną z sieci (ładowarka 30 kW DC przy sprawności 95% bierze ok. 31,6 kW, różnicę pokrywa sprawnosc_ladowania). bateria_nominalna_kwh: najmniejsza i największa bateria autobusu Solaris Urbino 12 electric z programu Kangur, 260 do 350 kWh (sustainable-bus.com), do potwierdzenia u przewoźnika; użyteczna pojemność to bateria × glebokosc_rozladowania, czyli 208 do 280 kWh.",
     "limit_przylacza_kw": 40,
     "zabezpieczenie_przedlicznikowe_a": 63,
     "napiecie_v": 400,
@@ -19,13 +19,13 @@
     "bateria_nominalna_kwh": [260, 350],
     "glebokosc_rozladowania": 0.8,
     "sprawnosc_ladowania": 0.9,
-    "potrzeba_kwh_na_autobus": 128,
+    "potrzeba_kwh_na_autobus": 127.8,
     "okno_noc_h": 11,
     "okno_noc_i_poludnie_h": 14,
     "pozny_powrot_h": 3
   },
   "ladowarka": {
-    "_opis": "Ładowarka DC wybrana do projektu (punkt 5 planu z 25.11). Moc ładowarki jest jedna dla całego repo: zajezdnia.maks_na_wyjscie_kw. Wybór: Alfen DC Charger 30 kW (europejski producent, 1× CCS2, OCPP 1.6J według karty katalogowej 04/2024). Karta katalogowa nie mówi wprost o profilu Smart Charging OCPP (SetChargingProfile, TxDefaultProfile); to warunek zakupu do potwierdzenia u producenta albo dystrybutora. Wariant zapasowy: Sungrow IDC30E (30 kW, CCS2, OCPP 1.6J, gotowy na 2.0.1, w karcie „dynamic load management”). Cena do potwierdzenia (Filip), więc w sekcji koszty.",
+    "_opis": "Ładowarka DC wybrana do projektu (punkt 5 planu z 25.11). Moc ładowarki jest jedna dla całego repo: zajezdnia.maks_na_wyjscie_kw. Wybór: Alfen DC Charger 30 kW (europejski producent, 1× CCS2, OCPP 1.6J według karty katalogowej 04/2024). Karta katalogowa nie mówi wprost o profilu Smart Charging OCPP (SetChargingProfile, TxDefaultProfile); to warunek zakupu do potwierdzenia u producenta albo dystrybutora. Wariant zapasowy: Sungrow IDC30E (30 kW, CCS2, OCPP 1.6J, gotowy na 2.0.1, w karcie „dynamic load management”). Cena do potwierdzenia, dane z rozmów, więc w sekcji koszty.",
     "model": "Alfen DC Charger 30 kW (nr art. 904330001)",
     "karta_katalogowa": "https://info.alfen.com/hubfs/Alfen%20DC%20Charger%2030%20kW-datasheet.pdf",
     "zlacze": "CCS2, kabel 5 m",
@@ -71,9 +71,11 @@
     "miganie_diody_hz": 1
   },
   "scenariusze": {
+    "_opis": "Scenariusze głównej tabeli (klucz wyniki w data/expected_results.json), każdy liczony we wszystkich trybach z sekcji tryby poza „bez”. warsztat_od_h: początek warsztatu w godzinach od przyjazdu (domyślnie 0, czyli 19:00). warsztat_o_innej_porze: warsztat zaczyna 4 h po przyjeździe (23:00), tak jak w scenariuszu awaria_i_warsztat_o_innej_porze, ale czujnik działa; to jedyny wiersz, w którym harmonogram na zegarze i sterownik dają różny wynik, bo budynek nie trzyma się zegara.",
     "zwykly_dzien": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": true},
     "tylko_noc": {"okno_h": 11, "warsztat": false, "pozny_powrot": false, "czujnik": true},
     "skok_w_warsztacie": {"okno_h": 14, "warsztat": true, "pozny_powrot": false, "czujnik": true},
+    "warsztat_o_innej_porze": {"okno_h": 14, "warsztat": true, "warsztat_od_h": 4, "pozny_powrot": false, "czujnik": true},
     "pozny_powrot": {"okno_h": 14, "warsztat": false, "pozny_powrot": true, "czujnik": true},
     "awaria_czujnika": {"okno_h": 14, "warsztat": false, "pozny_powrot": false, "czujnik": false}
   },
@@ -90,6 +92,7 @@
   "tryby": {
     "s10": "stały podział 3×10 kW",
     "s67": "stały podział liczony na najgorszy pobór budynku (3×6,67 kW)",
+    "zegar": "harmonogram na zegarze: stały podział według godzin, bez pomiaru; w zwykłych godzinach warsztatu (sterownik.historia_warsztatu_h) 3×6,67 kW jak s67, poza nimi (moc umowna − biuro) / autobusy = 3×11,67 kW",
     "ctl": "sterownik GridLight z nastawą",
     "bez": "bez sterowania: każda ładowarka pełną mocą (maks_na_wyjscie_kw albo moc_ladowarki_kw ze scenariusza)"
   },
@@ -109,7 +112,7 @@
     "typowe_zabezpieczenia_a": [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400]
   },
   "przypadki": {
-    "_opis": "Trzy przypadki dla planera, każdy w formacie wejścia planera, z jednym rozkładem dla całej floty. autobusy_szkolne to zajezdnia referencyjna (te same liczby co w sekcjach zajezdnia i tydzien). Dwa pozostałe przypadki to wartości robocze, a nie dane firm: każde pole z listy do_potwierdzenia podmienimy danymi od Marysi i Filipa (dane firm trzymamy na Drive, nie w repozytorium).",
+    "_opis": "Trzy przypadki dla planera, każdy w formacie wejścia planera, z jednym rozkładem dla całej floty. autobusy_szkolne to zajezdnia referencyjna (te same liczby co w sekcjach zajezdnia i tydzien). Dwa pozostałe przypadki to wartości robocze, a nie dane firm: każde pole z listy do_potwierdzenia jest do potwierdzenia, dane z rozmów (dane firm trzymamy na Drive, nie w repozytorium).",
     "autobusy_szkolne": {
       "opis": "School bus depot, Poland: three electric school buses, routes 06:00-11:00 and 14:00-19:00, back at the depot at midday",
       "pojazdy": 3, "przebieg_km": 100, "zuzycie_kwh_km": 1.15, "zuzycie_zima_typowe_kwh_km": 1.5, "zuzycie_zima_kwh_km": 1.7,
@@ -136,7 +139,7 @@
     }
   },
   "koszty": {
-    "_opis": "Stawki do porównania kosztów trzech ścieżek (sim/planer.py). Kwoty netto w PLN. null = stawki jeszcze nie mamy: wtedy w wyniku kwota też jest null, a ilości (kW, kWh, sztuki) liczą się zawsze. Stawki uzupełni Filip z taryfy operatora i z ofert. wdrozenie_sterownika: prawdziwe wdrożenie GridLight w zajezdni (licznik trójfazowy z Modbus, mini-PC, konwerter RS485 i okablowanie, montaż i uruchomienie). przylacze_zl_za_kw: opłata przyłączeniowa za każdy kW przyrostu mocy przyłączeniowej; oplata_stala_zl_za_kw_mies: opłaty miesięczne zależne od mocy umownej (składnik stały stawki sieciowej, opłata mocowa). bufor_zl_za_kwh: magazyn energii z falownikiem i montażem za kWh pojemności nominalnej; bufor_glebokosc_rozladowania: założenie do potwierdzenia. ladowarka_szt: cena jednej ładowarki z sekcji ladowarka; ładowarki są w każdej ścieżce, więc tylko informacyjnie. lata_porownania: okres porównania opłat stałych. dotacje: udział dotacji w nakładach inwestycyjnych (wariant 0, 50 i 85%); opłat stałych dotacja nie pokrywa.",
+    "_opis": "Stawki do porównania kosztów trzech ścieżek (sim/planer.py). Kwoty netto w PLN. null = stawki jeszcze nie mamy: wtedy w wyniku kwota też jest null, a ilości (kW, kWh, sztuki) liczą się zawsze. Stawki do potwierdzenia, dane z rozmów (taryfa operatora, oferty). wdrozenie_sterownika: prawdziwe wdrożenie GridLight w zajezdni (licznik trójfazowy z Modbus, mini-PC, konwerter RS485 i okablowanie, montaż i uruchomienie). przylacze_zl_za_kw: opłata przyłączeniowa za każdy kW przyrostu mocy przyłączeniowej; oplata_stala_zl_za_kw_mies: opłaty miesięczne zależne od mocy umownej (składnik stały stawki sieciowej, opłata mocowa). bufor_zl_za_kwh: magazyn energii z falownikiem i montażem za kWh pojemności nominalnej; bufor_glebokosc_rozladowania: założenie do potwierdzenia. ladowarka_szt: cena jednej ładowarki z sekcji ladowarka; ładowarki są w każdej ścieżce, więc tylko informacyjnie. lata_porownania: okres porównania opłat stałych. dotacje: udział dotacji w nakładach inwestycyjnych (wariant 0, 50 i 85%); opłat stałych dotacja nie pokrywa.",
     "waluta": "PLN",
     "wdrozenie_sterownika": {"licznik_modbus": null, "mini_pc": null, "konwerter_i_okablowanie": null, "montaz_i_uruchomienie": null},
     "ladowarka_szt": null,

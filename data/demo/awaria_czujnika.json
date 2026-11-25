@@ -6,11 +6,11 @@
  "limit_kw": 40,
  "nastawa_kw": 38,
  "prog_wylaczenia_kw": 63.3,
- "potrzeba_kwh_na_pojazd": 128,
+ "potrzeba_kwh_na_pojazd": 127.8,
  "skala_kw_na_amper": 40,
  "tryby": {
   "ctl": {
-   "wynik": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "wynik": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
    "kroki": [
     {"t_h": 0.0, "godzina": "19:00", "stan": "normal", "alarm": false, "budynek_kw": 20, "budynek_przyjety_kw": 20, "obecne": [true, true, true], "moc_kw": [6.0, 6.0, 6.0], "energia_kwh": [0.0, 0.0, 0.0], "pobor_kw": 38.0, "pobor_a": 0.95, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 0.25, "godzina": "19:15", "stan": "normal", "alarm": false, "budynek_kw": 20, "budynek_przyjety_kw": 20, "obecne": [true, true, true], "moc_kw": [6.0, 6.0, 6.0], "energia_kwh": [1.5, 1.5, 1.5], "pobor_kw": 38.0, "pobor_a": 0.95, "przekroczenie": false, "wylaczenie": false},
@@ -65,13 +65,13 @@
     {"t_h": 12.5, "godzina": "12:30", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [10.0, 10.0, 10.0], "energia_kwh": [118.0, 118.0, 118.0], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 12.75, "godzina": "12:45", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [10.0, 10.0, 10.0], "energia_kwh": [120.5, 120.5, 120.5], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 13.0, "godzina": "13:00", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [10.0, 10.0, 10.0], "energia_kwh": [123.0, 123.0, 123.0], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.25, "godzina": "13:15", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [10.0, 10.0, 10.0], "energia_kwh": [125.5, 125.5, 125.5], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.5, "godzina": "13:30", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.75, "godzina": "13:45", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false}
+    {"t_h": 13.25, "godzina": "13:15", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [9.2, 9.2, 9.2], "energia_kwh": [125.5, 125.5, 125.5], "pobor_kw": 32.6, "pobor_a": 0.815, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.5, "godzina": "13:30", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.75, "godzina": "13:45", "stan": "safe", "alarm": true, "budynek_kw": 5.0, "budynek_przyjety_kw": 8.0, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false}
    ]
   },
   "s67": {
-   "wynik": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 104.0, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "wynik": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
    "kroki": [
     {"t_h": 0.0, "godzina": "19:00", "stan": null, "alarm": false, "budynek_kw": 20, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [6.667, 6.667, 6.667], "energia_kwh": [0.0, 0.0, 0.0], "pobor_kw": 40.0, "pobor_a": 1.0, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 0.25, "godzina": "19:15", "stan": null, "alarm": false, "budynek_kw": 20, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [6.667, 6.667, 6.667], "energia_kwh": [1.67, 1.67, 1.67], "pobor_kw": 40.0, "pobor_a": 1.0, "przekroczenie": false, "wylaczenie": false},
@@ -132,7 +132,7 @@
    ]
   },
   "s10": {
-   "wynik": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "wynik": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
    "kroki": [
     {"t_h": 0.0, "godzina": "19:00", "stan": null, "alarm": true, "budynek_kw": 20, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [10, 10, 10], "energia_kwh": [0.0, 0.0, 0.0], "pobor_kw": 50, "pobor_a": 1.25, "przekroczenie": true, "wylaczenie": false},
     {"t_h": 0.25, "godzina": "19:15", "stan": null, "alarm": true, "budynek_kw": 20, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [10, 10, 10], "energia_kwh": [2.5, 2.5, 2.5], "pobor_kw": 50, "pobor_a": 1.25, "przekroczenie": true, "wylaczenie": false},
@@ -185,11 +185,11 @@
     {"t_h": 12.0, "godzina": "12:00", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [10, 10, 10], "energia_kwh": [120.0, 120.0, 120.0], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 12.25, "godzina": "12:15", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [10, 10, 10], "energia_kwh": [122.5, 122.5, 122.5], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
     {"t_h": 12.5, "godzina": "12:30", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [10, 10, 10], "energia_kwh": [125.0, 125.0, 125.0], "pobor_kw": 35.0, "pobor_a": 0.875, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 12.75, "godzina": "12:45", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [2.0, 2.0, 2.0], "energia_kwh": [127.5, 127.5, 127.5], "pobor_kw": 11.0, "pobor_a": 0.275, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.0, "godzina": "13:00", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.25, "godzina": "13:15", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.5, "godzina": "13:30", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
-    {"t_h": 13.75, "godzina": "13:45", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [128.0, 128.0, 128.0], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false}
+    {"t_h": 12.75, "godzina": "12:45", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [1.2, 1.2, 1.2], "energia_kwh": [127.5, 127.5, 127.5], "pobor_kw": 8.6, "pobor_a": 0.215, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.0, "godzina": "13:00", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.25, "godzina": "13:15", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.5, "godzina": "13:30", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false},
+    {"t_h": 13.75, "godzina": "13:45", "stan": null, "alarm": false, "budynek_kw": 5.0, "budynek_przyjety_kw": null, "obecne": [true, true, true], "moc_kw": [0.0, 0.0, 0.0], "energia_kwh": [127.8, 127.8, 127.8], "pobor_kw": 5.0, "pobor_a": 0.125, "przekroczenie": false, "wylaczenie": false}
    ]
   }
  }

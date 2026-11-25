@@ -26,7 +26,8 @@ PARAMS_PATH = Path(__file__).resolve().parent.parent / "data" / "params.json"
 EPS = 1e-6              # porównania mocy i energii
 READY_TOL_KWH = 0.5     # autobus jest gotowy, gdy brakuje mu mniej niż tyle
 
-MODES = ("s10", "s67", "ctl")
+FIXED_SPLITS = ("s10", "s67", "zegar")     # stałe podziały bez pomiaru: punkty odniesienia (fixed_split_kw)
+MODES = FIXED_SPLITS + ("ctl",)            # kolumny głównej tabeli scenariuszy
 UNCONTROLLED = "bez"    # bez sterowania: tylko scenariusze z polem bez_sterowania
 
 # Zużycie energii na kilometr w bilansie tygodniowym i trzech ścieżkach (klucze params["zajezdnia"])
@@ -211,6 +212,25 @@ def safe_building_kw(safe_mode: str, p: dict, t_h: float, since_failure_h: float
     raise ValueError(safe_mode)
 
 
+def fixed_split_kw(mode: str, t_h: float, p: dict) -> float:
+    """Moc na pojazd w stałych podziałach bez pomiaru, czyli w punktach odniesienia dla sterownika.
+
+    s10    stałe 10 kW (staly_podzial_kw), bez względu na budynek
+    s67    bezpieczny stały podział: (moc umowna − biuro − warsztat) / pojazdy przez całą dobę
+    zegar  harmonogram na zegarze: w zwykłych godzinach warsztatu (historia_warsztatu_h) jak s67,
+           poza nimi (moc umowna − biuro) / pojazdy; bez historii jak s67. Nie mierzy, więc nie widzi
+           warsztatu o innej porze
+    Ładowarka nie da więcej niż maks_na_wyjscie_kw, a podział nie schodzi poniżej zera."""
+    z = p["zajezdnia"]
+    if mode == "s10":
+        split = z["staly_podzial_kw"]
+    else:
+        usual = profile_kw(t_h, p) if mode == "zegar" else None
+        building = worst_building_kw(p) if usual is None else usual
+        split = (z["limit_przylacza_kw"] - building) / z["autobusy"]
+    return max(0.0, min(z["maks_na_wyjscie_kw"], split))
+
+
 # ---------------------------------------------------------------- moc umowna i zabezpieczenie
 
 def current_a(kw: float, p: dict) -> float:
@@ -267,7 +287,8 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
              trace: list | None = None) -> Result:
     """Symulacja okna ładowania co krok_symulacji_h.
 
-    mode       's10' stały 3x10 kW, 's67' stały na najgorszy pobór budynku, 'ctl' sterownik z nastawą,
+    mode       's10' stały 3x10 kW, 's67' stały na najgorszy pobór budynku, 'zegar' harmonogram na zegarze
+               (trzy stałe podziały bez pomiaru, fixed_split_kw), 'ctl' sterownik z nastawą,
                'bez' każda ładowarka pełną mocą (bez sterowania): maks_na_wyjscie_kw albo moc_ladowarki_kw ze scenariusza
     scenario   słownik z params.json: okno_h, warsztat, warsztat_od_h (domyślnie 0) albo warsztat_w_oknie_h,
                pozny_powrot, czujnik, awaria_od_h (gdy czujnik = false: od kiedy czujnik nie działa,
@@ -313,10 +334,9 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
             else:
                 assumed, state = safe_building_kw(safe_mode, p, t, t - failed_at, last_measured), "safe"
             power = allocate(setpoint, assumed, wants, max_out, room)
-        elif mode == "s10":
-            power = [z["staly_podzial_kw"] if w else 0.0 for w in wants]
-        elif mode == "s67":
-            power = [(lim - worst_building_kw(p)) / n_bus if w else 0.0 for w in wants]
+        elif mode in FIXED_SPLITS:
+            each = fixed_split_kw(mode, t, p)
+            power = [each if w else 0.0 for w in wants]
         elif mode == UNCONTROLLED:
             power = [scenario.get("moc_ladowarki_kw", max_out) if w else 0.0 for w in wants]
         else:
@@ -352,7 +372,7 @@ def all_scenarios(p: dict) -> dict:
 
 
 def table(p: dict | None = None) -> dict:
-    """Tabela scenariuszy: każdy scenariusz × tryby s10, s67, ctl."""
+    """Główna tabela scenariuszy: każdy scenariusz × tryby z MODES (trzy stałe podziały i sterownik)."""
     p = p or load_params()
     out = {}
     for name, sc in scenarios(p, "scenariusze").items():
@@ -361,7 +381,7 @@ def table(p: dict | None = None) -> dict:
 
 
 def threshold_table(p: dict | None = None) -> dict:
-    """Tabela progów: małe przekroczenie mocy umownej (s10, s67, ctl) i brak sterowania (tryb „bez”)."""
+    """Tabela progów: małe przekroczenie mocy umownej (tryby z MODES) i brak sterowania (tryb „bez”)."""
     p = p or load_params()
     out = {}
     for name, sc in scenarios(p, "scenariusze_progowe").items():
@@ -535,14 +555,15 @@ def three_paths(p: dict, winter: bool | str = False, n_bus: int | None = None) -
     """Trzy ścieżki dla planera, bilans doby w oknie noc + południe:
 
     Budynek: biuro i warsztat w roboczej dobie (daily_energy_kwh).
-    1. sterowanie na obecnym przyłączu: ile autobusów domyka dobę i jaki zostaje zapas,
+    1. sterowanie na obecnym przyłączu: ile autobusów domyka dobę (miesci_sie_autobusow), jaki procent
+       potrzebnej energii dostają wszystkie (dostarczono_proc) i jaki zostaje zapas,
     2. rozbudowa przyłącza: moc przyłącza, przy której doba się domyka (ten sam zapas do limitu),
     3. bufor bateryjny: ile energii na dobę musi dołożyć bufor przy obecnym przyłączu.
     Bilans tygodniowy (bateria autobusu zamiast bufora) jest w week_table.
 
     Gdy potrzeba autobusu / okno przekracza maks_na_wyjscie_kw, ograniczeniem jest ładowarka: ani większe
     przyłącze, ani bufor nie domkną doby. Wtedy potrzebne_przylacze_kw i bufor_kwh_na_dobe są None,
-    a powod mówi dlaczego.
+    a powod mówi dlaczego (tekst po angielsku, bo trafia do interfejsu).
     """
     z, c = p["zajezdnia"], p["sterownik"]
     n = n_bus or z["autobusy"]
@@ -561,10 +582,11 @@ def three_paths(p: dict, winter: bool | str = False, n_bus: int | None = None) -
         "potrzeba_kwh_na_autobus": round(need, 1),
         "zapas_kwh_na_dobe": round(available - n * need, 1),
         "miesci_sie_autobusow": fits,
+        "dostarczono_proc": round(100 * min(1.0, available / (n * need))),
         "potrzebne_przylacze_kw": None if charger_too_small else connection,
         "moc_na_autobus_kw": round(need / window, 1),
         "bufor_kwh_na_dobe": None if charger_too_small else round(max(0.0, n * need - available), 1),
-        "powod": "moc ładowarki za mała" if charger_too_small else None,
+        "powod": "charger power too low" if charger_too_small else None,
     }
 
 
@@ -614,14 +636,15 @@ def expected_results(p: dict | None = None) -> dict:
     return {
         "_opis": ("PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/gridlight_sim.py --json > "
                   "data/expected_results.json (z katalogu repo). Wyniki wzorcowe symulacji: testy, planer i "
-                  "sterownik muszą je odtwarzać. wyniki: scenariusze doby × tryby (s10, s67, ctl); progi: "
+                  "sterownik muszą je odtwarzać. wyniki: scenariusze doby × tryby (s10, s67, zegar, ctl); progi: "
                   "małe przekroczenie mocy umownej i brak sterowania; zabezpieczenie: prądy i próg wyłączenia; "
                   "tryb_bezpieczny: warianty przy awarii czujnika; tydzien: potrzebna użyteczna bateria na "
                   "autobus w kWh i porównanie z bateriami prawdziwych autobusów; sciezki: trzy ścieżki; "
                   "stanowisko: liczby w amperach stanowiska 12 V; przypadki: wynik planera (sim/planer.py) "
                   "dla trzech przypadków z params.json. Pola wyniku doby: trip = zadziałało zabezpieczenie "
                   "przedlicznikowe; przekroczenie_kwh i przekroczenie_h = energia i czas ponad mocą umowną; "
-                  "dostarczono_proc = procent potrzebnej energii, który dostały autobusy."),
+                  "dostarczono_proc = procent potrzebnej energii, który dostały autobusy; stoi przy każdej "
+                  "liczbie gotowych pojazdów (ready, gotowe, miesci_sie_autobusow)."),
         "wyniki": table(p),
         "progi": threshold_table(p),
         "zabezpieczenie": protection_values(p),

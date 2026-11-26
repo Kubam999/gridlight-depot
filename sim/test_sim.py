@@ -7,6 +7,10 @@
 5. Niezmienniki: limity mocy, nieobecny autobus nie ładuje, bilans energii, krok 5 min daje te same wyniki,
    moc niewykorzystana przez jeden pojazd wraca do pozostałych.
 6. Dwie osie czasu: godziny warsztatu na zegarze a czas okna ładowania.
+7. Punkt odniesienia „harmonogram na zegarze” i procent energii przy każdej liczbie gotowych pojazdów.
+
+Dokument zespołu liczył potrzebę zaokrągloną do 128 kWh na autobus. Od 25.11 liczymy 127,8 kWh
+(100 × 1,15 / 0,9), więc liczby z dokumentu mają tu wartości o 0,6 kWh mniejsze (3 × 0,2 kWh).
 
 W tabeli trybu bezpiecznego trzeci element krotki znaczy „przekracza moc umowną”, a nie „wyłącza”:
 przy 50 kW (72 A, 1,15 In) zabezpieczenie 63 A nie musi zadziałać, więc ładowanie trwa.
@@ -63,8 +67,8 @@ def test_generated_json_is_plain_json_with_one_result_per_line():
 # (gotowe albo None, brak kWh albo None, przekracza moc umowną); None = dokument nie podaje liczby
 SAFE_24_11 = {
     ("awaria_czujnika", "s10"): (3, None, False),
-    ("awaria_czujnika", "najgorszy"): (0, 132.0, False),
-    ("awaria_czujnika", "ostatni_pomiar"): (0, 126.0, False),
+    ("awaria_czujnika", "najgorszy"): (0, 131.4, False),          # w dokumencie 132 (potrzeba 128)
+    ("awaria_czujnika", "ostatni_pomiar"): (0, 125.4, False),     # w dokumencie 126
     ("awaria_czujnika", "profil"): (3, None, False),
     ("awaria_i_warsztat_jak_zwykle", "s10"): (None, None, True),
     ("awaria_i_warsztat_jak_zwykle", "najgorszy"): (0, None, False),
@@ -91,14 +95,14 @@ def test_safe_mode_table_matches_team_document():
 
 def test_setpoint_results_match_team_document():
     res = g.table()
-    # „Z nastawą 38 kW symulacja daje w nocy 0/3 i brak 21 kWh”
-    assert (res["tylko_noc"]["ctl"]["ready"], res["tylko_noc"]["ctl"]["short_kwh"]) == (0, 21.0)
+    # „Z nastawą 38 kW symulacja daje w nocy 0/3 i brak 21 kWh”; przy potrzebie 127,8 kWh brak 20,4 kWh
+    assert (res["tylko_noc"]["ctl"]["ready"], res["tylko_noc"]["ctl"]["short_kwh"]) == (0, 20.4)
     # „zwykły dzień 3/3 z zapasem 20%, skok w warsztacie 3/3, późny powrót 3/3”
     for sc in ("zwykly_dzien", "skok_w_warsztacie", "pozny_powrot"):
         assert res[sc]["ctl"]["ready"] == Z["autobusy"], sc
     available = (C["nastawa_kw"] - Z["budynek_bazowy_kw"]) * Z["okno_noc_i_poludnie_h"]
-    assert close(available / (Z["autobusy"] * Z["potrzeba_kwh_na_autobus"]) - 1, 0.20, 0.005)
-    # przy „tylko noc 0/3” autobusy dostają 95% energii: 1 − 21 / 384
+    assert close(available / (Z["autobusy"] * Z["potrzeba_kwh_na_autobus"]) - 1, 0.205, 0.001)
+    # przy „tylko noc 0/3” autobusy dostają 95% energii: 1 − 20,4 / 383,4
     assert res["tylko_noc"]["ctl"]["dostarczono_proc"] == 95
     for cols in res.values():
         for r in cols.values():
@@ -137,7 +141,7 @@ def test_daily_formulas():
     busy = sum(b - a for a, b in C["historia_warsztatu_h"])
     got_profile = (busy * (sp - worst - margin) + (day - busy) * (sp - base - margin)) / n
     assert got_profile >= need                       # 3/3 ...
-    assert close(got_profile - need, 2.0, 1e-9)      # ... ale tylko 2 kWh zapasu na autobus
+    assert close(got_profile - need, 2.2, 1e-9)      # ... ale tylko 2,2 kWh zapasu na autobus
 
 
 def test_week_formulas():
@@ -332,13 +336,13 @@ def test_three_paths_charger_too_small():
     assert g.need_kwh(q, True) / window > max_out
     r = g.three_paths(q, True)
     assert r["potrzebne_przylacze_kw"] is None and r["bufor_kwh_na_dobe"] is None
-    assert r["powod"] == "moc ładowarki za mała"
+    assert r["powod"] == "charger power too low"
     assert r["miesci_sie_autobusow"] == 0
     # dawna odpowiedź „56 kW”: po takiej rozbudowie nadal brakuje 50 kWh na dobę
     headroom = Z["limit_przylacza_kw"] - C["nastawa_kw"]
     bigger = g.with_changes(q, {"zajezdnia.limit_przylacza_kw": 56, "sterownik.nastawa_kw": 56 - headroom})
     after = g.three_paths(bigger, True)
-    assert after["zapas_kwh_na_dobe"] == -50.0 and after["powod"] == "moc ładowarki za mała"
+    assert after["zapas_kwh_na_dobe"] == -50.0 and after["powod"] == "charger power too low"
     assert close(n * g.need_kwh(q, True) - n * max_out * window, 50.0, 0.05)
     # ten sam przebieg przy średnim zużyciu mieści się w mocy ładowarki
     assert g.three_paths(q, False)["powod"] is None
@@ -348,7 +352,7 @@ def test_three_paths_charger_too_small():
     # ładowarka za mała zdarza się dopiero ponad 30 kW na pojazd przez całe okno
     far = g.with_changes(P0, {"zajezdnia.przebieg_km": 230})
     assert g.need_kwh(far, True) / window > Z["maks_na_wyjscie_kw"]
-    assert g.three_paths(far, True)["powod"] == "moc ładowarki za mała"
+    assert g.three_paths(far, True)["powod"] == "charger power too low"
 
 
 # ---------------------------------------------------------------- 4. moc umowna i zabezpieczenie
@@ -407,7 +411,7 @@ def test_uncontrolled_chargers_trip_the_connection():
     assert not quiet.trip and quiet.peak_kw == 50.0 and quiet.przekroczenie_h > 0
     busy = g.simulate(g.UNCONTROLLED, {**sc15, "warsztat": True}, P)
     assert busy.trip and busy.peak_kw == 65.0
-    assert (r["ready"], r["short_kwh"], r["dostarczono_proc"]) == (0, 384.0, 0)
+    assert (r["ready"], r["short_kwh"], r["dostarczono_proc"]) == (0, 383.4, 0)
     assert (r["przekroczenie_h"], r["przekroczenie_kwh"]) == (0.0, 0.0)
 
 
@@ -465,7 +469,7 @@ def test_step_invariants():
 
 
 def test_controller_holds_setpoint():
-    winter_need = math.ceil(g.need_kwh(P, winter=True))
+    winter_need = round(g.need_kwh(P, winter=True), 1)
     for p in (P, g.with_changes(P, {"zajezdnia.potrzeba_kwh_na_autobus": winter_need})):
         for name, sc in g.all_scenarios(p).items():
             if sc["czujnik"]:
@@ -586,7 +590,7 @@ def test_bench_values():
 
 
 def test_params_consistent():
-    assert Z["potrzeba_kwh_na_autobus"] == math.ceil(g.need_kwh(P))        # 100 × 1,15 / 0,9 = 127,8
+    assert Z["potrzeba_kwh_na_autobus"] == round(g.need_kwh(P), 1) == 127.8   # 100 × 1,15 / 0,9, bez zaokrąglania do 128
     assert Z["okno_noc_h"] == 24 - W["przyjazd_h"] + W["wyjazd_h"]
     assert Z["okno_noc_i_poludnie_h"] - Z["okno_noc_h"] == W["przerwa_do_h"] - W["przerwa_od_h"]
     assert Z["budynek_bazowy_kw"] < C["nastawa_kw"] < Z["limit_przylacza_kw"]
@@ -668,3 +672,88 @@ def test_week_workshop_across_midnight():
     assert g.week_building_kw(5, 23.5, q) == base
     # w bilansie tygodnia zabiera tyle samo co warsztat 19:00–21:00: cztery wieczory po 2 h przed piątkiem
     assert g.week_table(q)["zima_mroz"] == g.week_table(P)["zima_mroz"]
+
+
+# ---------------------------------------------------------------- 7. harmonogram na zegarze i procent energii
+
+def test_timer_schedule_reference():
+    # Harmonogram na zegarze: w zwykłych godzinach warsztatu (19:00–21:00) 3 × 6,67 kW jak s67,
+    # poza nimi (40 − 5) / 3 = 11,67 kW na autobus. Bez pomiaru i bez zapasu, tak jak s67.
+    n, need, lim = Z["autobusy"], Z["potrzeba_kwh_na_autobus"], Z["limit_przylacza_kw"]
+    base, worst = Z["budynek_bazowy_kw"], g.worst_building_kw(P)
+    busy_h = sum(b - a for a, b in C["historia_warsztatu_h"])
+    assert close(g.fixed_split_kw("zegar", 0.0, P), (lim - worst) / n, 1e-12) and g.fixed_split_kw("zegar", 0.0, P) == \
+        g.fixed_split_kw("s67", 0.0, P)
+    assert close(g.fixed_split_kw("zegar", busy_h, P), (lim - base) / n, 1e-12)
+    assert g.fixed_split_kw("s10", 5.0, P) == Z["staly_podzial_kw"]
+    res = g.table()
+    assert all("zegar" in cols and list(cols) == list(g.MODES) for cols in res.values())
+
+    # zwykły dzień, skok w warsztacie o zwykłej porze, późny powrót, awaria czujnika: 3/3 bez przekroczenia,
+    # pobór dochodzi dokładnie do mocy umownej (harmonogram nie zostawia zapasu)
+    for sc in ("zwykly_dzien", "skok_w_warsztacie", "pozny_powrot", "awaria_czujnika"):
+        r = res[sc]["zegar"]
+        assert (r["ready"], r["dostarczono_proc"], r["przekroczenie_h"], r["peak_kw"]) == (n, 100, 0.0, lim), sc
+    # czujnik nie gra roli: harmonogram niczego nie mierzy
+    assert res["awaria_czujnika"]["zegar"] == res["zwykly_dzien"]["zegar"]
+    # sama noc: 2 h po 6,67 kW i 9 h po 11,67 kW to 118,3 kWh na autobus, mniej niż sterownik (121 kWh)
+    night = res["tylko_noc"]["zegar"]
+    per_bus = busy_h * (lim - worst) / n + (Z["okno_noc_h"] - busy_h) * (lim - base) / n
+    assert close(night["short_kwh"], n * (need - per_bus), 0.05) and night["ready"] == 0
+    assert night["dostarczono_proc"] == 93 < res["tylko_noc"]["ctl"]["dostarczono_proc"] == 95
+
+    # warsztat o innej porze niż zwykle: harmonogram o nim nie wie i ładuje pełnym podziałem,
+    # 5 + 15 + 35 = 55 kW przez 2 h (137,5% mocy umownej, 30 kWh ponad limit), więcej niż stały 3×10 kW
+    odd = res["warsztat_o_innej_porze"]
+    assert (odd["zegar"]["peak_kw"], odd["zegar"]["przekroczenie_h"], odd["zegar"]["przekroczenie_kwh"]) == (55.0, 2.0, 30.0)
+    assert close(odd["zegar"]["peak_kw"], worst + (lim - base), 1e-9) and not odd["zegar"]["trip"]
+    assert odd["zegar"]["peak_kw"] > odd["s10"]["peak_kw"] == 50.0
+    # sterownik mierzy, więc trzyma nastawę i ładuje wszystkie trzy; bezpieczny stały podział trzyma limit, ale 0/3
+    assert (odd["ctl"]["ready"], odd["ctl"]["przekroczenie_h"], odd["ctl"]["peak_kw"]) == (n, 0.0, C["nastawa_kw"])
+    assert (odd["s67"]["ready"], odd["s67"]["przekroczenie_h"]) == (0, 0.0)
+    # ten sam warsztat co w scenariuszu awarii czujnika o nietypowej porze
+    assert P["scenariusze"]["warsztat_o_innej_porze"]["warsztat_od_h"] == \
+        P["scenariusze_awarii"]["awaria_i_warsztat_o_innej_porze"]["warsztat_od_h"]
+
+
+def test_timer_schedule_edge_cases():
+    # bez historii harmonogram nie zna godzin warsztatu, więc zostaje bezpieczny stały podział
+    no_history = g.with_changes(P, {"sterownik.historia_warsztatu_h": None})
+    for sc in g.scenarios(P, "scenariusze").values():
+        assert g.simulate("zegar", sc, no_history) == g.simulate("s67", sc, no_history)
+    # ładowarka nie da więcej, niż ma, a budynek większy od mocy umownej nie daje ujemnej mocy
+    small = g.with_changes(P, {"zajezdnia.maks_na_wyjscie_kw": 5})
+    assert [g.fixed_split_kw(m, 5.0, small) for m in g.FIXED_SPLITS] == [5, 5, 5]
+    heavy = g.with_changes(P, {"zajezdnia.budynek_bazowy_kw": 45})
+    assert g.fixed_split_kw("s67", 0.0, heavy) == g.fixed_split_kw("zegar", 5.0, heavy) == 0.0
+    r = g.simulate("s67", P["scenariusze"]["zwykly_dzien"], heavy)
+    assert r.dostarczono_proc == 0 and min(r.energy_kwh) == 0.0
+
+
+def results_with_ready_count(node, path=""):
+    """Wszystkie słowniki z liczbą gotowych pojazdów w zagnieżdżonym wyniku."""
+    if isinstance(node, dict):
+        if any(key in node for key in ("ready", "gotowe", "miesci_sie_autobusow")):
+            yield path, node
+        for key, value in node.items():
+            yield from results_with_ready_count(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from results_with_ready_count(value, f"{path}[{i}]")
+
+
+def test_ready_count_always_comes_with_percent_of_energy():
+    # Każdy wynik z liczbą gotowych pojazdów ma obok procent dostarczonej energii (0–100).
+    found = list(results_with_ready_count(g.expected_results()))
+    paths = {path for path, _ in found}
+    assert {"/wyniki/tylko_noc/ctl", "/progi/bez_sterowania/bez", "/tryb_bezpieczny/awaria_czujnika/profil",
+            "/sciezki/zima_mroz", "/przypadki/autobusy_szkolne/rano",
+            "/przypadki/przewoznik_ciezarowek/sciezki/srednio"} <= paths and len(found) >= 60
+    for path, row in found:
+        assert isinstance(row.get("dostarczono_proc"), int) and 0 <= row["dostarczono_proc"] <= 100, path
+    # trzy ścieżki: procent z bilansu doby zgadza się z symulacją doby z warsztatem o zwykłej porze
+    for season in g.SEASONS:
+        path = g.three_paths(P, season)
+        day = g.with_changes(P, {"zajezdnia.potrzeba_kwh_na_autobus": round(g.need_kwh(P, season), 1)})
+        assert path["dostarczono_proc"] == g.simulate("ctl", P["scenariusze"]["skok_w_warsztacie"], day).dostarczono_proc
+    assert [g.three_paths(P, s)["dostarczono_proc"] for s in g.SEASONS] == [100, 86, 76]

@@ -108,7 +108,7 @@ def main() -> None:
         path.write_text(dump(data), encoding="utf-8")
         ctl = data["tryby"]["ctl"]["wynik"]
         print(f"{path.relative_to(g.PARAMS_PATH.parent.parent)}: {len(data['tryby']['ctl']['kroki'])} kroków, "
-              f"sterownik {ctl['ready']}/{len(ctl['energy_kwh'])} gotowe")
+              f"sterownik {ctl['ready']}/{len(ctl['energy_kwh'])} gotowe, {ctl['dostarczono_proc']}% energii")
 
 
 if __name__ == "__main__":

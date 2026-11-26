@@ -70,40 +70,40 @@ def _check_types_and_ranges(x: dict, step_h: float) -> None:
     battery = x["bateria_nominalna_kwh"]
     pair = battery if isinstance(battery, list) else [battery, battery]
     if len(pair) != 2 or not all(_number(b) and b > 0 for b in pair) or pair[0] > pair[1]:
-        raise ValueError("bateria_nominalna_kwh: liczba większa od 0 albo [najmniejsza, największa]")
+        raise ValueError("bateria_nominalna_kwh: must be a number greater than 0 or [smallest, largest]")
     for key, value in x.items():
         if value is None or key == "bateria_nominalna_kwh":
             continue
         if not _number(value):
-            raise ValueError(f"{key}: wymagana liczba")
+            raise ValueError(f"{key}: must be a number")
         if key in POSITIVE and value <= 0:
-            raise ValueError(f"{key}: liczba większa od 0")
+            raise ValueError(f"{key}: must be greater than 0")
         if key in NOT_NEGATIVE and value < 0:
-            raise ValueError(f"{key}: liczba od 0 w górę")
+            raise ValueError(f"{key}: must be 0 or more")
         if key in SHARES and not 0 < value <= 1:
-            raise ValueError(f"{key}: ułamek większy od 0, najwyżej 1 (np. 0.9)")
+            raise ValueError(f"{key}: must be a fraction above 0 and at most 1 (for example 0.9)")
         if key in WHOLE and (value < 1 or int(value) != value):
-            raise ValueError(f"{key}: liczba całkowita od 1")
+            raise ValueError(f"{key}: must be a whole number, 1 or more")
         if key in HOURS and not 0 <= value < 24:
-            raise ValueError(f"{key}: godzina od 0 do 24")
+            raise ValueError(f"{key}: must be an hour from 0 to below 24")
         if key == "warsztat_h" and not 0 <= value <= 24:
-            raise ValueError("warsztat_h: od 0 do 24 godzin")
+            raise ValueError("warsztat_h: must be from 0 to 24 hours")
         if key in HOURS + ("warsztat_h",) and abs(value / step_h - round(value / step_h)) > g.EPS:
-            raise ValueError(f"{key}: godziny co {round(step_h * 60)} min (krok symulacji)")
+            raise ValueError(f"{key}: must be on the {round(step_h * 60)}-minute grid (simulation step)")
 
 
 def normalize(inp: dict, p: dict) -> dict:
-    """Wejście uzupełnione wartościami domyślnymi i sprawdzone. ValueError z opisem, gdy coś się nie zgadza
-    (opis zaczyna się od nazwy pola)."""
+    """Wejście uzupełnione wartościami domyślnymi i sprawdzone. ValueError z opisem, gdy coś się nie zgadza.
+    Opisy są po angielsku, jak ostrzeżenia, bo trafiają do interfejsu, i zaczynają się od nazwy pola."""
     if not isinstance(inp, dict):
-        raise ValueError("wejście planera: wymagany słownik pól (format w planner/README.md)")
+        raise ValueError("input: must be an object with the planner fields (format in planner/README.md)")
     missing = [k for k in REQUIRED if inp.get(k) is None]
     if missing:
-        raise ValueError(f"brak pól: {', '.join(missing)}")
+        raise ValueError(f"missing fields: {', '.join(missing)}")
     known = set(REQUIRED) | set(defaults(p)) | set(INFO_KEYS)
     unknown = sorted(set(inp) - known)
     if unknown:
-        raise ValueError(f"nieznane pola: {', '.join(unknown)}")
+        raise ValueError(f"unknown fields: {', '.join(unknown)}")
     x = {**defaults(p), **{k: v for k, v in inp.items() if k not in INFO_KEYS}}
     _check_types_and_ranges(x, p["stanowisko"]["krok_symulacji_h"])
 
@@ -118,22 +118,22 @@ def normalize(inp: dict, p: dict) -> dict:
     if x["zabezpieczenie_a"] is None:
         x["zabezpieczenie_a"] = next((a for a in p["planer"]["typowe_zabezpieczenia_a"] if a >= amps - g.EPS), None)
         if x["zabezpieczenie_a"] is None:
-            raise ValueError("moc przyłącza ponad typowe zabezpieczenia, podaj zabezpieczenie_a")
+            raise ValueError("zabezpieczenie_a: required, the connection power is above the standard protection ratings")
     elif x["zabezpieczenie_a"] < amps - g.EPS:
-        raise ValueError(f"zabezpieczenie_a: mniejsze niż prąd przy mocy przyłącza ({amps:.1f} A)")
+        raise ValueError(f"zabezpieczenie_a: lower than the current at the connection power ({amps:.1f} A)")
     headroom = p["zajezdnia"]["limit_przylacza_kw"] - p["sterownik"]["nastawa_kw"]
     if x["moc_przylacza_kw"] <= headroom:
-        raise ValueError(f"moc_przylacza_kw: musi być większa niż zapas sterownika do limitu ({headroom} kW)")
+        raise ValueError(f"moc_przylacza_kw: must be greater than the controller headroom below the limit ({headroom} kW)")
 
     midday = (x["przerwa_od_h"], x["przerwa_do_h"])
     if (midday[0] is None) != (midday[1] is None):
-        raise ValueError("przerwa_od_h i przerwa_do_h: obie albo żadna")
+        raise ValueError("przerwa_od_h, przerwa_do_h: give both or neither")
     if midday[0] is not None and not x["wyjazd_h"] < midday[0] < midday[1] < x["przyjazd_h"]:
-        raise ValueError("godziny: wymagane wyjazd_h < przerwa_od_h < przerwa_do_h < przyjazd_h")
+        raise ValueError("przerwa_od_h, przerwa_do_h: must satisfy wyjazd_h < przerwa_od_h < przerwa_do_h < przyjazd_h")
     if not x["wyjazd_h"] < x["przyjazd_h"]:
-        raise ValueError("godziny: kursy w ciągu dnia, wyjazd_h < przyjazd_h")
+        raise ValueError("wyjazd_h, przyjazd_h: routes run during the day, so wyjazd_h < przyjazd_h")
     if x["dni_robocze"] > 7:
-        raise ValueError("dni_robocze: od 1 do 7")
+        raise ValueError("dni_robocze: must be from 1 to 7")
     return x
 
 
@@ -403,11 +403,11 @@ def main() -> None:
             if args[1:2] and args[1] in names:
                 out = plan(names[args[1]], p)
             else:
-                sys.exit(f"Błąd: podaj przypadek, jeden z: {', '.join(names)}")
+                sys.exit(f"Error: give a case name, one of: {', '.join(names)}")
         else:
             out = plan(json.loads(Path(args[0]).read_text(encoding="utf-8")), p)
     except (ValueError, OSError) as err:        # złe wejście, zły JSON albo brak pliku
-        sys.exit(f"Błąd: {err}")
+        sys.exit(f"Error: {err}")
     print(g.to_json(out))
 
 

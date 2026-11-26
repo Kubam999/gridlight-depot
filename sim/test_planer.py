@@ -48,7 +48,7 @@ def test_school_case_uses_core_numbers():
     for season in ("zima_typowa", "zima_mroz"):
         assert out["zima"][season]["bateria_tygodniowa_kwh"] == week[season]["przerwa_codziennie"]
         assert out["zima"][season]["wystarcza_bateria"] == week["wystarcza_bateria"][season]["przerwa_codziennie"]
-    # rano: robocza doba z warsztatem, potrzeba 127,8 kWh (rdzeń zaokrągla w tabelach do 128)
+    # rano: robocza doba z warsztatem, potrzeba 127,8 kWh, ta sama co w tabelach rdzenia
     assert out["rano"]["gotowe"] == 3 and out["rano"]["dostarczono_proc"] == 100
     ref = g.simulate("ctl", P["scenariusze"]["skok_w_warsztacie"], P)
     assert out["rano"]["szczyt_kw"] == ref.peak_kw and out["rano"]["gotowe"] == ref.ready
@@ -59,6 +59,34 @@ def test_school_case_uses_core_numbers():
     assert full["wylaczenie"] and full["szczyt_kw"] == 110.0
     assert out["przylacze"]["przylacze_bez_sterownika_kw"] == 110
     assert out["przylacze"]["zabezpieczenie_a"] == Z["zabezpieczenie_przedlicznikowe_a"]
+
+
+def test_planner_always_gives_percent_next_to_ready_count():
+    # Każde „gotowe X/N” i „mieści się X” w wyniku planera ma obok procent dostarczonej energii.
+    for name, case in g.scenarios(P, "przypadki").items():
+        out = planer.plan(case, P)
+        counted = [(key, val) for key, val in _walk(out) if "gotowe" in val or "miesci_sie_autobusow" in val]
+        assert len(counted) == 9, name      # rano, tylko_noc, 2 × zima, 2 × bez sterownika, 3 × ścieżki
+        for key, val in counted:
+            assert isinstance(val.get("dostarczono_proc"), int) and 0 <= val["dostarczono_proc"] <= 100, (name, key)
+        # procent z bilansu doby (ścieżki) i z symulacji doby (rano) to ta sama liczba
+        assert out["sciezki"]["srednio"]["dostarczono_proc"] == out["rano"]["dostarczono_proc"], name
+        for season in ("zima_typowa", "zima_mroz"):
+            assert out["sciezki"][season]["dostarczono_proc"] == out["zima"][season]["rano"]["dostarczono_proc"], name
+    # ostrzeżenia i powód w ścieżkach są po angielsku, tak jak komunikaty błędów
+    far = planer.plan({**MINIMAL, "przebieg_km": 400}, P, with_schedule=False)
+    assert far["sciezki"]["srednio"]["powod"] == "charger power too low"
+
+
+def _walk(node, key=""):
+    """Wszystkie słowniki w zagnieżdżonym wyniku planera, z nazwą klucza."""
+    if isinstance(node, dict):
+        yield key, node
+        for k, v in node.items():
+            yield from _walk(v, k)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v, key)
 
 
 def test_controller_settings():
@@ -119,57 +147,59 @@ def test_fuse_default_and_trip():
 
 
 @pytest.mark.parametrize("change, message", [
-    ({"pojazdy": None}, "brak pól"),
-    ({"kolor": "red"}, "nieznane pola"),
-    ({"pojazdy": 0}, "pojazdy"),
-    ({"przerwa_od_h": 11}, "obie albo żadna"),
+    ({"pojazdy": None}, "missing fields: pojazdy"),
+    ({"kolor": "red"}, "unknown fields: kolor"),
+    ({"pojazdy": 0}, "pojazdy: must be a whole number"),
+    ({"przerwa_od_h": 11}, "przerwa_od_h, przerwa_do_h: give both or neither"),
     ({"przerwa_od_h": 5, "przerwa_do_h": 8}, "wyjazd_h < przerwa_od_h"),
-    ({"przyjazd_h": 25}, "godzina"),
+    ({"przyjazd_h": 25}, "przyjazd_h: must be an hour"),
     ({"przyjazd_h": 5}, "wyjazd_h < przyjazd_h"),
+    ({"moc_przylacza_kw": 300}, "zabezpieczenie_a: required"),
     # typy: napis, wartość logiczna, nieskończoność i NaN to nie liczby
-    ({"pojazdy": "3"}, "pojazdy: wymagana liczba"),
-    ({"pojazdy": True}, "pojazdy: wymagana liczba"),
-    ({"pojazdy": 2.5}, "pojazdy: liczba całkowita"),
-    ({"przebieg_km": "sto"}, "przebieg_km: wymagana liczba"),
-    ({"przebieg_km": float("nan")}, "przebieg_km: wymagana liczba"),
-    ({"przebieg_km": float("inf")}, "przebieg_km: wymagana liczba"),
+    ({"pojazdy": "3"}, "pojazdy: must be a number"),
+    ({"pojazdy": True}, "pojazdy: must be a number"),
+    ({"pojazdy": 2.5}, "pojazdy: must be a whole number"),
+    ({"przebieg_km": "sto"}, "przebieg_km: must be a number"),
+    ({"przebieg_km": float("nan")}, "przebieg_km: must be a number"),
+    ({"przebieg_km": float("inf")}, "przebieg_km: must be a number"),
     # zakresy: dawniej dzielenie przez zero albo wynik bez sensu (ujemny przebieg dawał 3/3)
-    ({"przebieg_km": 0}, "przebieg_km: liczba większa od 0"),
-    ({"przebieg_km": -10}, "przebieg_km: liczba większa od 0"),
-    ({"zuzycie_kwh_km": 0}, "zuzycie_kwh_km"),
-    ({"zuzycie_zima_kwh_km": -1}, "zuzycie_zima_kwh_km"),
-    ({"moc_przylacza_kw": 0}, "moc_przylacza_kw"),
-    ({"moc_przylacza_kw": 2}, "moc_przylacza_kw: musi być większa niż zapas"),
-    ({"budynek_kw": -5}, "budynek_kw: liczba od 0"),
-    ({"warsztat_kw": -15}, "warsztat_kw: liczba od 0"),
-    ({"warsztat_h": -2}, "warsztat_h"),
-    ({"warsztat_h": 30}, "warsztat_h"),
-    ({"moc_ladowarki_kw": 0}, "moc_ladowarki_kw"),
-    ({"moc_ladowarki_kw": -30}, "moc_ladowarki_kw"),
-    ({"napiecie_v": 0}, "napiecie_v"),
-    ({"zabezpieczenie_a": 0}, "zabezpieczenie_a"),
-    ({"zabezpieczenie_a": 10}, "zabezpieczenie_a: mniejsze niż prąd przy mocy przyłącza"),
-    ({"sprawnosc_ladowania": 0}, "sprawnosc_ladowania: ułamek"),
-    ({"sprawnosc_ladowania": 90}, "sprawnosc_ladowania: ułamek"),
-    ({"glebokosc_rozladowania": 80}, "glebokosc_rozladowania: ułamek"),
-    ({"dni_robocze": 2.5}, "dni_robocze: liczba całkowita"),
-    ({"dni_robocze": 8}, "dni_robocze: od 1 do 7"),
-    ({"bateria_nominalna_kwh": []}, "bateria_nominalna_kwh"),
-    ({"bateria_nominalna_kwh": [350, 260]}, "bateria_nominalna_kwh"),
-    ({"bateria_nominalna_kwh": -5}, "bateria_nominalna_kwh"),
-    ({"bateria_nominalna_kwh": "duza"}, "bateria_nominalna_kwh"),
+    ({"przebieg_km": 0}, "przebieg_km: must be greater than 0"),
+    ({"przebieg_km": -10}, "przebieg_km: must be greater than 0"),
+    ({"zuzycie_kwh_km": 0}, "zuzycie_kwh_km: must be greater than 0"),
+    ({"zuzycie_zima_kwh_km": -1}, "zuzycie_zima_kwh_km: must be greater than 0"),
+    ({"moc_przylacza_kw": 0}, "moc_przylacza_kw: must be greater than 0"),
+    ({"moc_przylacza_kw": 2}, "moc_przylacza_kw: must be greater than the controller headroom"),
+    ({"budynek_kw": -5}, "budynek_kw: must be 0 or more"),
+    ({"warsztat_kw": -15}, "warsztat_kw: must be 0 or more"),
+    ({"warsztat_h": -2}, "warsztat_h: must be from 0 to 24"),
+    ({"warsztat_h": 30}, "warsztat_h: must be from 0 to 24"),
+    ({"moc_ladowarki_kw": 0}, "moc_ladowarki_kw: must be greater than 0"),
+    ({"moc_ladowarki_kw": -30}, "moc_ladowarki_kw: must be greater than 0"),
+    ({"napiecie_v": 0}, "napiecie_v: must be greater than 0"),
+    ({"zabezpieczenie_a": 0}, "zabezpieczenie_a: must be greater than 0"),
+    ({"zabezpieczenie_a": 10}, "zabezpieczenie_a: lower than the current at the connection power"),
+    ({"sprawnosc_ladowania": 0}, "sprawnosc_ladowania: must be a fraction"),
+    ({"sprawnosc_ladowania": 90}, "sprawnosc_ladowania: must be a fraction"),
+    ({"glebokosc_rozladowania": 80}, "glebokosc_rozladowania: must be a fraction"),
+    ({"dni_robocze": 2.5}, "dni_robocze: must be a whole number"),
+    ({"dni_robocze": 8}, "dni_robocze: must be from 1 to 7"),
+    ({"bateria_nominalna_kwh": []}, "bateria_nominalna_kwh: must be a number"),
+    ({"bateria_nominalna_kwh": [350, 260]}, "bateria_nominalna_kwh: must be a number"),
+    ({"bateria_nominalna_kwh": -5}, "bateria_nominalna_kwh: must be a number"),
+    ({"bateria_nominalna_kwh": "duza"}, "bateria_nominalna_kwh: must be a number"),
     # godziny muszą leżeć na siatce symulacji, inaczej okno byłoby po cichu zaokrąglane
-    ({"przyjazd_h": 19.1}, "przyjazd_h: godziny co 15 min"),
-    ({"przerwa_od_h": 11.2, "przerwa_do_h": 14}, "przerwa_od_h: godziny co 15 min"),
+    ({"przyjazd_h": 19.1}, "przyjazd_h: must be on the 15-minute grid"),
+    ({"przerwa_od_h": 11.2, "przerwa_do_h": 14}, "przerwa_od_h: must be on the 15-minute grid"),
 ])
 def test_invalid_input(change, message):
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValueError, match=message) as error:
         planer.plan({**MINIMAL, **change}, P)
+    assert str(error.value).isascii()       # komunikaty po angielsku, jak ostrzeżenia, bo trafiają do interfejsu
 
 
 @pytest.mark.parametrize("bad", [None, [], "x", 5])
 def test_input_must_be_a_dict(bad):
-    with pytest.raises(ValueError, match="wejście planera"):
+    with pytest.raises(ValueError, match="input: must be an object"):
         planer.plan(bad, P)
 
 
@@ -225,11 +255,11 @@ def test_command_line_reports_errors_in_one_line(monkeypatch, tmp_path, capsys):
     bad = tmp_path / "zle.json"
     bad.write_text(json.dumps({**MINIMAL, "pojazdy": 0}), encoding="utf-8")
     for args, text in ((["--przypadek", "nie_ma"], "autobusy_szkolne"), ([str(bad)], "pojazdy"),
-                       ([str(tmp_path / "brak.json")], "Błąd"), (["--przypadek"], "podaj przypadek")):
+                       ([str(tmp_path / "brak.json")], "Error"), (["--przypadek"], "give a case name")):
         monkeypatch.setattr(sys, "argv", ["planer.py", *args])
         with pytest.raises(SystemExit) as stop:
             planer.main()
-        assert str(stop.value).startswith("Błąd") and text in str(stop.value)
+        assert str(stop.value).startswith("Error: ") and text in str(stop.value)
     monkeypatch.setattr(sys, "argv", ["planer.py", "--przypadek", "autobusy_szkolne"])
     planer.main()
     assert json.loads(capsys.readouterr().out)["rano"]["gotowe"] == 3

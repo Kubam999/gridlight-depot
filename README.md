@@ -19,7 +19,6 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 | `controller/README.md` | laptop controller and live panel: what to build, demo data format | to build |
 | `firmware/README.md` | ESP32-C3 firmware: what to build, current measurement notes | to build |
 | `docs/architektura.md` | contract between the parts: modules, pins, USB protocol, controller algorithm, done criteria | read first |
-| `docs/stanowisko_3d.html` | interactive 3D model of the 12 V test bench | outdated, see the note at the top of the page |
 
 Documentation and code comments are in Polish; the interface and this README are in English.
 
@@ -57,23 +56,36 @@ They are plain JSON with one result or one simulation step per line, so a diff s
 
 ## Reference depot
 
-Three school buses, 100 km a day each, a 40 kW contracted connection (58 A per phase behind a 63 A main protection) with a 5 kW building load, three 30 kW DC chargers and a workshop that adds 15 kW for two hours when the buses come back. The controller holds the whole depot at a 38 kW setpoint, 2 kW below the limit. Daily need is about 384 kWh; 33 kW over a 14-hour stay (night plus midday break) gives 462 kWh, and the workshop's two evening hours take 30 kWh of that, which leaves a margin of 49 kWh (13%).
+Three school buses, 100 km a day each, a 40 kW contracted connection (58 A per phase behind a 63 A main protection) with a 5 kW building load, three 30 kW DC chargers and a workshop that adds 15 kW for two hours when the buses come back. The controller holds the whole depot at a 38 kW setpoint, 2 kW below the limit. Daily need is about 383 kWh (127.8 kWh per bus); 33 kW over a 14-hour stay (night plus midday break) gives 462 kWh, and the workshop's two evening hours take 30 kWh of that, which leaves a margin of 49 kWh (13%).
 
 ### Charger
 
 The charger chosen for the project is the Alfen DC Charger 30 kW: one CCS2 connector, 30 kW DC output, OCPP 1.6J ([datasheet](https://info.alfen.com/hubfs/Alfen%20DC%20Charger%2030%20kW-datasheet.pdf)). The controller needs OCPP smart charging (`SetChargingProfile` with a `TxDefaultProfile`), which the datasheet does not state explicitly, so it is a condition of purchase to confirm with the manufacturer. Fallback: Sungrow IDC30E (30 kW, CCS2, OCPP 1.6J, load management in the [datasheet](https://info-support.sungrowpower.com/application/pdf/2025/08/04/DS_20250722_IDC30E_Datasheet_V2_EN.pdf)). The charger power is defined once, in `data/params.json` (`zajezdnia.maks_na_wyjscie_kw`), and every calculation in `sim/` reads it from there.
 
-The main comparison is the safe fixed split against the controller. Without a controller, the only fixed split that never exceeds the contracted power is sized for the worst-case building load (3×6.7 kW), and it never gets a single bus ready. The controller uses the power the building leaves free and gets all three ready. It splits that power equally between the vehicles that still need energy, and whatever one vehicle cannot take (a nearly full battery, the charger's own limit) goes to the others.
+### With and without the controller
 
-| Scenario | Safe fixed split, 3×6.7 kW | GridLight controller | Fixed 3×10 kW (not safe) |
-| --- | --- | --- | --- |
-| Normal day (14 h) | 0/3 | 3/3 | 3/3 |
-| Night only (11 h) | 0/3, 57% of the energy | 0/3, 95% of the energy (21 kWh short) | 0/3, 86% of the energy |
-| Workshop spike, +15 kW for 2 h | 0/3 | 3/3 | 3/3, but 2 h at 125% of contracted power |
-| Bus 3 returns 3 h late | 0/3 | 3/3 | 2/3 |
-| Current sensor fails (hourly-profile safe mode) | 0/3 | 3/3 | 3/3 |
+A depot can also charge without a controller. The table compares three ways of doing that with the controller, all computed by the same simulation:
 
-“Ready” means the bus got back all the energy it used the day before (128 kWh from the grid). Simulation step 15 minutes. At a 38 kW setpoint the night alone returns 95% of that, so the table shows 0/3, and under an hour of charging at the midday break closes the gap. A bus at 95% is not a bus that stays in the depot: the weekly balance below shows that with night charging only, at average consumption, the week closes with 175 kWh of usable battery, less than the smallest real battery (208 kWh).
+- **Safe fixed split, 3×6.7 kW.** Sized for the worst-case building load, so it can never exceed the contracted power. It never gets a single bus ready.
+- **Timer schedule, no measurement.** A fixed split by the clock: 3×6.7 kW during the workshop's usual hours (19:00–21:00) and 3×11.7 kW for the rest of the stay. It loads the connection to exactly 40 kW and has no margin.
+- **Fixed 3×10 kW.** Ignores the building.
+
+The controller measures the connection, so it uses the power the building actually leaves free. It splits that power equally between the vehicles that still need energy, and whatever one vehicle cannot take (a nearly full battery, the charger's own limit) goes to the others.
+
+| Scenario | Safe fixed split, 3×6.7 kW | Timer schedule, no measurement | GridLight controller | Fixed 3×10 kW |
+| --- | --- | --- | --- | --- |
+| Normal day (14 h) | 0/3, 73% | 3/3, 100% | 3/3, 100% | 3/3, 100% |
+| Night only (11 h) | 0/3, 57% | 0/3, 93% | 0/3, 95% (20 kWh short) | 0/3, 86% |
+| Workshop at its usual hours, +15 kW for 2 h | 0/3, 73% | 3/3, 100% | 3/3, 100% | 3/3, 100%, but 2 h at 125% of contracted power |
+| Workshop at an unusual hour (23:00–01:00) | 0/3, 73% | 3/3, 100%, but 2 h at 137.5% of contracted power | 3/3, 100% | 3/3, 100%, but 2 h at 125% of contracted power |
+| Bus 3 returns 3 h late | 0/3, 68% | 3/3, 100% | 3/3, 100% | 2/3, 95% |
+| Current sensor fails (hourly-profile safe mode) | 0/3, 73% | 3/3, 100% | 3/3, 100% | 3/3, 100% |
+
+Each cell gives the buses ready for departure and the share of the needed energy that all three received. Simulation step 15 minutes.
+
+What the table says, without flattering the controller: as long as the building follows the clock, a well-set timer schedule does as well as the controller, and it needs no measurement. The controller earns its place on the day the building does not follow the clock. When the workshop starts at 23:00 instead of 19:00, the timer schedule knows nothing about it and takes the depot to 55 kW for two hours, further over the limit than the plain 3×10 kW split, while the controller stays at 38 kW and still gets all three buses ready. The safe fixed split stays within the limit on that day too, but at the price of never getting a bus fully charged.
+
+“Ready” means the bus got back all the energy it used the day before (127.8 kWh from the grid). At a 38 kW setpoint the night alone returns 95% of that, so the table shows 0/3, and under an hour of charging at the midday break closes the gap. A bus at 95% is not a bus that stays in the depot: the weekly balance below shows that with night charging only, at average consumption, the week closes with 175 kWh of usable battery, less than the smallest real battery (208 kWh).
 
 ### Exceeding contracted power is not a trip
 
@@ -81,6 +93,8 @@ With a fixed 3×10 kW split the workshop spike takes the depot to 50 kW. That is
 
 - exceeding contracted power (above 40 kW): charging goes on, and we count the time and energy above the limit, here 2 h and 20 kWh;
 - a trip (above 1.45 × 63 A, about 63 kW): charging stops for the rest of the stay.
+
+The timer schedule with the workshop at an unusual hour draws 55 kW (79 A, 1.26 times the rated current), which is also an exceedance and not a trip: 2 h and 30 kWh above the limit.
 
 Three chargers running uncontrolled at 30 kW each plus the building draw 95 kW (137 A), or 110 kW while the workshop runs, and do trip the connection. Without a controller, chargers up to 19.4 kW each would only exceed the contracted power with the office alone, and up to 14.4 kW while the workshop runs; anything above trips. So with the chargers a depot would really buy, a depot without control does not just pay for exceeding its contracted power, it loses the connection. The protection type and rating are assumptions to confirm with the operator.
 
@@ -90,12 +104,12 @@ Sensor down for the whole 14-hour window, 38 kW setpoint.
 
 | Variant | Quiet building | Workshop at its usual hours | Workshop at unusual hours |
 | --- | --- | --- | --- |
-| Fixed 3×10 kW, no measurement | 3/3 | 3/3, 2 h at 125% | 3/3, 2 h at 125% |
-| Worst-case building (20 kW) | 0/3, 132 kWh short | 0/3, within the limit | 0/3, within the limit |
-| Last reading + 3 kW for 30 min | 0/3, 126 kWh short | 0/3, 30 min at 125% | 0/3, within the limit |
-| Hourly profile: 7-day maximum + 3 kW (chosen) | 3/3 | 3/3 | 3/3, 2 h at 125% |
+| Fixed 3×10 kW, no measurement | 3/3, 100% | 3/3, 100%, 2 h at 125% | 3/3, 100%, 2 h at 125% |
+| Worst-case building (20 kW) | 0/3, 66% (131 kWh short) | 0/3, 66%, within the limit | 0/3, 66%, within the limit |
+| Last reading + 3 kW for 30 min | 0/3, 67% (125 kWh short) | 0/3, 67%, 30 min at 125% | 0/3, 67%, within the limit |
+| Hourly profile: 7-day maximum + 3 kW (chosen) | 3/3, 100% | 3/3, 100% | 3/3, 100%, 2 h at 125% |
 
-“At 125%” means the depot draws 50 kW against 40 kW of contracted power. Without a measurement no variant guarantees both 3/3 and staying within contracted power. The hourly profile covers a typical day and exceeds the limit only when the building behaves unlike the past week, so safe mode always raises an alarm, and a real depot adds a second, independent meter. The test bench has one: a second current sensor on the operator's side of the connection.
+“At 125%” means the depot draws 50 kW against 40 kW of contracted power. Each cell gives the buses ready and the share of the needed energy delivered. Without a measurement no variant guarantees both 3/3 and staying within contracted power. The hourly profile covers a typical day and exceeds the limit only when the building behaves unlike the past week, so safe mode always raises an alarm, and a real depot adds a second, independent meter. The test bench has one: a second current sensor on the operator's side of the connection.
 
 ### Winter: weekly battery balance
 
@@ -113,7 +127,7 @@ The battery sizes and consumption figures, and the timetable (routes 06:00–11:
 
 ### Three paths for the planner
 
-Extreme frost, three buses, workshop included: the controller on the existing connection closes the day for two buses. For all three, the options are a 50 kW connection, a stationary buffer that adds about 135 kWh a day, or buses with the usable battery from the weekly table. In a typical winter the same options are a 45 kW connection or a buffer of about 68 kWh a day. A bigger connection without any control would have to carry the full charger power and the worst-case building load: 5 + 15 + 3 × 30 = 110 kW.
+Extreme frost, three buses, workshop included: the controller on the existing connection closes the day for two of the three buses (2/3, together the three get 76% of the energy they need). For all three, the options are a 50 kW connection, a stationary buffer that adds about 135 kWh a day, or buses with the usable battery from the weekly table. In a typical winter the day closes for two of the three as well (2/3, 86% of the energy), and the same options are a 45 kW connection or a buffer of about 68 kWh a day. A bigger connection without any control would have to carry the full charger power and the worst-case building load: 5 + 15 + 3 × 30 = 110 kW.
 
 A bigger connection helps only up to the charger's own limit. When a bus needs more than the charger's 30 kW for the whole stay (more than about 220 km a day in extreme frost), neither a bigger connection nor a buffer closes the day, so the planner reports “charger power too low” instead of a connection size.
 
@@ -136,7 +150,7 @@ The fleet size, distance, connection power, midday break and winter consumption 
 
 ## Planner and live panel data
 
-`sim/planer.py` is the single entry point for the planner app. Wrong input (a missing or unknown field, text instead of a number, a value out of range, hours off the 15-minute grid) raises a `ValueError` that starts with the field name. You give it the fleet, distance, consumption, connection power, building load and depot hours; it returns how many vehicles are ready in the morning and with what share of their energy, the daily margin, winter (day and weekly battery), the three paths with costs, what happens without a controller, and the controller settings for that depot: setpoint and the fallback power per charger, ready as an OCPP `TxDefaultProfile`. Input and output format: `planner/README.md`.
+`sim/planer.py` is the single entry point for the planner app. Wrong input (a missing or unknown field, text instead of a number, a value out of range, hours off the 15-minute grid) raises a `ValueError` with a message in English that starts with the field name. You give it the fleet, distance, consumption, connection power, building load and depot hours; it returns how many vehicles are ready in the morning and with what share of their energy, the daily margin, winter (day and weekly battery), the three paths with costs, what happens without a controller, and the controller settings for that depot: setpoint and the fallback power per charger, ready as an OCPP `TxDefaultProfile`. Input and output format: `planner/README.md`.
 
 Three cases are stored as planner inputs in `data/params.json`: the school bus depot (the reference depot), a truck operator and a depot on a weak grid outside Europe. Numbers we do not have yet are working values listed under `do_potwierdzenia` (“to confirm”) and will be replaced with data from the operators. Cost rates (meter, mini-PC, installation, connection fee per kW, fixed charges, buffer per kWh) stay empty until we have them from the tariff and quotes; the planner always returns the quantities and fills in the amounts once the rates are set, with 0%, 50% and 85% subsidy variants.
 

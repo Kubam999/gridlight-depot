@@ -1,64 +1,76 @@
 {
- "_opis": "PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/gridlight_sim.py --json > data/expected_results.json (z katalogu repo). Wyniki wzorcowe symulacji: testy, planer i sterownik muszą je odtwarzać. wyniki: scenariusze doby × tryby (s10, s67, ctl); progi: małe przekroczenie mocy umownej i brak sterowania; zabezpieczenie: prądy i próg wyłączenia; tryb_bezpieczny: warianty przy awarii czujnika; tydzien: potrzebna użyteczna bateria na autobus w kWh i porównanie z bateriami prawdziwych autobusów; sciezki: trzy ścieżki; stanowisko: liczby w amperach stanowiska 12 V; przypadki: wynik planera (sim/planer.py) dla trzech przypadków z params.json. Pola wyniku doby: trip = zadziałało zabezpieczenie przedlicznikowe; przekroczenie_kwh i przekroczenie_h = energia i czas ponad mocą umowną; dostarczono_proc = procent potrzebnej energii, który dostały autobusy.",
+ "_opis": "PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/gridlight_sim.py --json > data/expected_results.json (z katalogu repo). Wyniki wzorcowe symulacji: testy, planer i sterownik muszą je odtwarzać. wyniki: scenariusze doby × tryby (s10, s67, zegar, ctl); progi: małe przekroczenie mocy umownej i brak sterowania; zabezpieczenie: prądy i próg wyłączenia; tryb_bezpieczny: warianty przy awarii czujnika; tydzien: potrzebna użyteczna bateria na autobus w kWh i porównanie z bateriami prawdziwych autobusów; sciezki: trzy ścieżki; stanowisko: liczby w amperach stanowiska 12 V; przypadki: wynik planera (sim/planer.py) dla trzech przypadków z params.json. Pola wyniku doby: trip = zadziałało zabezpieczenie przedlicznikowe; przekroczenie_kwh i przekroczenie_h = energia i czas ponad mocą umowną; dostarczono_proc = procent potrzebnej energii, który dostały autobusy; stoi przy każdej liczbie gotowych pojazdów (ready, gotowe, miesci_sie_autobusow).",
  "wyniki": {
   "zwykly_dzien": {
-   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
-   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 104.0, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
-   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "tylko_noc": {
-   "s10": {"peak_kw": 35.0, "trip": false, "ready": 0, "short_kwh": 54.0, "energy_kwh": [110.0, 110.0, 110.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 86},
-   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 164.0, "energy_kwh": [73.3, 73.3, 73.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 57},
-   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 21.0, "energy_kwh": [121.0, 121.0, 121.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 95}
+   "s10": {"peak_kw": 35.0, "trip": false, "ready": 0, "short_kwh": 53.4, "energy_kwh": [110.0, 110.0, 110.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 86},
+   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 163.4, "energy_kwh": [73.3, 73.3, 73.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 57},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 28.4, "energy_kwh": [118.3, 118.3, 118.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 93},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 20.4, "energy_kwh": [121.0, 121.0, 121.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 95}
   },
   "skok_w_warsztacie": {
-   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
-   "s67": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 104.0, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
-   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "s67": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+  },
+  "warsztat_o_innej_porze": {
+   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "s67": {"peak_kw": 40.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "zegar": {"peak_kw": 55.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 30.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "pozny_powrot": {
-   "s10": {"peak_kw": 35.0, "trip": false, "ready": 2, "short_kwh": 18.0, "energy_kwh": [128.0, 128.0, 110.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 95},
-   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 124.0, "energy_kwh": [93.3, 93.3, 73.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 68},
-   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 35.0, "trip": false, "ready": 2, "short_kwh": 17.8, "energy_kwh": [127.8, 127.8, 110.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 95},
+   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 123.4, "energy_kwh": [93.3, 93.3, 73.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 68},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "awaria_czujnika": {
-   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
-   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 104.0, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
-   "ctl": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "s67": {"peak_kw": 25.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   }
  },
  "progi": {
   "male_przekroczenie": {
-   "s10": {"peak_kw": 41.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 2.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
-   "s67": {"peak_kw": 31.0, "trip": false, "ready": 0, "short_kwh": 104.0, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
-   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 41.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 2.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "s67": {"peak_kw": 31.0, "trip": false, "ready": 0, "short_kwh": 103.4, "energy_kwh": [93.3, 93.3, 93.3], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 73},
+   "zegar": {"peak_kw": 40.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "ctl": {"peak_kw": 38.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "bez_sterowania": {
-   "bez": {"peak_kw": 95.0, "trip": true, "ready": 0, "short_kwh": 384.0, "energy_kwh": [0.0, 0.0, 0.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 0}
+   "bez": {"peak_kw": 95.0, "trip": true, "ready": 0, "short_kwh": 383.4, "energy_kwh": [0.0, 0.0, 0.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 0}
   },
   "bez_sterowania_z_warsztatem": {
-   "bez": {"peak_kw": 110.0, "trip": true, "ready": 0, "short_kwh": 384.0, "energy_kwh": [0.0, 0.0, 0.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 0}
+   "bez": {"peak_kw": 110.0, "trip": true, "ready": 0, "short_kwh": 383.4, "energy_kwh": [0.0, 0.0, 0.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 0}
   }
  },
  "zabezpieczenie": {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3, "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4},
  "tryb_bezpieczny": {
   "awaria_czujnika": {
-   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
-   "najgorszy": {"peak_kw": 23.0, "trip": false, "ready": 0, "short_kwh": 132.0, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
-   "ostatni_pomiar": {"peak_kw": 35.0, "trip": false, "ready": 0, "short_kwh": 126.0, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 67},
-   "profil": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100},
+   "najgorszy": {"peak_kw": 23.0, "trip": false, "ready": 0, "short_kwh": 131.4, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
+   "ostatni_pomiar": {"peak_kw": 35.0, "trip": false, "ready": 0, "short_kwh": 125.4, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 67},
+   "profil": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "awaria_i_warsztat_jak_zwykle": {
-   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
-   "najgorszy": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 132.0, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
-   "ostatni_pomiar": {"peak_kw": 50.0, "trip": false, "ready": 0, "short_kwh": 126.0, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 5.0, "przekroczenie_h": 0.5, "dostarczono_proc": 67},
-   "profil": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "najgorszy": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 131.4, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
+   "ostatni_pomiar": {"peak_kw": 50.0, "trip": false, "ready": 0, "short_kwh": 125.4, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 5.0, "przekroczenie_h": 0.5, "dostarczono_proc": 67},
+   "profil": {"peak_kw": 35.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 100}
   },
   "awaria_i_warsztat_o_innej_porze": {
-   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
-   "najgorszy": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 132.0, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
-   "ostatni_pomiar": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 126.0, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 67},
-   "profil": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [128.0, 128.0, 128.0], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100}
+   "s10": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100},
+   "najgorszy": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 131.4, "energy_kwh": [84.0, 84.0, 84.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 66},
+   "ostatni_pomiar": {"peak_kw": 38.0, "trip": false, "ready": 0, "short_kwh": 125.4, "energy_kwh": [86.0, 86.0, 86.0], "przekroczenie_kwh": 0.0, "przekroczenie_h": 0.0, "dostarczono_proc": 67},
+   "profil": {"peak_kw": 50.0, "trip": false, "ready": 3, "short_kwh": 0.0, "energy_kwh": [127.8, 127.8, 127.8], "przekroczenie_kwh": 20.0, "przekroczenie_h": 2.0, "dostarczono_proc": 100}
   }
  },
  "tydzien": {
@@ -73,9 +85,9 @@
   }
  },
  "sciezki": {
-  "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 127.8, "zapas_kwh_na_dobe": 48.7, "miesci_sie_autobusow": 3, "potrzebne_przylacze_kw": 37, "moc_na_autobus_kw": 9.1, "bufor_kwh_na_dobe": 0.0, "powod": null},
-  "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 166.7, "zapas_kwh_na_dobe": -68.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 45, "moc_na_autobus_kw": 11.9, "bufor_kwh_na_dobe": 68.0, "powod": null},
-  "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 188.9, "zapas_kwh_na_dobe": -134.7, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 50, "moc_na_autobus_kw": 13.5, "bufor_kwh_na_dobe": 134.7, "powod": null}
+  "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 127.8, "zapas_kwh_na_dobe": 48.7, "miesci_sie_autobusow": 3, "dostarczono_proc": 100, "potrzebne_przylacze_kw": 37, "moc_na_autobus_kw": 9.1, "bufor_kwh_na_dobe": 0.0, "powod": null},
+  "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 166.7, "zapas_kwh_na_dobe": -68.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 86, "potrzebne_przylacze_kw": 45, "moc_na_autobus_kw": 11.9, "bufor_kwh_na_dobe": 68.0, "powod": null},
+  "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 188.9, "zapas_kwh_na_dobe": -134.7, "miesci_sie_autobusow": 2, "dostarczono_proc": 76, "potrzebne_przylacze_kw": 50, "moc_na_autobus_kw": 13.5, "bufor_kwh_na_dobe": 134.7, "powod": null}
  },
  "stanowisko": {"nastawa_a": 0.95, "wyjscie_maks_a": 0.75, "biuro_a": 0.125, "warsztat_a": 0.375, "bez_laptopa_kw_na_wyjscie": 6.0, "bez_laptopa_a_na_wyjscie": 0.15},
  "przypadki": {
@@ -106,9 +118,9 @@
    },
    "przylacze": {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3, "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4, "zabezpieczenie_a": 63, "przylacze_bez_sterownika_kw": 110},
    "sciezki": {
-    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 127.8, "zapas_kwh_na_dobe": 48.7, "miesci_sie_autobusow": 3, "potrzebne_przylacze_kw": 37, "moc_na_autobus_kw": 9.1, "bufor_kwh_na_dobe": 0.0, "powod": null},
-    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 166.7, "zapas_kwh_na_dobe": -68.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 45, "moc_na_autobus_kw": 11.9, "bufor_kwh_na_dobe": 68.0, "powod": null},
-    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 188.9, "zapas_kwh_na_dobe": -134.7, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 50, "moc_na_autobus_kw": 13.5, "bufor_kwh_na_dobe": 134.7, "powod": null}
+    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 127.8, "zapas_kwh_na_dobe": 48.7, "miesci_sie_autobusow": 3, "dostarczono_proc": 100, "potrzebne_przylacze_kw": 37, "moc_na_autobus_kw": 9.1, "bufor_kwh_na_dobe": 0.0, "powod": null},
+    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 166.7, "zapas_kwh_na_dobe": -68.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 86, "potrzebne_przylacze_kw": 45, "moc_na_autobus_kw": 11.9, "bufor_kwh_na_dobe": 68.0, "powod": null},
+    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 188.9, "zapas_kwh_na_dobe": -134.7, "miesci_sie_autobusow": 2, "dostarczono_proc": 76, "potrzebne_przylacze_kw": 50, "moc_na_autobus_kw": 13.5, "bufor_kwh_na_dobe": 134.7, "powod": null}
    },
    "koszty": {
     "waluta": "PLN",
@@ -254,9 +266,9 @@
    },
    "przylacze": {"prad_przy_mocy_umownej_a": 86.6, "prog_wylaczenia_a": 145.0, "prog_wylaczenia_kw": 100.5, "ladowarka_bez_sterowania_maks_kw": 30.8, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 25.8, "zabezpieczenie_a": 100, "przylacze_bez_sterownika_kw": 113},
    "sciezki": {
-    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 200.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 63, "moc_na_autobus_kw": 16.7, "bufor_kwh_na_dobe": 30.0, "powod": null},
-    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 233.3, "zapas_kwh_na_dobe": -130.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 71, "moc_na_autobus_kw": 19.4, "bufor_kwh_na_dobe": 130.0, "powod": null},
-    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 266.7, "zapas_kwh_na_dobe": -230.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 80, "moc_na_autobus_kw": 22.2, "bufor_kwh_na_dobe": 230.0, "powod": null}
+    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 200.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 95, "potrzebne_przylacze_kw": 63, "moc_na_autobus_kw": 16.7, "bufor_kwh_na_dobe": 30.0, "powod": null},
+    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 233.3, "zapas_kwh_na_dobe": -130.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 81, "potrzebne_przylacze_kw": 71, "moc_na_autobus_kw": 19.4, "bufor_kwh_na_dobe": 130.0, "powod": null},
+    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 266.7, "zapas_kwh_na_dobe": -230.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 71, "potrzebne_przylacze_kw": 80, "moc_na_autobus_kw": 22.2, "bufor_kwh_na_dobe": 230.0, "powod": null}
    },
    "koszty": {
     "waluta": "PLN",
@@ -402,9 +414,9 @@
    },
    "przylacze": {"prad_przy_mocy_umownej_a": 36.1, "prog_wylaczenia_a": 58.0, "prog_wylaczenia_kw": 40.2, "ladowarka_bez_sterowania_maks_kw": 12.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 10.7, "zabezpieczenie_a": 40, "przylacze_bez_sterownika_kw": 98},
    "sciezki": {
-    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null},
-    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null},
-    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null}
+    "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 90, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null},
+    "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 90, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null},
+    "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 100.0, "zapas_kwh_na_dobe": -30.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 90, "potrzebne_przylacze_kw": 28, "moc_na_autobus_kw": 7.1, "bufor_kwh_na_dobe": 30.0, "powod": null}
    },
    "koszty": {
     "waluta": "PLN",

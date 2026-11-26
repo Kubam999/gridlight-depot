@@ -10,6 +10,9 @@ data/params.json i woła rdzeń (gridlight_sim). Format wejścia i wyjścia opis
 Uruchom: python sim/planer.py                     (trzy przypadki z params.json, JSON)
          python sim/planer.py wejscie.json        (własne wejście, JSON)
          python sim/planer.py --przypadek NAZWA   (jeden przypadek z params.json)
+
+Kolejność w plan(): normalize (sprawdzenie wejścia) → to_params (parametry rdzenia dla tej zajezdni)
+→ symulacje rdzenia → costs i controller_settings.
 """
 from __future__ import annotations
 
@@ -23,7 +26,15 @@ import gridlight_sim as g
 REQUIRED = ("pojazdy", "przebieg_km", "zuzycie_kwh_km", "moc_przylacza_kw", "budynek_kw", "przyjazd_h", "wyjazd_h")
 INFO_KEYS = ("opis", "do_potwierdzenia")   # pola opisowe przypadków, planer ich nie liczy
 
-# Doba w planerze: tryb sterownika i tryby bez sterownika do porównania
+# Zakresy pól liczbowych wejścia (sprawdza normalize)
+POSITIVE = ("przebieg_km", "zuzycie_kwh_km", "zuzycie_zima_typowe_kwh_km", "zuzycie_zima_kwh_km",
+            "moc_przylacza_kw", "moc_ladowarki_kw", "napiecie_v", "zabezpieczenie_a")
+NOT_NEGATIVE = ("budynek_kw", "warsztat_kw")
+SHARES = ("glebokosc_rozladowania", "sprawnosc_ladowania")                         # 0 < x <= 1
+HOURS = ("przyjazd_h", "wyjazd_h", "warsztat_od_h", "przerwa_od_h", "przerwa_do_h")  # godzina zegara
+WHOLE = ("pojazdy", "dni_robocze")
+
+# Doba bez sterownika do porównania: nazwa w wyniku → tryb symulacji
 NO_CONTROLLER = {"staly_podzial_bezpieczny": "s67", "ladowarki_pelna_moc": g.UNCONTROLLED}
 
 
@@ -50,8 +61,42 @@ def defaults(p: dict) -> dict:
     }
 
 
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _check_types_and_ranges(x: dict, step_h: float) -> None:
+    """Typy i zakresy pól wejścia. Pola o wartości None (nieobowiązkowe, jeszcze bez wartości) pomijamy."""
+    battery = x["bateria_nominalna_kwh"]
+    pair = battery if isinstance(battery, list) else [battery, battery]
+    if len(pair) != 2 or not all(_number(b) and b > 0 for b in pair) or pair[0] > pair[1]:
+        raise ValueError("bateria_nominalna_kwh: liczba większa od 0 albo [najmniejsza, największa]")
+    for key, value in x.items():
+        if value is None or key == "bateria_nominalna_kwh":
+            continue
+        if not _number(value):
+            raise ValueError(f"{key}: wymagana liczba")
+        if key in POSITIVE and value <= 0:
+            raise ValueError(f"{key}: liczba większa od 0")
+        if key in NOT_NEGATIVE and value < 0:
+            raise ValueError(f"{key}: liczba od 0 w górę")
+        if key in SHARES and not 0 < value <= 1:
+            raise ValueError(f"{key}: ułamek większy od 0, najwyżej 1 (np. 0.9)")
+        if key in WHOLE and (value < 1 or int(value) != value):
+            raise ValueError(f"{key}: liczba całkowita od 1")
+        if key in HOURS and not 0 <= value < 24:
+            raise ValueError(f"{key}: godzina od 0 do 24")
+        if key == "warsztat_h" and not 0 <= value <= 24:
+            raise ValueError("warsztat_h: od 0 do 24 godzin")
+        if key in HOURS + ("warsztat_h",) and abs(value / step_h - round(value / step_h)) > g.EPS:
+            raise ValueError(f"{key}: godziny co {round(step_h * 60)} min (krok symulacji)")
+
+
 def normalize(inp: dict, p: dict) -> dict:
-    """Wejście uzupełnione wartościami domyślnymi i sprawdzone. ValueError z opisem, gdy coś się nie zgadza."""
+    """Wejście uzupełnione wartościami domyślnymi i sprawdzone. ValueError z opisem, gdy coś się nie zgadza
+    (opis zaczyna się od nazwy pola)."""
+    if not isinstance(inp, dict):
+        raise ValueError("wejście planera: wymagany słownik pól (format w planner/README.md)")
     missing = [k for k in REQUIRED if inp.get(k) is None]
     if missing:
         raise ValueError(f"brak pól: {', '.join(missing)}")
@@ -60,24 +105,26 @@ def normalize(inp: dict, p: dict) -> dict:
     if unknown:
         raise ValueError(f"nieznane pola: {', '.join(unknown)}")
     x = {**defaults(p), **{k: v for k, v in inp.items() if k not in INFO_KEYS}}
+    _check_types_and_ranges(x, p["stanowisko"]["krok_symulacji_h"])
+
     for key in ("zuzycie_zima_typowe_kwh_km", "zuzycie_zima_kwh_km"):
         if x[key] is None:
             x[key] = x["zuzycie_kwh_km"]
     if x["warsztat_od_h"] is None:
         x["warsztat_od_h"] = x["przyjazd_h"]
-    if isinstance(x["bateria_nominalna_kwh"], (int, float)):
+    if not isinstance(x["bateria_nominalna_kwh"], list):
         x["bateria_nominalna_kwh"] = [x["bateria_nominalna_kwh"]] * 2
+    amps = x["moc_przylacza_kw"] * 1000 / (math.sqrt(3) * x["napiecie_v"])
     if x["zabezpieczenie_a"] is None:
-        amps = x["moc_przylacza_kw"] * 1000 / (math.sqrt(3) * x["napiecie_v"])
         x["zabezpieczenie_a"] = next((a for a in p["planer"]["typowe_zabezpieczenia_a"] if a >= amps - g.EPS), None)
         if x["zabezpieczenie_a"] is None:
             raise ValueError("moc przyłącza ponad typowe zabezpieczenia, podaj zabezpieczenie_a")
+    elif x["zabezpieczenie_a"] < amps - g.EPS:
+        raise ValueError(f"zabezpieczenie_a: mniejsze niż prąd przy mocy przyłącza ({amps:.1f} A)")
+    headroom = p["zajezdnia"]["limit_przylacza_kw"] - p["sterownik"]["nastawa_kw"]
+    if x["moc_przylacza_kw"] <= headroom:
+        raise ValueError(f"moc_przylacza_kw: musi być większa niż zapas sterownika do limitu ({headroom} kW)")
 
-    if x["pojazdy"] < 1 or int(x["pojazdy"]) != x["pojazdy"]:
-        raise ValueError("pojazdy: liczba całkowita od 1")
-    for key in ("przyjazd_h", "wyjazd_h", "warsztat_od_h"):
-        if not 0 <= x[key] < 24:
-            raise ValueError(f"{key}: godzina od 0 do 24")
     midday = (x["przerwa_od_h"], x["przerwa_do_h"])
     if (midday[0] is None) != (midday[1] is None):
         raise ValueError("przerwa_od_h i przerwa_do_h: obie albo żadna")
@@ -85,34 +132,30 @@ def normalize(inp: dict, p: dict) -> dict:
         raise ValueError("godziny: wymagane wyjazd_h < przerwa_od_h < przerwa_do_h < przyjazd_h")
     if not x["wyjazd_h"] < x["przyjazd_h"]:
         raise ValueError("godziny: kursy w ciągu dnia, wyjazd_h < przyjazd_h")
-    if not 1 <= x["dni_robocze"] <= 7:
+    if x["dni_robocze"] > 7:
         raise ValueError("dni_robocze: od 1 do 7")
     return x
 
 
 def night_h(x: dict) -> float:
+    """Postój nocny w godzinach (przez północ)."""
     return 24 - x["przyjazd_h"] + x["wyjazd_h"]
 
 
 def midday_h(x: dict) -> float:
+    """Przerwa w południe w zajezdni w godzinach (0 bez przerwy)."""
     return 0.0 if x["przerwa_od_h"] is None else x["przerwa_do_h"] - x["przerwa_od_h"]
-
-
-def workshop_offset_h(x: dict) -> float:
-    """Początek warsztatu w godzinach od przyjazdu (oś okna ładowania: 0 = przyjazd)."""
-    return (x["warsztat_od_h"] - x["przyjazd_h"]) % 24
 
 
 def to_params(x: dict, p: dict) -> dict:
     """Parametry rdzenia (format data/params.json) dla zajezdni z wejścia planera.
 
     Nastawa zachowuje zapas do limitu z zajezdni referencyjnej (40 − 38 = 2 kW), tak jak w sensitivity.py.
-    Historia profilu w trybie bezpiecznym: warsztat w swoich godzinach (albo brak warsztatu)."""
+    Historia profilu w trybie bezpiecznym: godziny postoju, w których pracuje warsztat (g.workshop_window_h)."""
     z, c = p["zajezdnia"], p["sterownik"]
     headroom = z["limit_przylacza_kw"] - c["nastawa_kw"]
     night, midday = night_h(x), midday_h(x)
-    has_workshop = x["warsztat_kw"] > 0
-    start = workshop_offset_h(x)
+    has_workshop = x["warsztat_kw"] > 0 and x["warsztat_h"] > 0
     no_break = x["przerwa_od_h"] is None
     q = g.with_changes(p, {
         "zajezdnia.autobusy": x["pojazdy"],
@@ -133,7 +176,6 @@ def to_params(x: dict, p: dict) -> dict:
         "zajezdnia.okno_noc_h": night,
         "zajezdnia.okno_noc_i_poludnie_h": night + midday,
         "sterownik.nastawa_kw": x["moc_przylacza_kw"] - headroom,
-        "sterownik.historia_warsztatu_h": [[start, start + x["warsztat_h"]]] if has_workshop else [],
         "tydzien.wyjazd_h": x["wyjazd_h"],
         "tydzien.przyjazd_h": x["przyjazd_h"],
         "tydzien.przerwa_od_h": x["wyjazd_h"] if no_break else x["przerwa_od_h"],
@@ -142,6 +184,7 @@ def to_params(x: dict, p: dict) -> dict:
         "tydzien.warsztat_od_h": x["warsztat_od_h"] if has_workshop else None,
     })
     q["zajezdnia"]["potrzeba_kwh_na_autobus"] = round(g.need_kwh(q), 1)
+    q["sterownik"]["historia_warsztatu_h"] = g.workshop_window_h(q)
     return q
 
 
@@ -156,15 +199,15 @@ def window_clock(t_h: float, p: dict) -> float:
 
 
 def clock_text(h: float) -> str:
+    """Godzina zegara jako tekst GG:MM."""
     minutes = round(h * 60) % (24 * 60)
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
 def day_scenario(q: dict, window_h: float) -> dict:
-    """Robocza doba: warsztat w swoich godzinach (jeśli jest), czujnik działa, wszyscy wracają na czas."""
-    has_workshop = q["zajezdnia"]["skok_warsztatu_kw"] > 0
-    start = q["sterownik"]["historia_warsztatu_h"][0][0] if has_workshop else 0
-    return {"okno_h": window_h, "warsztat": has_workshop, "warsztat_od_h": start,
+    """Robocza doba: warsztat w swoich godzinach (jeśli wypada w postoju), czujnik działa, wszyscy wracają na czas."""
+    spans = g.workshop_window_h(q)          # przedziały poza oknem (np. południe przy samej nocy) nie grają roli
+    return {"okno_h": window_h, "warsztat": bool(spans), "warsztat_w_oknie_h": spans,
             "pozny_powrot": False, "czujnik": True}
 
 
@@ -208,9 +251,8 @@ def controller_settings(q: dict) -> dict:
     z, c, cs = q["zajezdnia"], q["sterownik"], q["ladowarka"]
     fallback = max(0.0, min(z["maks_na_wyjscie_kw"], (c["nastawa_kw"] - g.worst_building_kw(q)) / z["autobusy"]))
     fallback = math.floor(fallback * 10 + g.EPS) / 10          # w dół, do 0,1 kW
-    w = q["tydzien"]
-    hist = [[clock_text((w["przyjazd_h"] + a) % 24), clock_text((w["przyjazd_h"] + b) % 24)]
-            for a, b in c["historia_warsztatu_h"]]
+    start = q["tydzien"]["warsztat_od_h"]                       # godziny warsztatu na zegarze, jak w wejściu
+    hist = [] if start is None else [[clock_text(start), clock_text(start + z["skok_warsztatu_h"])]]
     out = {
         "nastawa_kw": c["nastawa_kw"],
         "limit_przylacza_kw": z["limit_przylacza_kw"],
@@ -246,10 +288,12 @@ def controller_settings(q: dict) -> dict:
 # ---------------------------------------------------------------- koszty
 
 def _money(rate, qty):
+    """Kwota = stawka × ilość; None, gdy stawki jeszcze nie ma."""
     return None if rate is None else round(rate * qty)
 
 
 def _sum(values):
+    """Suma kwot; None, gdy którejś brakuje."""
     return None if any(v is None for v in values) else sum(values)
 
 
@@ -307,11 +351,10 @@ def plan(inp: dict, p: dict | None = None, with_schedule: bool = True) -> dict:
     night_only = day_scenario(q, z["okno_noc_h"])
     paths = {season: g.three_paths(q, season) for season in g.SEASONS}
     usable = g.usable_battery_kwh(q)
-    week_flags = g.WEEK_VARIANTS["przerwa_codziennie" if x["przerwa_od_h"] is not None else "bez_przerwy"]
 
     winter = {}
     for season in ("zima_typowa", "zima_mroz"):
-        battery = g.required_battery_kwh(q, season, **week_flags)
+        battery = g.required_battery_kwh(q, season)     # bez przerwy w wejściu tydzień q też jej nie ma
         winter[season] = {
             "zuzycie_kwh_km": g.consumption_kwh_km(q, season),
             "rano": morning(g.simulate("ctl", day, season_params(q, season)), season_params(q, season)),
@@ -331,8 +374,7 @@ def plan(inp: dict, p: dict | None = None, with_schedule: bool = True) -> dict:
                                    / (z["autobusy"] * g.need_kwh(q)), 1),
         },
         "zima": {"uzyteczna_bateria_kwh": usable, **winter},
-        "bez_sterownika": {name: morning(g.simulate(mode, {**day, "bez_sterowania": True}, q), q)
-                           for name, mode in NO_CONTROLLER.items()},
+        "bez_sterownika": {name: morning(g.simulate(mode, day, q), q) for name, mode in NO_CONTROLLER.items()},
         "przylacze": {**g.protection_values(q), "zabezpieczenie_a": x["zabezpieczenie_a"],
                       "przylacze_bez_sterownika_kw": uncontrolled_kw},
         "sciezki": paths,
@@ -353,13 +395,20 @@ def cases(p: dict | None = None, with_schedule: bool = False) -> dict:
 def main() -> None:
     args = sys.argv[1:]
     p = g.load_params()
-    if not args:
-        out = cases(p)
-    elif args[0] == "--przypadek":
-        out = plan(p["przypadki"][args[1]], p)
-    else:
-        out = plan(json.loads(Path(args[0]).read_text(encoding="utf-8")), p)
-    print(json.dumps(out, ensure_ascii=False, indent=2))
+    names = g.scenarios(p, "przypadki")
+    try:
+        if not args:
+            out = cases(p)
+        elif args[0] == "--przypadek":
+            if args[1:2] and args[1] in names:
+                out = plan(names[args[1]], p)
+            else:
+                sys.exit(f"Błąd: podaj przypadek, jeden z: {', '.join(names)}")
+        else:
+            out = plan(json.loads(Path(args[0]).read_text(encoding="utf-8")), p)
+    except (ValueError, OSError) as err:        # złe wejście, zły JSON albo brak pliku
+        sys.exit(f"Błąd: {err}")
+    print(g.to_json(out))
 
 
 if __name__ == "__main__":

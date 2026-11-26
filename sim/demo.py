@@ -12,9 +12,6 @@ Uruchom: python sim/demo.py    (zapisuje data/demo/*.json i data/profil_budynku.
 """
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import gridlight_sim as g
 import planer
 
@@ -50,11 +47,13 @@ def steps(mode: str, scenario: dict, p: dict) -> tuple[dict, list[dict]]:
 
 
 def demo(name: str, p: dict | None = None) -> dict:
+    """Zawartość pliku data/demo/<nazwa>.json dla scenariusza z params["scenariusze_demo"]."""
     p = p or g.load_params()
     z, c = p["zajezdnia"], p["sterownik"]
     scenario = p["scenariusze_demo"][name]
     return {
-        "_opis": ("Przebieg demo dla panelu (python sim/demo.py). Kroki co krok_h godzin od przyjazdu; "
+        "_opis": ("PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/demo.py. Przebieg demo dla panelu "
+                  "na żywo, jeden krok symulacji w jednej linii. Kroki co krok_h godzin od przyjazdu; "
                   "godzina: czas zegarowy (po nocy skok do przerwy w południe). stan: normal / safe (sterownik), "
                   "tripped (wyłączenie), null w trybach bez sterownika. budynek_przyjety_kw: pobór budynku, "
                   "który przyjął sterownik (w trybie safe z profilu). energia_kwh: energia w pojazdach na początku "
@@ -72,6 +71,7 @@ def demo(name: str, p: dict | None = None) -> dict:
 
 
 def all_demos(p: dict | None = None) -> dict:
+    """Wszystkie przebiegi demo: nazwa scenariusza → zawartość pliku."""
     p = p or g.load_params()
     return {name: demo(name, p) for name in g.scenarios(p, "scenariusze_demo")}
 
@@ -81,7 +81,8 @@ def profile_file(p: dict | None = None) -> dict:
     p = p or g.load_params()
     c = p["sterownik"]
     return {
-        "_opis": ("Profil budynku do trybu bezpiecznego na stanowisku (python sim/demo.py). kw[h]: najwyższy pobór "
+        "_opis": ("PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/demo.py. Profil budynku do trybu "
+                  "bezpiecznego na stanowisku. kw[h]: najwyższy pobór "
                   "budynku o godzinie h z ostatnich historia_dni dni, bez marginesu. Laptop przyjmuje w trybie "
                   "bezpiecznym kw[godzina sceny] + margines_kw (sim.safe_building_kw); godzina sceny to zegar "
                   "zajezdni, który laptop prowadzi dla nagrania (scena zaczyna się o przyjeździe autobusów). "
@@ -94,7 +95,8 @@ def profile_file(p: dict | None = None) -> dict:
 
 
 def dump(data: dict) -> str:
-    return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    """Tekst pliku generowanego (jeden krok symulacji = jedna linia)."""
+    return g.to_json(data) + "\n"
 
 
 def main() -> None:

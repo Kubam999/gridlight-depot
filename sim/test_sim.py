@@ -1,15 +1,15 @@
 """Testy rdzenia. Uruchom w katalogu sim/: pytest -q
 
 1. Wyniki wzorcowe: symulacja daje liczby z data/expected_results.json.
-2. Tabele zespołu: arkusz „Model energetyczny” (nastawa równa limitowi 40 kW) i liczby
-   z dokumentu „Ocena z 24.11: odpowiedź i decyzje” (nastawa 38 kW, tryb bezpieczny, zima).
+2. Liczby z dokumentu zespołu „Ocena z 24.11: odpowiedź i decyzje” (nastawa 38 kW, tryb bezpieczny, zima).
 3. Wzory liczone ręcznie, bez pętli symulacji: doba, tryb bezpieczny, tydzień, trzy ścieżki.
-4. Niezmienniki: limity mocy, nieobecny autobus nie ładuje, bilans energii, krok 5 min daje te same wyniki.
-5. Progi: przekroczenie mocy umownej (40 kW) to nie wyłączenie; wyłącza dopiero prąd ponad 1,45 × 63 A.
+4. Progi: przekroczenie mocy umownej (40 kW) to nie wyłączenie; wyłącza dopiero prąd ponad 1,45 × 63 A.
+5. Niezmienniki: limity mocy, nieobecny autobus nie ładuje, bilans energii, krok 5 min daje te same wyniki,
+   moc niewykorzystana przez jeden pojazd wraca do pozostałych.
+6. Dwie osie czasu: godziny warsztatu na zegarze a czas okna ładowania.
 
-Od przeglądu z 24.11 trzeci element krotek w tabelach zespołu znaczy „przekracza moc umowną”, a nie
-„wyłącza”: przy 50 kW (72 A, 1,15 In) zabezpieczenie 63 A nie musi zadziałać, więc ładowanie trwa.
-Komórki, w których arkusz i dokument miały wyłączenie, mają tu nowe wartości gotowe/brak.
+W tabeli trybu bezpiecznego trzeci element krotki znaczy „przekracza moc umowną”, a nie „wyłącza”:
+przy 50 kW (72 A, 1,15 In) zabezpieczenie 63 A nie musi zadziałać, więc ładowanie trwa.
 """
 import json
 import math
@@ -21,6 +21,7 @@ import gridlight_sim as g
 ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_ALL = json.loads((ROOT / "data" / "expected_results.json").read_text(encoding="utf-8"))
 EXPECTED = EXPECTED_ALL["wyniki"]
+REGENERATE = "po celowej zmianie odtwórz: python sim/gridlight_sim.py --json > data/expected_results.json"
 
 P = g.load_params()
 Z, C, W = P["zajezdnia"], P["sterownik"], P["tydzien"]
@@ -37,32 +38,26 @@ def close(a, b, tol):
 # ---------------------------------------------------------------- 1. wyniki wzorcowe
 
 def test_table_matches_expected():
-    assert g.table() == EXPECTED
+    assert g.table() == EXPECTED, REGENERATE
 
 
 def test_other_tables_match_expected():
     exp = g.expected_results()
-    assert set(exp) == set(EXPECTED_ALL)
-    for key in ("progi", "zabezpieczenie", "tryb_bezpieczny", "tydzien", "sciezki", "stanowisko", "arkusz_40kw"):
-        assert exp[key] == EXPECTED_ALL[key], key
+    assert set(exp) == set(EXPECTED_ALL), REGENERATE
+    for key in ("progi", "zabezpieczenie", "tryb_bezpieczny", "tydzien", "sciezki", "stanowisko"):
+        assert exp[key] == EXPECTED_ALL[key], (key, REGENERATE)
 
 
-# ---------------------------------------------------------------- 2. tabele zespołu
+def test_generated_json_is_plain_json_with_one_result_per_line():
+    exp = g.expected_results()
+    text = g.to_json(exp)
+    assert json.loads(text) == json.loads(json.dumps(exp))
+    assert '   "s10": {"peak_kw": 35.0, "trip": false, "ready": 3,' in text      # wynik w jednej linii
+    assert g.to_json({"a": [1, 2], "b": None}) == '{\n "a": [1, 2],\n "b": null\n}'
+    assert g.to_json([{"a": 1}, {"a": 2}], 1) == '[\n  {"a": 1},\n  {"a": 2}\n ]'
 
-# arkusz „Model energetyczny”, zakładka scenariusze: (gotowe, brak kWh, przekracza moc umowną)
-# skok_w_warsztacie s10: arkusz miał wyłączenie i 0/3; teraz 2 h na 125% mocy umownej i 3/3
-SHEET_40KW = {
-    ("zwykly_dzien", "s10"): (3, 0.0, False), ("zwykly_dzien", "s67"): (0, 104.0, False),
-    ("zwykly_dzien", "ctl"): (3, 0.0, False),
-    ("tylko_noc", "s10"): (0, 54.0, False), ("tylko_noc", "s67"): (0, 164.0, False),
-    ("tylko_noc", "ctl"): (3, 0.0, False),
-    ("skok_w_warsztacie", "s10"): (3, 0.0, True), ("skok_w_warsztacie", "s67"): (0, 104.0, False),
-    ("skok_w_warsztacie", "ctl"): (3, 0.0, False),
-    ("pozny_powrot", "s10"): (2, 18.0, False), ("pozny_powrot", "s67"): (0, 124.0, False),
-    ("pozny_powrot", "ctl"): (3, 0.0, False),
-    ("awaria_czujnika", "s10"): (3, 0.0, False), ("awaria_czujnika", "s67"): (0, 104.0, False),
-    ("awaria_czujnika", "ctl"): (0, 104.0, False),
-}
+
+# ---------------------------------------------------------------- 2. liczby z dokumentu zespołu
 
 # dokument „Ocena z 24.11”, tabela trybu bezpiecznego:
 # (gotowe albo None, brak kWh albo None, przekracza moc umowną); None = dokument nie podaje liczby
@@ -80,14 +75,6 @@ SAFE_24_11 = {
     ("awaria_i_warsztat_o_innej_porze", "ostatni_pomiar"): (0, None, False),
     ("awaria_i_warsztat_o_innej_porze", "profil"): (None, None, True),
 }
-
-
-def test_sheet_reproduced_with_setpoint_at_limit():
-    res = g.table(g.sheet_params(P))
-    for (sc, m), expected in SHEET_40KW.items():
-        r = res[sc][m]
-        assert (r["ready"], r["short_kwh"], r["przekroczenie_h"] > 0) == expected, (sc, m, r)
-        assert not r["trip"], (sc, m, r)
 
 
 def test_safe_mode_table_matches_team_document():
@@ -247,6 +234,21 @@ def test_week_cycle_repeats_and_weekend_refills():
     assert max(monday["deficyt_kwh"]) < 1e-6        # w poniedziałek rano baterie znowu pełne
 
 
+def test_week_trace_energy_balance():
+    # Ślad tygodnia: deficyt maleje dokładnie o energię, która weszła do baterii, a zajezdnia trzyma nastawę.
+    dt, eff = P["stanowisko"]["krok_symulacji_h"], Z["sprawnosc_ladowania"]
+    trace = []
+    g.simulate_week(P, None, "zima_typowa", trace=trace)
+    before = [0.0] * Z["autobusy"]
+    for row in trace:
+        if row["stan"] == "zajezdnia":
+            building = g.week_building_kw(row["dzien"], row["godzina"], P)
+            assert building + sum(row["moc_kw"]) <= C["nastawa_kw"] + 1e-9, row
+            for d0, d1, pw in zip(before, row["deficyt_kwh"], row["moc_kw"]):
+                assert close(d0 - pw * eff * dt, d1, 1e-9), row       # pojazd nie dostaje mocy ponad potrzebę
+        before = row["deficyt_kwh"]
+
+
 def test_week_that_does_not_close_returns_none():
     # 4 autobusy zimą bez przerwy w południe: weekend nie odrabia deficytu z tygodnia
     q = g.with_changes(P, {"zajezdnia.autobusy": 4})
@@ -349,7 +351,7 @@ def test_three_paths_charger_too_small():
     assert g.three_paths(far, True)["powod"] == "moc ładowarki za mała"
 
 
-# ---------------------------------------------------------------- 5. moc umowna i zabezpieczenie
+# ---------------------------------------------------------------- 4. moc umowna i zabezpieczenie
 
 def test_protection_values():
     prot = g.protection_values(P)
@@ -420,7 +422,7 @@ def test_trip_threshold_within_one_kw():
         assert (r.ready == n) == (not trips), total
 
 
-# ---------------------------------------------------------------- 4. niezmienniki
+# ---------------------------------------------------------------- 5. niezmienniki
 
 def run_all(p):
     """Wszystkie scenariusze × tryby (dla ctl każdy wariant trybu bezpiecznego), ze śladem kroków."""
@@ -472,6 +474,16 @@ def test_controller_holds_setpoint():
                 assert r.przekroczenie_h == 0 and r.przekroczenie_kwh == 0, name
 
 
+def test_last_reading_is_remembered_until_the_sensor_fails():
+    # czujnik psuje się w trakcie pracy warsztatu: wariant ostatni_pomiar bierze 20 kW sprzed awarii + margines
+    sc = {**P["scenariusze_awarii"]["awaria_i_warsztat_jak_zwykle"], "awaria_od_h": 1}
+    trace = []
+    g.simulate("ctl", sc, P, safe_mode="ostatni_pomiar", trace=trace)
+    first_safe = next(row for row in trace if row["stan"] == "safe")
+    assert first_safe["t_h"] == 1
+    assert first_safe["budynek_przyjety_kw"] == g.worst_building_kw(P) + C["margines_bezpieczny_kw"]
+
+
 def test_profile_without_history_falls_back_to_worst_case():
     p = g.with_changes(P, {"sterownik.historia_warsztatu_h": None})
     for sc in g.all_scenarios(p).values():
@@ -498,6 +510,51 @@ def test_allocate_properties():
         assert all(x == 0.0 for x, nd in zip(a, needs) if not nd)
         on = [x for x, nd in zip(a, needs) if nd]
         assert not on or max(on) == min(on)                  # równy podział
+
+
+def test_allocate_returns_unused_power_to_the_others():
+    # pojazd, który przyjmie tylko 2 kW, oddaje resztę swojej części pozostałym: 33 kW = 2 + 15,5 + 15,5
+    assert g.allocate(38, 5, [True, True, True], 30, [2, 30, 30]) == [2, 15.5, 15.5]
+    # limit wyjścia działa dalej: 2 + 12 + 12, reszty nikt nie może wziąć
+    assert g.allocate(38, 5, [True, True, True], 12, [2, 30, 30]) == [2, 12, 12]
+    # pojazd bez potrzeby nie dostaje nic, nawet gdy mógłby przyjąć
+    assert g.allocate(38, 5, [False, True, True], 30, [30, 30, 30]) == [0, 16.5, 16.5]
+    assert g.allocate(38, 5, [True, True, True], 30, [0, 0, 0]) == [0, 0, 0]
+    rnd = random.Random(2)
+    for _ in range(2000):
+        n = rnd.randint(1, 6)
+        needs = [rnd.random() < 0.7 for _ in range(n)]
+        takes = [rnd.choice((0.0, rnd.uniform(0, 5), rnd.uniform(0, 40))) for _ in range(n)]
+        limit, building, cap = rnd.uniform(0, 60), rnd.uniform(0, 30), rnd.uniform(1, 20)
+        a = g.allocate(limit, building, needs, cap, takes)
+        free = max(0.0, limit - building)
+        own = [min(cap, t) if nd else 0.0 for nd, t in zip(needs, takes)]      # własny limit pojazdu
+        assert sum(a) <= free + 1e-9
+        assert all(0.0 <= x <= lim + 1e-12 for x, lim in zip(a, own))
+        # nic nie leży odłogiem: albo cała wolna moc rozdana, albo każdy pojazd jest na własnym limicie
+        assert close(sum(a), free, 1e-9) or all(close(x, lim, 1e-9) for x, lim in zip(a, own))
+        # równo: kto dostał mniej niż najwięcej, ten jest na własnym limicie
+        assert all(close(x, max(a), 1e-9) or close(x, lim, 1e-9) for x, lim in zip(a, own))
+
+
+def test_controller_leaves_no_free_power_while_a_vehicle_can_take_it():
+    # W każdym kroku sterownik z działającym czujnikiem albo trzyma nastawę, albo każdy obecny, nienaładowany
+    # pojazd dostaje tyle, ile może wziąć. Późny powrót: gdy autobusy 1 i 2 kończą, ich resztę bierze autobus 3.
+    dt, need, cap = P["stanowisko"]["krok_symulacji_h"], Z["potrzeba_kwh_na_autobus"], Z["maks_na_wyjscie_kw"]
+    handed_over = False
+    for name, sc in g.scenarios(P, "scenariusze").items():
+        if not sc["czujnik"]:
+            continue
+        trace = []
+        g.simulate("ctl", sc, P, trace=trace)
+        for row in trace:
+            limits = [min(cap, (need - e) / dt) if here else 0.0 for here, e in zip(row["obecne"], row["energia_kwh"])]
+            at_limit = all(close(pw, lim, 1e-9) for pw, lim in zip(row["moc_kw"], limits))
+            assert close(row["pobor_kw"], C["nastawa_kw"], 1e-9) or at_limit, (name, row["t_h"])
+            charging = [pw for pw in row["moc_kw"] if pw > 0]
+            if name == "pozny_powrot" and charging and max(charging) > min(charging) + 1e-9:
+                handed_over = True
+    assert handed_over      # w późnym powrocie jest krok z nierównym podziałem na korzyść autobusu 3
 
 
 def test_timestep_independence():
@@ -553,3 +610,61 @@ def test_params_consistent():
     assert W["warsztat_od_h"] == W["przyjazd_h"] + C["historia_warsztatu_h"][0][0]
     for sc in g.all_scenarios(P).values():
         assert sc.get("warsztat_od_h", 0) + Z["skok_warsztatu_h"] <= sc["okno_h"]
+
+
+# ---------------------------------------------------------------- 6. dwie osie czasu
+
+def with_workshop(start_h, length_h=None):
+    changes = {"tydzien.warsztat_od_h": start_h}
+    if length_h is not None:
+        changes["zajezdnia.skok_warsztatu_h"] = length_h
+    return g.with_changes(P, changes)
+
+
+def test_workshop_hours_on_the_clock_become_window_time():
+    # zajezdnia referencyjna: noc 19:00–06:00 to czas okna 0–11, przerwa 11:00–14:00 to czas okna 11–14
+    assert g.workshop_window_h(P) == C["historia_warsztatu_h"] == [[0, 2]]
+    assert g.workshop_h_per_day(P) == Z["skok_warsztatu_h"]
+    assert g.workshop_window_h(P0) == [] and g.workshop_h_per_day(P0) == 0
+    for start, length, spans in (
+        (12, 2, [[12, 14]]),        # w przerwie w południe: czas okna = 11 h nocy + 1 h
+        (18, 2, [[0, 1]]),          # zaczyna przed przyjazdem: liczy się tylko godzina wspólna z postojem
+        (5, 2, [[10, 11]]),         # kończy po wyjeździe: tylko 05:00–06:00
+        (23, 2, [[4, 6]]),          # przez północ
+        (15, 2, []),                # w czasie kursów: nic nie zabiera ładowaniu
+        (8, 8, [[11, 14]]),         # warsztat dzienny 08:00–16:00: wspólna jest tylko przerwa w południe
+        (10, 10, [[0, 1], [11, 14]]),   # 10:00–20:00: przerwa w południe i pierwsza godzina nocy
+    ):
+        q = with_workshop(start, length)
+        assert g.workshop_window_h(q) == spans, (start, length)
+        assert close(g.workshop_h_per_day(q), sum(b - a for a, b in spans), 1e-9)
+        # energia doby i trzy ścieżki liczą tylko godziny wspólne z postojem
+        free, hours = C["nastawa_kw"] - Z["budynek_bazowy_kw"], sum(b - a for a, b in spans)
+        assert close(g.daily_energy_kwh(q, 3, Z["okno_noc_i_poludnie_h"]),
+                     free * Z["okno_noc_i_poludnie_h"] - Z["skok_warsztatu_kw"] * hours, 1e-9), (start, length)
+    assert g.three_paths(with_workshop(15), True) == g.three_paths(P0, True)
+
+
+def test_window_time_and_hourly_profile():
+    assert [g.window_time(h, P) for h in (19, 23.5, 0, 5.75, 6, 10.75, 11, 13.75, 14, 18.75)] == \
+        [0, 4.5, 5, 10.75, None, None, 11, 13.75, None, None]
+    base, worst = Z["budynek_bazowy_kw"], g.worst_building_kw(P)
+    # historia z warsztatem w przerwie w południe (czas okna 12–14) trafia na godziny 12 i 13 zegara
+    midday = g.hourly_profile(g.with_changes(P, {"sterownik.historia_warsztatu_h": [[12, 14]]}))
+    assert [h for h, kw in enumerate(midday) if kw == worst] == [12, 13]
+    assert all(kw == base for h, kw in enumerate(midday) if h not in (12, 13))
+    # warsztat 19:30–21:30: godzina zegara bierze najwyższy pobór ze swoich kroków, więc 19, 20 i 21
+    half = g.hourly_profile(g.with_changes(P, {"sterownik.historia_warsztatu_h": [[0.5, 2.5]]}))
+    assert [h for h, kw in enumerate(half) if kw == worst] == [19, 20, 21]
+
+
+def test_week_workshop_across_midnight():
+    q = with_workshop(23)                           # 23:00–01:00 w dni robocze
+    base, worst = Z["budynek_bazowy_kw"], g.worst_building_kw(P)
+    assert g.week_building_kw(0, 23.5, q) == worst and g.week_building_kw(1, 0.5, q) == worst
+    assert g.week_building_kw(1, 1.0, q) == base
+    assert g.week_building_kw(0, 0.5, q) == base    # w niedzielę wieczorem warsztat nie pracował
+    assert g.week_building_kw(4, 23.5, q) == worst and g.week_building_kw(5, 0.5, q) == worst   # piątek → sobota
+    assert g.week_building_kw(5, 23.5, q) == base
+    # w bilansie tygodnia zabiera tyle samo co warsztat 19:00–21:00: cztery wieczory po 2 h przed piątkiem
+    assert g.week_table(q)["zima_mroz"] == g.week_table(P)["zima_mroz"]

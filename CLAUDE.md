@@ -10,6 +10,7 @@ Najpierw przeczytaj `docs/architektura.md`: moduły, piny, protokół USB, algor
 - Liczby tylko z `data/params.json`. Nie wpisuj stałych na sztywno w kodzie.
 - Logika podziału mocy jest jedna: `sim/gridlight_sim.py` (`allocate`, `simulate`). Planer i sterownik jej używają albo mają kopię sprawdzaną testem na `data/expected_results.json`.
 - Po każdej zmianie rdzenia: `pytest -q` w katalogu `sim/`.
+- Pliki generowane (`data/expected_results.json`, `data/demo/*.json`, `data/profil_budynku.json`) odtwarzaj skryptem, nie edytuj ręcznie: `python sim/gridlight_sim.py --json > data/expected_results.json` i `python sim/demo.py` (z katalogu repo).
 - Nie wymyślaj danych zajezdni ani firm. Brakująca liczba zostaje parametrem z opisem „do potwierdzenia”.
 - Stanowisko 12 V to model w skali: 1 A = 40 kW, limit 1,0 A, nastawa 0,95 A, zasilacz 1,5 A, suma trzech wyjść maks. 0,9 A.
 - Przekroczenie mocy umownej (ponad 40 kW) to nie wyłączenie: zabezpieczenie 63 A wyłącza dopiero od 1,45 × In (ok. 63 kW). Wyłączenie na stanowisku po 1 s powyżej 1,0 A to model strażnika mocy, nie bezpiecznika.

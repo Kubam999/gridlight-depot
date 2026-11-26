@@ -3,7 +3,13 @@ bilans tygodniowy baterii i trzy ścieżki dla planera.
 
 Jedna implementacja dla planera, sterownika i testów. Parametry w data/params.json.
 Uruchom: python sim/gridlight_sim.py          (drukuje tabele)
-         python sim/gridlight_sim.py --json   (wyniki wzorcowe w formacie data/expected_results.json)
+         python sim/gridlight_sim.py --json > data/expected_results.json   (odtwarza wyniki wzorcowe)
+
+Dwie osie czasu:
+- czas okna ładowania t_h: godziny postoju liczone od przyjazdu, najpierw noc, zaraz po niej przerwa
+  w południe (simulate, workshop_on, profile_kw, historia_warsztatu_h);
+- godzina zegara 0–24 (sekcja tydzien w params.json, simulate_week, hourly_profile).
+workshop_window_h i window_time przeliczają jedną na drugą.
 """
 from __future__ import annotations
 
@@ -61,30 +67,83 @@ def with_changes(p: dict, changes: dict) -> dict:
 
 # ---------------------------------------------------------------- podział mocy
 
-def allocate(limit_kw: float, building_kw: float, needs: list[bool], max_out_kw: float) -> list[float]:
+def allocate(limit_kw: float, building_kw: float, needs: list[bool], max_out_kw: float,
+             can_take_kw: list[float] | None = None) -> list[float]:
     """Sterownik: równy podział wolnej mocy między pojazdy, które jeszcze potrzebują energii.
 
     limit_kw     moc, której zajezdnia ma nie przekroczyć: nastawa sterownika (38 kW) albo limit przyłącza
     building_kw  pobór budynku (zmierzony albo przyjęty w trybie bezpiecznym)
     needs        True dla wyjścia z podłączonym, nienaładowanym pojazdem
     max_out_kw   maksymalna moc jednego wyjścia
+    can_take_kw  ile najwyżej każdy pojazd może teraz przyjąć (tyle, ile brakuje mu do pełna, albo moc,
+                 którą ładowarka zgłasza w MeterValues); None = każdy przyjmie pełną moc wyjścia
+
+    Moc, której pojazd nie może przyjąć, wraca do pozostałych, więc nic nie zostaje przydzielone na darmo.
     """
-    n = sum(needs)
-    if n == 0:
-        return [0.0] * len(needs)
+    takes = can_take_kw or [max_out_kw] * len(needs)
+    caps = [min(max_out_kw, take) if need else 0.0 for need, take in zip(needs, takes)]
+    power = [0.0] * len(needs)
     free = max(0.0, limit_kw - building_kw)
-    each = min(max_out_kw, free / n)
-    return [each if need else 0.0 for need in needs]
+    waiting = [i for i, cap in enumerate(caps) if cap > 0]
+    while waiting:
+        share = free / len(waiting)
+        capped = [i for i in waiting if caps[i] <= share]
+        if not capped:                      # nikogo nie ogranicza własny limit: równy podział reszty
+            for i in waiting:
+                power[i] = share
+            break
+        for i in capped:                    # ograniczeni biorą swoje maksimum, resztę dzielimy dalej
+            power[i] = caps[i]
+            free -= caps[i]
+        waiting = [i for i in waiting if i not in capped]
+    return power
 
 
 # ---------------------------------------------------------------- budynek i tryb bezpieczny
 
 def workshop_on(t_h: float, scenario: dict, p: dict) -> bool:
-    """Czy warsztat pracuje w chwili t_h (godziny od początku okna)."""
+    """Czy warsztat pracuje w chwili t_h (czas okna ładowania).
+
+    Scenariusz podaje początek (warsztat_od_h, domyślnie 0, przez skok_warsztatu_h) albo gotowe przedziały
+    czasu okna (warsztat_w_oknie_h); tak robi planer, który liczy je z godzin zegara (workshop_window_h)."""
     if not scenario["warsztat"]:
         return False
     start = scenario.get("warsztat_od_h", 0)
-    return start <= t_h < start + p["zajezdnia"]["skok_warsztatu_h"]
+    spans = scenario.get("warsztat_w_oknie_h", [[start, start + p["zajezdnia"]["skok_warsztatu_h"]]])
+    return any(a <= t_h < b for a, b in spans)
+
+
+def workshop_window_h(p: dict) -> list[list[float]]:
+    """Przedziały czasu okna ładowania, w których pracuje warsztat w roboczą dobę: część wspólna godzin
+    warsztatu (tydzien.warsztat_od_h przez zajezdnia.skok_warsztatu_h, na zegarze) z postojem pojazdów.
+
+    Zajezdnia referencyjna: warsztat 19:00–21:00, przyjazd 19:00 → [[0, 2]]. Warsztat w godzinach kursów
+    nie zabiera ładowaniu nic → []. Bez warsztatu (warsztat_od_h = null) → []."""
+    z, w = p["zajezdnia"], p["tydzien"]
+    start, length, night = w.get("warsztat_od_h"), z["skok_warsztatu_h"], z["okno_noc_h"]
+    if start is None:
+        return []
+    # odcinki postoju: (godzina zegara na początku, długość, początek w czasie okna)
+    stays = [(w["przyjazd_h"], night, 0.0), (w["przerwa_od_h"], z["okno_noc_i_poludnie_h"] - night, night)]
+    spans = []
+    for clock0, stay_h, t0 in stays:
+        offset = (start - clock0) % 24              # tyle godzin po początku postoju zaczyna się warsztat
+        for a in (offset - 24, offset):             # także warsztat, który zaczął się przed postojem
+            lo, hi = max(a, 0.0), min(a + length, stay_h)
+            if hi > lo + EPS:
+                spans.append([t0 + lo, t0 + hi])
+    return spans
+
+
+def window_time(clock_h: float, p: dict) -> float | None:
+    """Czas okna ładowania dla godziny zegara w roboczą dobę; None, gdy pojazdy są na kursie."""
+    w, night = p["tydzien"], p["zajezdnia"]["okno_noc_h"]
+    since_arrival = (clock_h - w["przyjazd_h"]) % 24
+    if since_arrival < night - EPS:
+        return since_arrival
+    if w["przerwa_od_h"] - EPS <= clock_h < w["przerwa_do_h"] - EPS:
+        return night + clock_h - w["przerwa_od_h"]
+    return None
 
 
 def building_kw(t_h: float, scenario: dict, p: dict) -> float:
@@ -97,6 +156,7 @@ def building_kw(t_h: float, scenario: dict, p: dict) -> float:
 
 
 def worst_building_kw(p: dict) -> float:
+    """Najgorszy pobór budynku: biuro i warsztat naraz."""
     z = p["zajezdnia"]
     return z["budynek_bazowy_kw"] + z["skok_warsztatu_kw"]
 
@@ -104,8 +164,8 @@ def worst_building_kw(p: dict) -> float:
 def profile_kw(t_h: float, p: dict) -> float | None:
     """Profil godzinowy: najwyższy pobór budynku o tej porze w ostatnich historia_dni dniach.
 
-    W symulacji historia to pobór bazowy plus warsztat w godzinach historia_warsztatu_h.
-    None, gdy historii nie ma (np. pierwszy tydzień pracy sterownika)."""
+    t_h: czas okna ładowania. W symulacji historia to pobór bazowy plus warsztat w godzinach
+    historia_warsztatu_h. None, gdy historii nie ma (np. pierwszy tydzień pracy sterownika)."""
     z, c = p["zajezdnia"], p["sterownik"]
     hist = c["historia_warsztatu_h"]
     if hist is None:
@@ -118,10 +178,14 @@ def hourly_profile(p: dict) -> list[float] | None:
     """Profil budynku na każdą godzinę zegara (0–23), bez marginesu: to, co sterownik zebrałby z historia_dni
     dni. Na stanowisku laptop wczytuje go z pliku data/profil_budynku.json (sim/demo.py) i dodaje
     margines_bezpieczny_kw. None, gdy historii nie ma."""
-    start = p["tydzien"]["przyjazd_h"]
     if p["sterownik"]["historia_warsztatu_h"] is None:
         return None
-    return [profile_kw((h - start) % 24, p) for h in range(24)]
+    dt, base = p["stanowisko"]["krok_symulacji_h"], float(p["zajezdnia"]["budynek_bazowy_kw"])
+    profile = []
+    for hour in range(24):                          # najwyższy pobór w tej godzinie; w czasie kursów bazowy
+        times = [window_time(hour + k * dt, p) for k in range(round(1 / dt))]
+        profile.append(max(base if t is None else profile_kw(t, p) for t in times))
+    return profile
 
 
 def safe_building_kw(safe_mode: str, p: dict, t_h: float, since_failure_h: float,
@@ -205,8 +269,9 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
 
     mode       's10' stały 3x10 kW, 's67' stały na najgorszy pobór budynku, 'ctl' sterownik z nastawą,
                'bez' każda ładowarka pełną mocą (bez sterowania): maks_na_wyjscie_kw albo moc_ladowarki_kw ze scenariusza
-    scenario   słownik z params.json: okno_h, warsztat, warsztat_od_h (domyślnie 0), pozny_powrot, czujnik,
-               awaria_od_h (gdy czujnik = false: od kiedy czujnik nie działa, domyślnie 0, czyli od początku okna)
+    scenario   słownik z params.json: okno_h, warsztat, warsztat_od_h (domyślnie 0) albo warsztat_w_oknie_h,
+               pozny_powrot, czujnik, awaria_od_h (gdy czujnik = false: od kiedy czujnik nie działa,
+               domyślnie 0, czyli od początku okna)
     safe_mode  wariant trybu bezpiecznego przy awarii czujnika; domyślnie sterownik.tryb_bezpieczny
     trace      lista; jeśli podana, dopisujemy do niej stan każdego kroku (wykresy, panel, testy)
 
@@ -238,6 +303,7 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
         if scenario["pozny_powrot"] and t < z["pozny_powrot_h"]:
             present[-1] = False
         wants = [pr and e < need - EPS for pr, e in zip(present, energy)]
+        room = [(need - e) / dt for e in energy]            # moc, którą pojazd przyjmie w tym kroku
 
         if mode == "ctl":
             failed_at = scenario.get("awaria_od_h", 0)
@@ -246,7 +312,7 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
                 last_measured = building
             else:
                 assumed, state = safe_building_kw(safe_mode, p, t, t - failed_at, last_measured), "safe"
-            power = allocate(setpoint, assumed, wants, max_out)
+            power = allocate(setpoint, assumed, wants, max_out, room)
         elif mode == "s10":
             power = [z["staly_podzial_kw"] if w else 0.0 for w in wants]
         elif mode == "s67":
@@ -256,7 +322,7 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
         else:
             raise ValueError(mode)
 
-        power = [min(pw, (need - e) / dt) for pw, e in zip(power, energy)]
+        power = [min(pw, r) for pw, r in zip(power, room)]  # stałe podziały: pojazd nie weźmie ponad potrzebę
         total = building + sum(power)
         peak = max(peak, total)
         over_now = total > lim + EPS
@@ -281,6 +347,7 @@ def simulate(mode: str, scenario: dict, p: dict, safe_mode: str | None = None,
 
 
 def all_scenarios(p: dict) -> dict:
+    """Scenariusze doby razem ze scenariuszami awarii czujnika."""
     return {**scenarios(p, "scenariusze"), **scenarios(p, "scenariusze_awarii")}
 
 
@@ -341,8 +408,11 @@ def week_building_kw(day: int, clock_h: float, p: dict) -> float:
     zajezdnia.skok_warsztatu_h, w dni robocze albo też w weekend) także warsztat."""
     z, w = p["zajezdnia"], p["tydzien"]
     start = w.get("warsztat_od_h")
-    on = (start is not None and start <= clock_h < start + z["skok_warsztatu_h"]
-          and (day < w["dni_robocze"] or w.get("warsztat_w_weekend", False)))
+    if start is None:
+        return z["budynek_bazowy_kw"]
+    start_day = day if clock_h >= start else (day - 1) % 7      # warsztat po północy zaczął się dzień wcześniej
+    on = ((clock_h - start) % 24 < z["skok_warsztatu_h"]
+          and (start_day < w["dni_robocze"] or w.get("warsztat_w_weekend", False)))
     return z["budynek_bazowy_kw"] + (z["skok_warsztatu_kw"] if on else 0.0)
 
 
@@ -388,8 +458,7 @@ def simulate_week(p: dict, battery_kwh: float | None = None, winter: bool | str 
                 elif state == "zajezdnia":
                     wants = [d > EPS for d in deficit]
                     power = allocate(c["nastawa_kw"], week_building_kw(day, clock, p), wants,
-                                     z["maks_na_wyjscie_kw"])
-                    power = [min(pw, d / (eff * dt)) for pw, d in zip(power, deficit)]
+                                     z["maks_na_wyjscie_kw"], [d / (eff * dt) for d in deficit])
                     deficit = [max(0.0, d - pw * eff * dt) for d, pw in zip(deficit, power)]
                 worst = max(worst, max(deficit))
                 if trace is not None:
@@ -446,14 +515,15 @@ def need_kwh(p: dict, winter: bool | str = False) -> float:
 
 
 def workshop_h_per_day(p: dict) -> float:
-    """Ile godzin warsztat pracuje w roboczej dobie (0, gdy bilans liczymy bez warsztatu: tydzien.warsztat_od_h = null)."""
-    return 0.0 if p["tydzien"].get("warsztat_od_h") is None else p["zajezdnia"]["skok_warsztatu_h"]
+    """Ile godzin postoju w roboczej dobie warsztat zabiera ładowaniu (0 bez warsztatu albo gdy pracuje,
+    kiedy pojazdy są na kursie)."""
+    return sum(b - a for a, b in workshop_window_h(p))
 
 
 def daily_energy_kwh(p: dict, n_bus: int, window_h: float) -> float:
     """Energia, którą sterownik może oddać autobusom w oknie postoju (nastawa − budynek, limit wyjść).
 
-    Budynek: biuro, a przez workshop_h_per_day godzin także warsztat (warsztat pracuje, gdy autobusy stoją)."""
+    Budynek: biuro, a przez workshop_h_per_day godzin postoju także warsztat."""
     z, c = p["zajezdnia"], p["sterownik"]
     free = c["nastawa_kw"] - z["budynek_bazowy_kw"]
     wh = workshop_h_per_day(p)
@@ -523,23 +593,35 @@ def bench_values(p: dict) -> dict:
 
 # ---------------------------------------------------------------- wyniki wzorcowe i wydruk
 
-def sheet_params(p: dict) -> dict:
-    """Parametry jak w arkuszu „Model energetyczny”: nastawa równa limitowi, tryb bezpieczny = najgorszy przypadek."""
-    return with_changes(p, {"sterownik.nastawa_kw": p["zajezdnia"]["limit_przylacza_kw"],
-                            "sterownik.tryb_bezpieczny": "najgorszy"})
+def to_json(data, level: int = 0) -> str:
+    """JSON plików generowanych: słownik albo lista bez zagnieżdżonych słowników mieści się w jednej linii
+    (jeden krok symulacji albo jeden wynik = jedna linia), reszta i najwyższy poziom mają wcięcia."""
+    def has_dict(v) -> bool:
+        return isinstance(v, dict) or (isinstance(v, list) and any(has_dict(x) for x in v))
+
+    pad, end = " " * (level + 1), "\n" + " " * level
+    if isinstance(data, dict) and (level == 0 or any(has_dict(v) for v in data.values())):
+        rows = [f"{pad}{json.dumps(k, ensure_ascii=False)}: {to_json(v, level + 1)}" for k, v in data.items()]
+        return "{\n" + ",\n".join(rows) + end + "}"
+    if isinstance(data, list) and has_dict(data):
+        return "[\n" + ",\n".join(pad + to_json(v, level + 1) for v in data) + end + "]"
+    return json.dumps(data, ensure_ascii=False)
 
 
 def expected_results(p: dict | None = None) -> dict:
+    """Zawartość data/expected_results.json: wszystkie tabele rdzenia i wyniki planera dla przypadków."""
     p = p or load_params()
     return {
-        "_opis": ("Wyniki wzorcowe symulacji (python sim/gridlight_sim.py --json). Testy, planer i sterownik "
-                  "muszą je odtwarzać. wyniki: nastawa i tryb bezpieczny z params.json; arkusz_40kw: nastawa "
-                  "równa limitowi i tryb najgorszy, jak w arkuszu Model energetyczny; tydzien: potrzebna "
-                  "użyteczna bateria na autobus w kWh i porównanie z bateriami prawdziwych autobusów; progi: "
-                  "małe przekroczenie mocy umownej i brak sterowania; przypadki: wynik planera (sim/planer.py) dla trzech "
-                  "przypadków z params.json. trip: zadziałało zabezpieczenie "
-                  "przedlicznikowe; przekroczenie_kwh i przekroczenie_h: energia i czas ponad mocą umowną; "
-                  "dostarczono_proc: procent potrzebnej energii, który dostały autobusy."),
+        "_opis": ("PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/gridlight_sim.py --json > "
+                  "data/expected_results.json (z katalogu repo). Wyniki wzorcowe symulacji: testy, planer i "
+                  "sterownik muszą je odtwarzać. wyniki: scenariusze doby × tryby (s10, s67, ctl); progi: "
+                  "małe przekroczenie mocy umownej i brak sterowania; zabezpieczenie: prądy i próg wyłączenia; "
+                  "tryb_bezpieczny: warianty przy awarii czujnika; tydzien: potrzebna użyteczna bateria na "
+                  "autobus w kWh i porównanie z bateriami prawdziwych autobusów; sciezki: trzy ścieżki; "
+                  "stanowisko: liczby w amperach stanowiska 12 V; przypadki: wynik planera (sim/planer.py) "
+                  "dla trzech przypadków z params.json. Pola wyniku doby: trip = zadziałało zabezpieczenie "
+                  "przedlicznikowe; przekroczenie_kwh i przekroczenie_h = energia i czas ponad mocą umowną; "
+                  "dostarczono_proc = procent potrzebnej energii, który dostały autobusy."),
         "wyniki": table(p),
         "progi": threshold_table(p),
         "zabezpieczenie": protection_values(p),
@@ -547,7 +629,6 @@ def expected_results(p: dict | None = None) -> dict:
         "tydzien": week_table(p),
         "sciezki": {season: three_paths(p, season) for season in SEASONS},
         "stanowisko": bench_values(p),
-        "arkusz_40kw": table(sheet_params(p)),
         "przypadki": _cases(p),
     }
 
@@ -578,7 +659,7 @@ def _print_table(title: str, rows: dict, p: dict) -> None:
 def main() -> None:
     p = load_params()
     if "--json" in sys.argv[1:]:
-        print(json.dumps(expected_results(p), ensure_ascii=False, indent=2))
+        print(to_json(expected_results(p)))
         return
     z, prot = p["zajezdnia"], protection_values(p)
     print(f"Nastawa {p['sterownik']['nastawa_kw']} kW, tryb bezpieczny: {p['sterownik']['tryb_bezpieczny']}")

@@ -24,3 +24,7 @@ Wgrywanie: przytrzymać BOOT, podłączyć kabel USB-C, puścić. Piny sprawdzi�
 - Rozrzut odczytu mierzymy na stanowisku przed nagraniem. Jeśli jest porównywalny z 0,05 A, trzeba to wiedzieć przed sceną z warsztatem.
 - Odłączony przewód OUT czujnika A: dzielnik ściąga wejście do 0 V, odczyt ok. −13 A, więc `ok` = false i sterownik przechodzi w tryb bezpieczny. Czujnik B mierzy dalej, więc strażnik mocy działa także w tej scenie.
 - Przy PWM ok. 5 kHz średnia z próbek z wielu okresów daje średni prąd taśm.
+
+## Konsola testowa stanowiska
+
+`firmware/test_stanowiska/test_stanowiska.ino` uruchamia sprzęt krok po kroku, zanim powstanie docelowy firmware: odczyt obu ACS712 (z tarowaniem zera), trzy kanały PWM, wyłącznik główny, dioda alarmu, kalibracja kanałów (komenda `k`) i strażnik mocy z czujnika B (1,0 A dłużej niż 1 s → `TRIPPED`, wyjście komendą `r`). Komendy wpisuje się w Monitorze portu (115200, „New Line”), lista po wpisaniu `?`. Nie ma protokołu JSON ani stanu `fw_fallback`. Liczby skopiowane z `data/params.json` (sekcja `stanowisko`) są opisane w nagłówku pliku.

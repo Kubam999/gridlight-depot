@@ -138,6 +138,11 @@
       "do_potwierdzenia": ["pojazdy", "przebieg_km", "zuzycie_kwh_km", "moc_przylacza_kw", "budynek_kw", "warsztat_kw", "warsztat_od_h", "przyjazd_h", "wyjazd_h", "przerwa_od_h", "przerwa_do_h", "dni_robocze", "bateria_nominalna_kwh"]
     }
   },
+  "ankiety": {
+    "_opis": "Dane zbiorcze z ankiet przewoźników i gmin, bez nazw (odpowiedzi są na Drive zespołu, nie w repozytorium). Liczby podane przez Jakuba 7.12 do strony projektu (site/), do potwierdzenia z arkuszem ankiet. rozbudowa_przylacza_mies: ile miesięcy trwała u operatorów z pojazdami elektrycznymi budowa nowego przyłącza albo zwiększenie mocy [od, do]. przebieg_autobusu_szkolnego_km: dzienny przebieg autobusu szkolnego [od, do]; to więcej niż zajezdnia.przebieg_km, więc python sim/planer.py --json liczy plan także dla obu końców tego zakresu (data/plan_referencyjny.json).",
+    "rozbudowa_przylacza_mies": [3, 18],
+    "przebieg_autobusu_szkolnego_km": [150, 210]
+  },
   "koszty": {
     "_opis": "Stawki do porównania kosztów trzech ścieżek (sim/planer.py). Kwoty netto w PLN. null = stawki jeszcze nie mamy: wtedy w wyniku kwota też jest null, a ilości (kW, kWh, sztuki) liczą się zawsze. Stawki do potwierdzenia, dane z rozmów (taryfa operatora, oferty). wdrozenie_sterownika: prawdziwe wdrożenie GridLight w zajezdni (licznik trójfazowy z Modbus, mini-PC, konwerter RS485 i okablowanie, montaż i uruchomienie). przylacze_zl_za_kw: opłata przyłączeniowa za każdy kW przyrostu mocy przyłączeniowej; oplata_stala_zl_za_kw_mies: opłaty miesięczne zależne od mocy umownej (składnik stały stawki sieciowej, opłata mocowa). bufor_zl_za_kwh: magazyn energii z falownikiem i montażem za kWh pojemności nominalnej; bufor_glebokosc_rozladowania: założenie do potwierdzenia. ladowarka_szt: cena jednej ładowarki z sekcji ladowarka; ładowarki są w każdej ścieżce, więc tylko informacyjnie. lata_porownania: okres porównania opłat stałych. dotacje: udział dotacji w nakładach inwestycyjnych (wariant 0, 50 i 85%); opłat stałych dotacja nie pokrywa.",
     "waluta": "PLN",

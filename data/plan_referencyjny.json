@@ -1,0 +1,456 @@
+{
+ "_opis": "PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/planer.py --json > data/plan_referencyjny.json (z katalogu repo). Wyniki planera dla strony projektu (site/). plan: przypadek z pola przypadek (zajezdnia referencyjna) w formacie wyjścia planera (planner/README.md), bez harmonogramu. przebieg_z_ankiet: ten sam przypadek z dziennym przebiegiem z ankiet (params.json, ankiety.przebieg_autobusu_szkolnego_km, oba końce zakresu). Kwoty w koszty są null, dopóki params.json nie ma stawek w sekcji koszty.",
+ "przypadek": "autobusy_szkolne",
+ "plan": {
+  "wejscie": {"zuzycie_zima_typowe_kwh_km": 1.5, "zuzycie_zima_kwh_km": 1.7, "warsztat_kw": 15, "warsztat_h": 2, "warsztat_od_h": 19, "przerwa_od_h": 11, "przerwa_do_h": 14, "dni_robocze": 5, "moc_ladowarki_kw": 30, "bateria_nominalna_kwh": [260, 350], "glebokosc_rozladowania": 0.8, "sprawnosc_ladowania": 0.9, "zabezpieczenie_a": 63, "napiecie_v": 400, "pojazdy": 3, "przebieg_km": 100, "zuzycie_kwh_km": 1.15, "moc_przylacza_kw": 40, "budynek_kw": 5, "przyjazd_h": 19, "wyjazd_h": 6},
+  "okno_h": {"noc": 11, "noc_i_poludnie": 14},
+  "rano": {"gotowe": 3, "pojazdy": 3, "dostarczono_proc": 100, "brak_kwh": 0.0, "potrzeba_kwh_na_pojazd": 127.8, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+  "tylko_noc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 87, "brak_kwh": 50.4, "potrzeba_kwh_na_pojazd": 127.8, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+  "zapas": {"kwh_na_dobe": 48.7, "proc_potrzeby": 12.7},
+  "zima": {
+   "uzyteczna_bateria_kwh": [208.0, 280.0],
+   "zima_typowa": {
+    "zuzycie_kwh_km": 1.5,
+    "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 86, "brak_kwh": 68.1, "potrzeba_kwh_na_pojazd": 166.7, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "bateria_tygodniowa_kwh": 201.9,
+    "wystarcza_bateria": "kazda"
+   },
+   "zima_mroz": {
+    "zuzycie_kwh_km": 1.7,
+    "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 76, "brak_kwh": 134.7, "potrzeba_kwh_na_pojazd": 188.9, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "bateria_tygodniowa_kwh": 301.9,
+    "wystarcza_bateria": "zadna"
+   }
+  },
+  "bez_sterownika": {
+   "staly_podzial_bezpieczny": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 73, "brak_kwh": 103.4, "potrzeba_kwh_na_pojazd": 127.8, "szczyt_kw": 40.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+   "ladowarki_pelna_moc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 0, "brak_kwh": 383.4, "potrzeba_kwh_na_pojazd": 127.8, "szczyt_kw": 110.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": true}
+  },
+  "przylacze": {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3, "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4, "zabezpieczenie_a": 63, "przylacze_bez_sterownika_kw": 110},
+  "sciezki": {
+   "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 127.8, "zapas_kwh_na_dobe": 48.7, "miesci_sie_autobusow": 3, "dostarczono_proc": 100, "potrzebne_przylacze_kw": 37, "moc_na_autobus_kw": 9.1, "bufor_kwh_na_dobe": 0.0, "powod": null},
+   "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 166.7, "zapas_kwh_na_dobe": -68.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 86, "potrzebne_przylacze_kw": 45, "moc_na_autobus_kw": 11.9, "bufor_kwh_na_dobe": 68.0, "powod": null},
+   "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 188.9, "zapas_kwh_na_dobe": -134.7, "miesci_sie_autobusow": 2, "dostarczono_proc": 76, "potrzebne_przylacze_kw": 50, "moc_na_autobus_kw": 13.5, "bufor_kwh_na_dobe": 134.7, "powod": null}
+  },
+  "koszty": {
+   "waluta": "PLN",
+   "lata_porownania": 10,
+   "wdrozenie_sterownika_zl": null,
+   "ladowarki_zl": null,
+   "srednio": {
+    "sterowanie": {
+     "domyka_dobe": true,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_ze_sterownikiem": {
+     "przyrost_kw": 0,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "bufor_ze_sterownikiem": {
+     "bufor_nominalny_kwh": 0.0,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_bez_sterownika": {
+     "przylacze_kw": 110,
+     "przyrost_kw": 70,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    }
+   },
+   "zima_typowa": {
+    "sterowanie": {
+     "domyka_dobe": false,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_ze_sterownikiem": {
+     "przyrost_kw": 5,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "bufor_ze_sterownikiem": {
+     "bufor_nominalny_kwh": 75.6,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_bez_sterownika": {
+     "przylacze_kw": 110,
+     "przyrost_kw": 70,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    }
+   },
+   "zima_mroz": {
+    "sterowanie": {
+     "domyka_dobe": false,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_ze_sterownikiem": {
+     "przyrost_kw": 10,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "bufor_ze_sterownikiem": {
+     "bufor_nominalny_kwh": 149.7,
+     "naklady_zl": null,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    },
+    "przylacze_bez_sterownika": {
+     "przylacze_kw": 110,
+     "przyrost_kw": 70,
+     "naklady_zl": null,
+     "oplaty_stale_zl": null,
+     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+    }
+   }
+  },
+  "ustawienia_sterownika": {
+   "nastawa_kw": 38,
+   "limit_przylacza_kw": 40,
+   "zapas_do_limitu_kw": 2,
+   "moc_ladowarki_kw": 30,
+   "moc_awaryjna_na_ladowarke_kw": 6.0,
+   "moc_awaryjna_a_na_faze": 8.7,
+   "tryb_bezpieczny": "profil",
+   "margines_bezpieczny_kw": 3,
+   "historia_dni": 7,
+   "oczekiwane_godziny_warsztatu": [["19:00", "21:00"]],
+   "przetrzymanie_odczytu_s": 60,
+   "ocpp_tx_default_profile": {
+    "connectorId": 0,
+    "csChargingProfiles": {
+     "chargingProfileId": 1,
+     "stackLevel": 0,
+     "chargingProfilePurpose": "TxDefaultProfile",
+     "chargingProfileKind": "Relative",
+     "chargingSchedule": {
+      "chargingRateUnit": "W",
+      "chargingSchedulePeriod": [
+       {"startPeriod": 0, "limit": 6000}
+      ]
+     }
+    }
+   },
+   "ostrzezenia": []
+  }
+ },
+ "przebieg_z_ankiet": [
+  {
+   "przebieg_km": 150,
+   "plan": {
+    "wejscie": {"zuzycie_zima_typowe_kwh_km": 1.5, "zuzycie_zima_kwh_km": 1.7, "warsztat_kw": 15, "warsztat_h": 2, "warsztat_od_h": 19, "przerwa_od_h": 11, "przerwa_do_h": 14, "dni_robocze": 5, "moc_ladowarki_kw": 30, "bateria_nominalna_kwh": [260, 350], "glebokosc_rozladowania": 0.8, "sprawnosc_ladowania": 0.9, "zabezpieczenie_a": 63, "napiecie_v": 400, "pojazdy": 3, "przebieg_km": 150, "zuzycie_kwh_km": 1.15, "moc_przylacza_kw": 40, "budynek_kw": 5, "przyjazd_h": 19, "wyjazd_h": 6},
+    "okno_h": {"noc": 11, "noc_i_poludnie": 14},
+    "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 75, "brak_kwh": 143.1, "potrzeba_kwh_na_pojazd": 191.7, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "tylko_noc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 58, "brak_kwh": 242.1, "potrzeba_kwh_na_pojazd": 191.7, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "zapas": {"kwh_na_dobe": -143.0, "proc_potrzeby": -24.9},
+    "zima": {
+     "uzyteczna_bateria_kwh": [208.0, 280.0],
+     "zima_typowa": {
+      "zuzycie_kwh_km": 1.5,
+      "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 58, "brak_kwh": 318.0, "potrzeba_kwh_na_pojazd": 250.0, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+      "bateria_tygodniowa_kwh": null,
+      "wystarcza_bateria": "zadna"
+     },
+     "zima_mroz": {
+      "zuzycie_kwh_km": 1.7,
+      "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 51, "brak_kwh": 417.9, "potrzeba_kwh_na_pojazd": 283.3, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+      "bateria_tygodniowa_kwh": null,
+      "wystarcza_bateria": "zadna"
+     }
+    },
+    "bez_sterownika": {
+     "staly_podzial_bezpieczny": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 49, "brak_kwh": 295.1, "potrzeba_kwh_na_pojazd": 191.7, "szczyt_kw": 40.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+     "ladowarki_pelna_moc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 0, "brak_kwh": 575.1, "potrzeba_kwh_na_pojazd": 191.7, "szczyt_kw": 110.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": true}
+    },
+    "przylacze": {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3, "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4, "zabezpieczenie_a": 63, "przylacze_bez_sterownika_kw": 110},
+    "sciezki": {
+     "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 191.7, "zapas_kwh_na_dobe": -143.0, "miesci_sie_autobusow": 2, "dostarczono_proc": 75, "potrzebne_przylacze_kw": 51, "moc_na_autobus_kw": 13.7, "bufor_kwh_na_dobe": 143.0, "powod": null},
+     "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 250.0, "zapas_kwh_na_dobe": -318.0, "miesci_sie_autobusow": 1, "dostarczono_proc": 58, "potrzebne_przylacze_kw": 63, "moc_na_autobus_kw": 17.9, "bufor_kwh_na_dobe": 318.0, "powod": null},
+     "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 283.3, "zapas_kwh_na_dobe": -418.0, "miesci_sie_autobusow": 1, "dostarczono_proc": 51, "potrzebne_przylacze_kw": 70, "moc_na_autobus_kw": 20.2, "bufor_kwh_na_dobe": 418.0, "powod": null}
+    },
+    "koszty": {
+     "waluta": "PLN",
+     "lata_porownania": 10,
+     "wdrozenie_sterownika_zl": null,
+     "ladowarki_zl": null,
+     "srednio": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 11,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 158.9,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     },
+     "zima_typowa": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 23,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 353.3,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     },
+     "zima_mroz": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 30,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 464.4,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     }
+    },
+    "ustawienia_sterownika": {
+     "nastawa_kw": 38,
+     "limit_przylacza_kw": 40,
+     "zapas_do_limitu_kw": 2,
+     "moc_ladowarki_kw": 30,
+     "moc_awaryjna_na_ladowarke_kw": 6.0,
+     "moc_awaryjna_a_na_faze": 8.7,
+     "tryb_bezpieczny": "profil",
+     "margines_bezpieczny_kw": 3,
+     "historia_dni": 7,
+     "oczekiwane_godziny_warsztatu": [["19:00", "21:00"]],
+     "przetrzymanie_odczytu_s": 60,
+     "ocpp_tx_default_profile": {
+      "connectorId": 0,
+      "csChargingProfiles": {
+       "chargingProfileId": 1,
+       "stackLevel": 0,
+       "chargingProfilePurpose": "TxDefaultProfile",
+       "chargingProfileKind": "Relative",
+       "chargingSchedule": {
+        "chargingRateUnit": "W",
+        "chargingSchedulePeriod": [
+         {"startPeriod": 0, "limit": 6000}
+        ]
+       }
+      }
+     },
+     "ostrzezenia": []
+    }
+   }
+  },
+  {
+   "przebieg_km": 210,
+   "plan": {
+    "wejscie": {"zuzycie_zima_typowe_kwh_km": 1.5, "zuzycie_zima_kwh_km": 1.7, "warsztat_kw": 15, "warsztat_h": 2, "warsztat_od_h": 19, "przerwa_od_h": 11, "przerwa_do_h": 14, "dni_robocze": 5, "moc_ladowarki_kw": 30, "bateria_nominalna_kwh": [260, 350], "glebokosc_rozladowania": 0.8, "sprawnosc_ladowania": 0.9, "zabezpieczenie_a": 63, "napiecie_v": 400, "pojazdy": 3, "przebieg_km": 210, "zuzycie_kwh_km": 1.15, "moc_przylacza_kw": 40, "budynek_kw": 5, "przyjazd_h": 19, "wyjazd_h": 6},
+    "okno_h": {"noc": 11, "noc_i_poludnie": 14},
+    "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 54, "brak_kwh": 372.9, "potrzeba_kwh_na_pojazd": 268.3, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "tylko_noc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 41, "brak_kwh": 471.9, "potrzeba_kwh_na_pojazd": 268.3, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+    "zapas": {"kwh_na_dobe": -373.0, "proc_potrzeby": -46.3},
+    "zima": {
+     "uzyteczna_bateria_kwh": [208.0, 280.0],
+     "zima_typowa": {
+      "zuzycie_kwh_km": 1.5,
+      "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 41, "brak_kwh": 618.0, "potrzeba_kwh_na_pojazd": 350.0, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+      "bateria_tygodniowa_kwh": null,
+      "wystarcza_bateria": "zadna"
+     },
+     "zima_mroz": {
+      "zuzycie_kwh_km": 1.7,
+      "rano": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 36, "brak_kwh": 758.1, "potrzeba_kwh_na_pojazd": 396.7, "szczyt_kw": 38.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+      "bateria_tygodniowa_kwh": null,
+      "wystarcza_bateria": "zadna"
+     }
+    },
+    "bez_sterownika": {
+     "staly_podzial_bezpieczny": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 35, "brak_kwh": 524.9, "potrzeba_kwh_na_pojazd": 268.3, "szczyt_kw": 40.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": false},
+     "ladowarki_pelna_moc": {"gotowe": 0, "pojazdy": 3, "dostarczono_proc": 0, "brak_kwh": 804.9, "potrzeba_kwh_na_pojazd": 268.3, "szczyt_kw": 110.0, "przekroczenie_h": 0.0, "przekroczenie_kwh": 0.0, "wylaczenie": true}
+    },
+    "przylacze": {"prad_przy_mocy_umownej_a": 57.7, "prog_wylaczenia_a": 91.35, "prog_wylaczenia_kw": 63.3, "ladowarka_bez_sterowania_maks_kw": 19.4, "ladowarka_bez_sterowania_z_warsztatem_maks_kw": 14.4, "zabezpieczenie_a": 63, "przylacze_bez_sterownika_kw": 110},
+    "sciezki": {
+     "srednio": {"autobusy": 3, "potrzeba_kwh_na_autobus": 268.3, "zapas_kwh_na_dobe": -373.0, "miesci_sie_autobusow": 1, "dostarczono_proc": 54, "potrzebne_przylacze_kw": 67, "moc_na_autobus_kw": 19.2, "bufor_kwh_na_dobe": 373.0, "powod": null},
+     "zima_typowa": {"autobusy": 3, "potrzeba_kwh_na_autobus": 350.0, "zapas_kwh_na_dobe": -618.0, "miesci_sie_autobusow": 1, "dostarczono_proc": 41, "potrzebne_przylacze_kw": 85, "moc_na_autobus_kw": 25.0, "bufor_kwh_na_dobe": 618.0, "powod": null},
+     "zima_mroz": {"autobusy": 3, "potrzeba_kwh_na_autobus": 396.7, "zapas_kwh_na_dobe": -758.0, "miesci_sie_autobusow": 0, "dostarczono_proc": 36, "potrzebne_przylacze_kw": 95, "moc_na_autobus_kw": 28.3, "bufor_kwh_na_dobe": 758.0, "powod": null}
+    },
+    "koszty": {
+     "waluta": "PLN",
+     "lata_porownania": 10,
+     "wdrozenie_sterownika_zl": null,
+     "ladowarki_zl": null,
+     "srednio": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 27,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 414.4,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     },
+     "zima_typowa": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 45,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 686.7,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     },
+     "zima_mroz": {
+      "sterowanie": {
+       "domyka_dobe": false,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_ze_sterownikiem": {
+       "przyrost_kw": 55,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "bufor_ze_sterownikiem": {
+       "bufor_nominalny_kwh": 842.2,
+       "naklady_zl": null,
+       "oplaty_stale_zl": 0,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      },
+      "przylacze_bez_sterownika": {
+       "przylacze_kw": 110,
+       "przyrost_kw": 70,
+       "naklady_zl": null,
+       "oplaty_stale_zl": null,
+       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+      }
+     }
+    },
+    "ustawienia_sterownika": {
+     "nastawa_kw": 38,
+     "limit_przylacza_kw": 40,
+     "zapas_do_limitu_kw": 2,
+     "moc_ladowarki_kw": 30,
+     "moc_awaryjna_na_ladowarke_kw": 6.0,
+     "moc_awaryjna_a_na_faze": 8.7,
+     "tryb_bezpieczny": "profil",
+     "margines_bezpieczny_kw": 3,
+     "historia_dni": 7,
+     "oczekiwane_godziny_warsztatu": [["19:00", "21:00"]],
+     "przetrzymanie_odczytu_s": 60,
+     "ocpp_tx_default_profile": {
+      "connectorId": 0,
+      "csChargingProfiles": {
+       "chargingProfileId": 1,
+       "stackLevel": 0,
+       "chargingProfilePurpose": "TxDefaultProfile",
+       "chargingProfileKind": "Relative",
+       "chargingSchedule": {
+        "chargingRateUnit": "W",
+        "chargingSchedulePeriod": [
+         {"startPeriod": 0, "limit": 6000}
+        ]
+       }
+      }
+     },
+     "ostrzezenia": []
+    }
+   }
+  }
+ ]
+}

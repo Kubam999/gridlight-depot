@@ -10,6 +10,7 @@ data/params.json i woła rdzeń (gridlight_sim). Format wejścia i wyjścia opis
 Uruchom: python sim/planer.py                     (trzy przypadki z params.json, JSON)
          python sim/planer.py wejscie.json        (własne wejście, JSON)
          python sim/planer.py --przypadek NAZWA   (jeden przypadek z params.json)
+         python sim/planer.py --json > data/plan_referencyjny.json   (odtwarza plik dla strony projektu)
 
 Kolejność w plan(): normalize (sprawdzenie wejścia) → to_params (parametry rdzenia dla tej zajezdni)
 → symulacje rdzenia → costs i controller_settings.
@@ -36,6 +37,10 @@ WHOLE = ("pojazdy", "dni_robocze")
 
 # Doba bez sterownika do porównania: nazwa w wyniku → tryb symulacji
 NO_CONTROLLER = {"staly_podzial_bezpieczny": "s67", "ladowarki_pelna_moc": g.UNCONTROLLED}
+
+# Plik generowany dla strony projektu (site/): plan przypadku REFERENCE_CASE i warianty z ankiet
+REFERENCE_CASE = "autobusy_szkolne"
+REFERENCE_PLAN_PATH = g.PARAMS_PATH.parent / "plan_referencyjny.json"
 
 
 # ---------------------------------------------------------------- wejście
@@ -392,6 +397,28 @@ def cases(p: dict | None = None, with_schedule: bool = False) -> dict:
     return {name: plan(case, p, with_schedule) for name, case in g.scenarios(p, "przypadki").items()}
 
 
+def reference_plan(p: dict | None = None) -> dict:
+    """Zawartość data/plan_referencyjny.json: wyniki planera, z których strona projektu (site/) bierze liczby.
+
+    plan: przypadek zajezdni referencyjnej (REFERENCE_CASE), bez harmonogramu. przebieg_z_ankiet: ten sam
+    przypadek z dziennym przebiegiem z ankiet (oba końce zakresu ankiety.przebieg_autobusu_szkolnego_km),
+    bo autobusy szkolne w ankietach jeżdżą więcej, niż zakłada zajezdnia referencyjna."""
+    p = p or g.load_params()
+    case = g.scenarios(p, "przypadki")[REFERENCE_CASE]
+    return {
+        "_opis": ("PLIK GENEROWANY, nie edytuj ręcznie. Odtwórz: python sim/planer.py --json > "
+                  "data/plan_referencyjny.json (z katalogu repo). Wyniki planera dla strony projektu (site/). "
+                  "plan: przypadek z pola przypadek (zajezdnia referencyjna) w formacie wyjścia planera "
+                  "(planner/README.md), bez harmonogramu. przebieg_z_ankiet: ten sam przypadek z dziennym "
+                  "przebiegiem z ankiet (params.json, ankiety.przebieg_autobusu_szkolnego_km, oba końce zakresu). "
+                  "Kwoty w koszty są null, dopóki params.json nie ma stawek w sekcji koszty."),
+        "przypadek": REFERENCE_CASE,
+        "plan": plan(case, p, with_schedule=False),
+        "przebieg_z_ankiet": [{"przebieg_km": km, "plan": plan({**case, "przebieg_km": km}, p, with_schedule=False)}
+                              for km in p["ankiety"]["przebieg_autobusu_szkolnego_km"]],
+    }
+
+
 def main() -> None:
     args = sys.argv[1:]
     p = g.load_params()
@@ -399,6 +426,8 @@ def main() -> None:
     try:
         if not args:
             out = cases(p)
+        elif args[0] == "--json":
+            out = reference_plan(p)
         elif args[0] == "--przypadek":
             if args[1:2] and args[1] in names:
                 out = plan(names[args[1]], p)

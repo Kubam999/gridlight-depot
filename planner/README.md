@@ -15,6 +15,7 @@ cd sim
 python planer.py                          # trzy przypadki z data/params.json
 python planer.py --przypadek autobusy_szkolne
 python planer.py moja_zajezdnia.json      # własne wejście
+python planer.py --json                   # zawartość data/plan_referencyjny.json (plik generowany dla strony projektu)
 ```
 
 ```python

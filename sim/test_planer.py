@@ -298,6 +298,44 @@ def test_placeholder_cases_are_marked():
             assert {"pojazdy", "przebieg_km", "moc_przylacza_kw"} <= set(case["do_potwierdzenia"]), name
 
 
+# ---------------------------------------------------------------- plik dla strony projektu
+
+def test_reference_plan_file_matches_planner():
+    assert planer.REFERENCE_PLAN_PATH.read_text(encoding="utf-8") == g.to_json(planer.reference_plan(P)) + "\n", \
+        "po celowej zmianie odtwórz: python sim/planer.py --json > data/plan_referencyjny.json"
+
+
+def test_reference_plan_content():
+    r = planer.reference_plan(P)
+    assert r["przypadek"] == "autobusy_szkolne" and r["plan"] == planer.plan(SCHOOL, P, with_schedule=False)
+    assert "harmonogram" not in r["plan"]
+    # warianty: oba końce zakresu z ankiet, reszta wejścia jak w zajezdni referencyjnej
+    survey_km = P["ankiety"]["przebieg_autobusu_szkolnego_km"]
+    assert [v["przebieg_km"] for v in r["przebieg_z_ankiet"]] == survey_km
+    assert min(survey_km) > Z["przebieg_km"]        # strona pisze, że ankiety to więcej niż nasze założenie
+    for v in r["przebieg_z_ankiet"]:
+        assert v["plan"]["wejscie"] == {**r["plan"]["wejscie"], "przebieg_km": v["przebieg_km"]}
+        assert v["plan"] == planer.plan({**SCHOOL, "przebieg_km": v["przebieg_km"]}, P, with_schedule=False)
+    # dłuższy przebieg na tym samym przyłączu: nie więcej pojazdów domyka dobę i nie więcej energii
+    days = [r["plan"]] + [v["plan"] for v in r["przebieg_z_ankiet"]]
+    for shorter, longer in zip(days, days[1:]):
+        assert shorter["sciezki"]["srednio"]["miesci_sie_autobusow"] >= longer["sciezki"]["srednio"]["miesci_sie_autobusow"]
+        assert shorter["rano"]["dostarczono_proc"] >= longer["rano"]["dostarczono_proc"]
+    assert days[0]["rano"]["gotowe"] == Z["autobusy"] and days[1]["rano"]["gotowe"] < Z["autobusy"]
+
+
+def test_command_line_json_prints_the_reference_plan(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["planer.py", "--json"])
+    planer.main()
+    assert capsys.readouterr().out == planer.REFERENCE_PLAN_PATH.read_text(encoding="utf-8")
+
+
+def test_survey_numbers_are_ranges():
+    # dane zbiorcze z ankiet: tylko zakresy [od, do], bez nazw firm i gmin
+    for key, value in g.scenarios(P, "ankiety").items():
+        assert len(value) == 2 and 0 < value[0] <= value[1], key
+
+
 # ---------------------------------------------------------------- demo
 
 def test_demo_files_match_core():

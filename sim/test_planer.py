@@ -272,21 +272,61 @@ def test_costs_quantities_and_rates():
     assert k["bufor_ze_sterownikiem"]["bufor_nominalny_kwh"] == round(134.7 / 0.9, 1)
     assert k["przylacze_bez_sterownika"]["przylacze_kw"] == 110 and k["przylacze_bez_sterownika"]["przyrost_kw"] == 70
     assert k["sterowanie"]["domyka_dobe"] is False and out["koszty"]["srednio"]["sterowanie"]["domyka_dobe"]
-    # bez stawek kwoty są null
-    assert P["koszty"]["przylacze_zl_za_kw"] is None and k["przylacze_bez_sterownika"]["naklady_zl"] is None
+    # bez stawek kwoty są null, a ilości zostają
+    empty = g.with_changes(P, {"koszty.przylacze_zl_za_kw": None, "koszty.bufor_zl_za_kwh": None,
+                               "koszty.oplata_stala.powyzej_progu_zl_za_kw_mies": None})
+    ke = planer.plan(SCHOOL, empty, with_schedule=False)["koszty"]["zima_mroz"]
+    assert ke["przylacze_bez_sterownika"]["naklady_zl"] is None
+    assert ke["przylacze_bez_sterownika"]["oplaty_stale_zl"] is None
+    assert ke["bufor_ze_sterownikiem"]["naklady_zl"] is None
+    assert ke["przylacze_bez_sterownika"]["przyrost_kw"] == 70
     # ze stawkami (liczby testowe, nie dane): dotacja obniża nakłady, a nie opłaty stałe
+    years = P["koszty"]["lata_porownania"]
     rates = copy.deepcopy(P)
     rates["koszty"].update({"wdrozenie_sterownika": {"a": 1000, "b": 2000}, "przylacze_zl_za_kw": 100,
-                            "oplata_stala_zl_za_kw_mies": 10, "bufor_zl_za_kwh": 50, "ladowarka_szt": 7})
+                            "oplata_stala": {"prog_kw": 40, "do_progu_zl_za_kw_mies": 10,
+                                             "powyzej_progu_zl_za_kw_mies": 10},
+                            "bufor_zl_za_kwh": 50, "ladowarka_szt": 7})
     kr = planer.plan(SCHOOL, rates, with_schedule=False)["koszty"]
     assert kr["wdrozenie_sterownika_zl"] == 3000 and kr["ladowarki_zl"] == 21
     row = kr["zima_mroz"]["przylacze_ze_sterownikiem"]
     assert row["naklady_zl"] == 3000 + 10 * 100
-    assert row["oplaty_stale_zl"] == 10 * 10 * 12 * P["koszty"]["lata_porownania"]
+    assert row["oplaty_stale_zl"] == 10 * 10 * 12 * years                                # ta sama stawka: sam przyrost
     assert row["razem_po_dotacji_zl"] == {"0%": 4000 + 12000, "50%": 2000 + 12000, "85%": 600 + 12000}
     buf = kr["zima_mroz"]["bufor_ze_sterownikiem"]
     assert buf["naklady_zl"] == 3000 + round(50 * buf["bufor_nominalny_kwh"])
     assert kr["srednio"]["przylacze_ze_sterownikiem"]["przyrost_kw"] == 0
+    assert kr["srednio"]["przylacze_ze_sterownikiem"]["zmiana_grupy_taryfowej"] is False
+    # próg grupy taryfowej: powyżej progu wyższa stawka dotyczy całej mocy umownej, nie tylko przyrostu
+    rates["koszty"]["oplata_stala"] = {"prog_kw": 40, "do_progu_zl_za_kw_mies": 5, "powyzej_progu_zl_za_kw_mies": 10}
+    row = planer.plan(SCHOOL, rates, with_schedule=False)["koszty"]["zima_mroz"]["przylacze_ze_sterownikiem"]
+    assert row["oplaty_stale_zl"] == (50 * 10 - 40 * 5) * 12 * years and row["zmiana_grupy_taryfowej"] is True
+    # zajezdnia już powyżej progu: zostaje w tej samej grupie i płaci tylko za przyrost
+    big = planer.plan({**SCHOOL, "moc_przylacza_kw": 45}, rates, with_schedule=False)["koszty"]["zima_mroz"]
+    row = big["przylacze_bez_sterownika"]
+    assert row["oplaty_stale_zl"] == row["przyrost_kw"] * 10 * 12 * years and row["zmiana_grupy_taryfowej"] is False
+
+
+def test_real_rates_and_cases_without_amounts():
+    k = P["koszty"]
+    kit = sum(k["wdrozenie_sterownika"].values())
+    out = planer.cases(P)
+    school = out["autobusy_szkolne"]["koszty"]
+    assert school["wdrozenie_sterownika_zl"] == kit and school["srednio"]["sterowanie"]["naklady_zl"] == kit
+    row = school["zima_mroz"]["przylacze_ze_sterownikiem"]                               # 40 → 50 kW
+    assert row["naklady_zl"] == kit + round(10 * k["przylacze_zl_za_kw"])
+    fixed = k["oplata_stala"]
+    assert row["oplaty_stale_zl"] == round((50 * fixed["powyzej_progu_zl_za_kw_mies"]
+                                            - 40 * fixed["do_progu_zl_za_kw_mies"]) * 12 * k["lata_porownania"])
+    # każda stawka ma źródło, a szacunki są na liście do potwierdzenia
+    assert set(k["wdrozenie_sterownika"]) | {"przylacze_zl_za_kw", "oplata_stala", "bufor_zl_za_kwh"} <= set(k["zrodla"])
+    assert {"wdrozenie_sterownika.montaz_i_uruchomienie", "bufor_zl_za_kwh"} <= set(k["do_potwierdzenia"])
+    # przypadek spoza Polski: polska taryfa się nie stosuje, więc same ilości
+    abroad = out["slaba_siec_poza_europa"]["koszty"]
+    assert k["przypadki_bez_kwot"] == ["slaba_siec_poza_europa"] and abroad["wdrozenie_sterownika_zl"] is None
+    row = abroad["srednio"]["przylacze_bez_sterownika"]
+    assert row["naklady_zl"] is None and row["oplaty_stale_zl"] is None and row["zmiana_grupy_taryfowej"] is None
+    assert row["przyrost_kw"] > 0
 
 
 def test_placeholder_cases_are_marked():

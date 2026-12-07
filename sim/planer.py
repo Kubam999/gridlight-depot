@@ -309,15 +309,37 @@ def costs(q: dict, paths: dict, uncontrolled_kw: float) -> dict:
     przylacze_ze_sterownikiem   sterownik + rozbudowa przyłącza do potrzebne_przylacze_kw (gdy sterowanie nie wystarcza)
     bufor_ze_sterownikiem       sterownik + magazyn, który dokłada bufor_kwh_na_dobe
     przylacze_bez_sterownika    przyłącze na pełną moc ładowarek i najgorszy pobór budynku, bez sterownika
-    Dotacja (warianty z koszty.dotacje) obniża nakłady inwestycyjne, nie opłaty stałe."""
+    Dotacja (warianty z koszty.dotacje) obniża nakłady inwestycyjne, nie opłaty stałe.
+
+    Opłaty stałe to różnica między nową a obecną mocą umowną, a nie sam przyrost razy stawka: powyżej
+    koszty.oplata_stala.prog_kw (inna grupa taryfowa) wyższa stawka dotyczy całej mocy umownej."""
     k, z = q["koszty"], q["zajezdnia"]
     limit = z["limit_przylacza_kw"]
     controller = _sum(list(k["wdrozenie_sterownika"].values()))
     years_months = k["lata_porownania"] * 12
+    fixed_rates = k["oplata_stala"]
+
+    threshold = fixed_rates["prog_kw"]                  # None = progu (taryfy) dla tej zajezdni nie mamy
+
+    def above_threshold(kw):
+        return kw > threshold + g.EPS
+
+    def fixed_monthly(kw):
+        if threshold is None:
+            return None
+        rate = fixed_rates["powyzej_progu_zl_za_kw_mies" if above_threshold(kw) else "do_progu_zl_za_kw_mies"]
+        return None if rate is None else rate * kw
 
     def connection(kw_needed):
         extra = max(0, kw_needed - limit)
-        return extra, _money(k["przylacze_zl_za_kw"], extra), _money(k["oplata_stala_zl_za_kw_mies"], extra * years_months)
+        before, after = fixed_monthly(limit), fixed_monthly(limit + extra)
+        fixed = None if before is None or after is None else round((after - before) * years_months)
+        return extra, _money(k["przylacze_zl_za_kw"], extra), fixed
+
+    def group_change(kw_needed):
+        if threshold is None:
+            return None
+        return above_threshold(max(limit, kw_needed)) and not above_threshold(limit)
 
     def option(capex, fixed, **qty):
         subsidised = {f"{round(s * 100)}%": None if capex is None or fixed is None
@@ -333,13 +355,16 @@ def costs(q: dict, paths: dict, uncontrolled_kw: float) -> dict:
             rows["przylacze_ze_sterownikiem"] = rows["bufor_ze_sterownikiem"] = None
         else:
             extra, capex, fixed = connection(path["potrzebne_przylacze_kw"])
-            rows["przylacze_ze_sterownikiem"] = option(_sum([controller, capex]), fixed, przyrost_kw=extra)
+            rows["przylacze_ze_sterownikiem"] = option(
+                _sum([controller, capex]), fixed, przyrost_kw=extra,
+                zmiana_grupy_taryfowej=group_change(path["potrzebne_przylacze_kw"]))
             buffer_kwh = round(path["bufor_kwh_na_dobe"] / k["bufor_glebokosc_rozladowania"], 1)
             rows["bufor_ze_sterownikiem"] = option(_sum([controller, _money(k["bufor_zl_za_kwh"], buffer_kwh)]), 0,
                                                    bufor_nominalny_kwh=buffer_kwh)
-        extra, capex, fixed = connection(math.ceil(uncontrolled_kw - g.EPS))
-        rows["przylacze_bez_sterownika"] = option(capex, fixed, przylacze_kw=math.ceil(uncontrolled_kw - g.EPS),
-                                                  przyrost_kw=extra)
+        full_kw = math.ceil(uncontrolled_kw - g.EPS)
+        extra, capex, fixed = connection(full_kw)
+        rows["przylacze_bez_sterownika"] = option(capex, fixed, przylacze_kw=full_kw, przyrost_kw=extra,
+                                                  zmiana_grupy_taryfowej=group_change(full_kw))
         out[season] = rows
     return out
 
@@ -391,10 +416,28 @@ def plan(inp: dict, p: dict | None = None, with_schedule: bool = True) -> dict:
     return out
 
 
+def case_params(name: str, p: dict) -> dict:
+    """Parametry dla przypadku z params["przypadki"]. Przypadki z koszty.przypadki_bez_kwot (inny kraj,
+    inna taryfa) dostają puste stawki, więc planer podaje dla nich same ilości, bez kwot w PLN."""
+    k = p["koszty"]
+    if name not in k.get("przypadki_bez_kwot", []):
+        return p
+    return g.with_changes(p, {
+        "koszty.wdrozenie_sterownika": {part: None for part in k["wdrozenie_sterownika"]},
+        "koszty.ladowarka_szt": None,
+        "koszty.przylacze_zl_za_kw": None,
+        "koszty.oplata_stala.prog_kw": None,
+        "koszty.oplata_stala.do_progu_zl_za_kw_mies": None,
+        "koszty.oplata_stala.powyzej_progu_zl_za_kw_mies": None,
+        "koszty.bufor_zl_za_kwh": None,
+    })
+
+
 def cases(p: dict | None = None, with_schedule: bool = False) -> dict:
     """Wyniki planera dla przypadków z params["przypadki"]."""
     p = p or g.load_params()
-    return {name: plan(case, p, with_schedule) for name, case in g.scenarios(p, "przypadki").items()}
+    return {name: plan(case, case_params(name, p), with_schedule)
+            for name, case in g.scenarios(p, "przypadki").items()}
 
 
 def reference_plan(p: dict | None = None) -> dict:
@@ -430,7 +473,7 @@ def main() -> None:
             out = reference_plan(p)
         elif args[0] == "--przypadek":
             if args[1:2] and args[1] in names:
-                out = plan(names[args[1]], p)
+                out = plan(names[args[1]], case_params(args[1], p))
             else:
                 sys.exit(f"Error: give a case name, one of: {', '.join(names)}")
         else:

@@ -100,7 +100,7 @@ With a fixed 3×10 kW split the workshop spike takes the depot to 50 kW. That is
 
 The timer schedule with the workshop at an unusual hour draws 55 kW (79 A, 1.26 times the rated current), which is also an exceedance and not a trip: 2 h and 30 kWh above the limit.
 
-Three chargers running uncontrolled at 30 kW each plus the building draw 95 kW (137 A), or 110 kW while the workshop runs, and do trip the connection. Without a controller, chargers up to 19.4 kW each would only exceed the contracted power with the office alone, and up to 14.4 kW while the workshop runs; anything above trips. So with the chargers a depot would really buy, a depot without control does not just pay for exceeding its contracted power, it loses the connection. The protection type and rating are assumptions to confirm with the operator.
+Three chargers running uncontrolled at 30 kW each plus the building draw 95 kW (137 A), or 110 kW while the workshop runs, and do trip the connection. Without a controller, chargers up to 19.4 kW each would only exceed the contracted power with the office alone, and up to 14.4 kW while the workshop runs; anything above trips. So with the chargers a depot would really buy, a depot without control does not just exceed its contracted power, it loses the connection. The protection type and rating are assumptions to confirm with the operator.
 
 ### Safe mode when the current sensor fails
 
@@ -135,6 +135,31 @@ Extreme frost, three buses, workshop included: the controller on the existing co
 
 A bigger connection helps only up to the charger's own limit. When a bus needs more than the charger's 30 kW for the whole stay (more than about 220 km a day in extreme frost), neither a bigger connection nor a buffer closes the day, so the planner reports “charger power too low” instead of a connection size.
 
+### What the three paths cost
+
+Reference depot, net PLN, 10 years, no subsidy. The rates are in `data/params.json` (`koszty`), each with its source: the connection fee and the fixed network charge come from the Energa-Operator distribution tariff for 2026, the controller parts from shop prices. Installation and the battery price are estimates, listed there under `do_potwierdzenia`.
+
+| Path | One-off | Fixed charges over 10 years | Total |
+| --- | --- | --- | --- |
+| Controller on the existing 40 kW connection | 5,132 | 0 | 5,132 |
+| Controller and a 45 kW connection (typical winter) | 5,429 | 149,352 | 154,781 |
+| Controller and a 50 kW connection (extreme frost) | 5,726 | 170,256 | 175,982 |
+| Controller and a 76 kWh buffer (typical winter) | 110,972 | 0 | 110,972 |
+| Controller and a 150 kWh buffer (extreme frost) | 214,712 | 0 | 214,712 |
+| 110 kW connection, no controller | 4,155 | 421,104 | 425,259 |
+
+The controller is a three-phase Modbus meter with current transformers (520), a mini-PC (812), a converter and cabling (300) and installation with commissioning (3,500).
+
+The connection fee is small: 59.36 PLN for each added kW, so 10 kW more costs about 600 PLN. What costs is the tariff group. Up to 40 kW of contracted power a depot is in group C1x and pays 8.08 PLN per kW a month; above 40 kW it moves to C2x and pays 34.84 PLN per kW a month on all of its contracted power, not only on the added part. Going from 40 to 50 kW raises the fixed charge from 323 to 1,742 PLN a month. So the 40 kW of the reference depot is the border that the controller keeps the depot under.
+
+What the table leaves out:
+
+- C2x has lower network rates per kWh (0.2912 against 0.4045 PLN/kWh in the single-zone tariffs), which gives part of the difference back, depending on yearly consumption and the time-of-day tariff. In the single-zone tariffs a 50 kW connection in C21 costs the same as 40 kW in C11 at about 150 MWh a year. The planner compares fixed charges only, so read that column as the rise in fixed charges, not as the net change of the bill.
+- Work on the depot's side of a bigger connection (switchboard, supply line, metering) and the charger price, which is the same in every path.
+- Fees for exceeding contracted power. The operator monitors drawn power in groups C2x (the fee is the fixed rate times the sum of the ten largest 15-minute excesses in the month). In C1x it does so only where it finds it justified, so at 40 kW the practical limit is the main protection.
+
+Other operators have other rates, so for the case outside Europe the planner gives quantities only.
+
 ### What matters most
 
 Usable battery per bus in a week of extreme frost, with a midday break every working day and the workshop on working days (base 302 kWh), changing one assumption at a time (`python sim/sensitivity.py`):
@@ -156,7 +181,7 @@ The fleet size, distance, connection power, midday break and winter consumption 
 
 `sim/planer.py` is the single entry point for the planner app. Wrong input (a missing or unknown field, text instead of a number, a value out of range, hours off the 15-minute grid) raises a `ValueError` with a message in English that starts with the field name. You give it the fleet, distance, consumption, connection power, building load and depot hours; it returns how many vehicles are ready in the morning and with what share of their energy, the daily margin, winter (day and weekly battery), the three paths with costs, what happens without a controller, and the controller settings for that depot: setpoint and the fallback power per charger, ready as an OCPP `TxDefaultProfile`. Input and output format: `planner/README.md`.
 
-Three cases are stored as planner inputs in `data/params.json`: the school bus depot (the reference depot), a truck operator and a depot on a weak grid outside Europe. Numbers we do not have yet are working values listed under `do_potwierdzenia` (“to confirm”) and will be replaced with data from the operators. Cost rates (meter, mini-PC, installation, connection fee per kW, fixed charges, buffer per kWh) stay empty until we have them from the tariff and quotes; the planner always returns the quantities and fills in the amounts once the rates are set, with 0%, 50% and 85% subsidy variants.
+Three cases are stored as planner inputs in `data/params.json`: the school bus depot (the reference depot), a truck operator and a depot on a weak grid outside Europe. Numbers we do not have yet are working values listed under `do_potwierdzenia` (“to confirm”) and will be replaced with data from the operators. Cost rates (meter, mini-PC, installation, connection fee per kW, fixed charges, buffer per kWh) are set in `data/params.json` with a source for each (see “What the three paths cost”); only the charger price is still empty. The planner always returns the quantities, and the amounts with 0%, 50% and 85% subsidy variants wherever it has the rates.
 
 `data/plan_referencyjny.json` holds the planner results the project page shows: the school bus depot, and the same depot at the daily distances from our survey (`ankiety` in `data/params.json`).
 

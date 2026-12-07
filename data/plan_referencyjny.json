@@ -35,87 +35,93 @@
   "koszty": {
    "waluta": "PLN",
    "lata_porownania": 10,
-   "wdrozenie_sterownika_zl": null,
+   "wdrozenie_sterownika_zl": 5132,
    "ladowarki_zl": null,
    "srednio": {
     "sterowanie": {
      "domyka_dobe": true,
-     "naklady_zl": null,
+     "naklady_zl": 5132,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
     },
     "przylacze_ze_sterownikiem": {
      "przyrost_kw": 0,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": false,
+     "naklady_zl": 5132,
+     "oplaty_stale_zl": 0,
+     "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
     },
     "bufor_ze_sterownikiem": {
      "bufor_nominalny_kwh": 0.0,
-     "naklady_zl": null,
+     "naklady_zl": 5132,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
     },
     "przylacze_bez_sterownika": {
      "przylacze_kw": 110,
      "przyrost_kw": 70,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": true,
+     "naklady_zl": 4155,
+     "oplaty_stale_zl": 421104,
+     "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
     }
    },
    "zima_typowa": {
     "sterowanie": {
      "domyka_dobe": false,
-     "naklady_zl": null,
+     "naklady_zl": 5132,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
     },
     "przylacze_ze_sterownikiem": {
      "przyrost_kw": 5,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": true,
+     "naklady_zl": 5429,
+     "oplaty_stale_zl": 149352,
+     "razem_po_dotacji_zl": {"0%": 154781, "50%": 152066, "85%": 150166}
     },
     "bufor_ze_sterownikiem": {
      "bufor_nominalny_kwh": 75.6,
-     "naklady_zl": null,
+     "naklady_zl": 110972,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 110972, "50%": 55486, "85%": 16646}
     },
     "przylacze_bez_sterownika": {
      "przylacze_kw": 110,
      "przyrost_kw": 70,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": true,
+     "naklady_zl": 4155,
+     "oplaty_stale_zl": 421104,
+     "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
     }
    },
    "zima_mroz": {
     "sterowanie": {
      "domyka_dobe": false,
-     "naklady_zl": null,
+     "naklady_zl": 5132,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
     },
     "przylacze_ze_sterownikiem": {
      "przyrost_kw": 10,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": true,
+     "naklady_zl": 5726,
+     "oplaty_stale_zl": 170256,
+     "razem_po_dotacji_zl": {"0%": 175982, "50%": 173119, "85%": 171115}
     },
     "bufor_ze_sterownikiem": {
      "bufor_nominalny_kwh": 149.7,
-     "naklady_zl": null,
+     "naklady_zl": 214712,
      "oplaty_stale_zl": 0,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "razem_po_dotacji_zl": {"0%": 214712, "50%": 107356, "85%": 32207}
     },
     "przylacze_bez_sterownika": {
      "przylacze_kw": 110,
      "przyrost_kw": 70,
-     "naklady_zl": null,
-     "oplaty_stale_zl": null,
-     "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+     "zmiana_grupy_taryfowej": true,
+     "naklady_zl": 4155,
+     "oplaty_stale_zl": 421104,
+     "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
     }
    }
   },
@@ -186,87 +192,93 @@
     "koszty": {
      "waluta": "PLN",
      "lata_porownania": 10,
-     "wdrozenie_sterownika_zl": null,
+     "wdrozenie_sterownika_zl": 5132,
      "ladowarki_zl": null,
      "srednio": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 11,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 5785,
+       "oplaty_stale_zl": 174437,
+       "razem_po_dotacji_zl": {"0%": 180222, "50%": 177330, "85%": 175305}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 158.9,
-       "naklady_zl": null,
+       "naklady_zl": 227592,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 227592, "50%": 113796, "85%": 34139}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      },
      "zima_typowa": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 23,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 6497,
+       "oplaty_stale_zl": 224606,
+       "razem_po_dotacji_zl": {"0%": 231103, "50%": 227854, "85%": 225581}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 353.3,
-       "naklady_zl": null,
+       "naklady_zl": 499752,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 499752, "50%": 249876, "85%": 74963}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      },
      "zima_mroz": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 30,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 6913,
+       "oplaty_stale_zl": 253872,
+       "razem_po_dotacji_zl": {"0%": 260785, "50%": 257328, "85%": 254909}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 464.4,
-       "naklady_zl": null,
+       "naklady_zl": 655292,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 655292, "50%": 327646, "85%": 98294}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      }
     },
@@ -337,87 +349,93 @@
     "koszty": {
      "waluta": "PLN",
      "lata_porownania": 10,
-     "wdrozenie_sterownika_zl": null,
+     "wdrozenie_sterownika_zl": 5132,
      "ladowarki_zl": null,
      "srednio": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 27,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 6735,
+       "oplaty_stale_zl": 241330,
+       "razem_po_dotacji_zl": {"0%": 248065, "50%": 244698, "85%": 242340}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 414.4,
-       "naklady_zl": null,
+       "naklady_zl": 585292,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 585292, "50%": 292646, "85%": 87794}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      },
      "zima_typowa": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 45,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 7803,
+       "oplaty_stale_zl": 316584,
+       "razem_po_dotacji_zl": {"0%": 324387, "50%": 320486, "85%": 317754}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 686.7,
-       "naklady_zl": null,
+       "naklady_zl": 966512,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 966512, "50%": 483256, "85%": 144977}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      },
      "zima_mroz": {
       "sterowanie": {
        "domyka_dobe": false,
-       "naklady_zl": null,
+       "naklady_zl": 5132,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 5132, "50%": 2566, "85%": 770}
       },
       "przylacze_ze_sterownikiem": {
        "przyrost_kw": 55,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 8397,
+       "oplaty_stale_zl": 358392,
+       "razem_po_dotacji_zl": {"0%": 366789, "50%": 362590, "85%": 359652}
       },
       "bufor_ze_sterownikiem": {
        "bufor_nominalny_kwh": 842.2,
-       "naklady_zl": null,
+       "naklady_zl": 1184212,
        "oplaty_stale_zl": 0,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "razem_po_dotacji_zl": {"0%": 1184212, "50%": 592106, "85%": 177632}
       },
       "przylacze_bez_sterownika": {
        "przylacze_kw": 110,
        "przyrost_kw": 70,
-       "naklady_zl": null,
-       "oplaty_stale_zl": null,
-       "razem_po_dotacji_zl": {"0%": null, "50%": null, "85%": null}
+       "zmiana_grupy_taryfowej": true,
+       "naklady_zl": 4155,
+       "oplaty_stale_zl": 421104,
+       "razem_po_dotacji_zl": {"0%": 425259, "50%": 423182, "85%": 421727}
       }
      }
     },

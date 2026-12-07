@@ -139,21 +139,32 @@
     }
   },
   "ankiety": {
-    "_opis": "Dane zbiorcze z ankiet przewoźników i gmin, bez nazw (odpowiedzi są na Drive zespołu, nie w repozytorium). Liczby podane przez Jakuba 7.12 do strony projektu (site/), do potwierdzenia z arkuszem ankiet. rozbudowa_przylacza_mies: ile miesięcy trwała u operatorów z pojazdami elektrycznymi budowa nowego przyłącza albo zwiększenie mocy [od, do]. przebieg_autobusu_szkolnego_km: dzienny przebieg autobusu szkolnego [od, do]; to więcej niż zajezdnia.przebieg_km, więc python sim/planer.py --json liczy plan także dla obu końców tego zakresu (data/plan_referencyjny.json).",
+    "_opis": "Dane zbiorcze z ankiet przewoźników i gmin, bez nazw (odpowiedzi są na Drive zespołu, nie w repozytorium). Liczby sprawdzone 7.12 z odpowiedziami w arkuszu ankiet (zakładka Odpowiedzi): rozbudowa przyłącza 3 i 18 miesięcy u jednej gminy, 6 miesięcy u miejskiego przewoźnika; przebieg 150 i 210 km u dwóch gmin z autobusem szkolnym. rozbudowa_przylacza_mies: ile miesięcy trwała u operatorów z pojazdami elektrycznymi budowa nowego przyłącza albo zwiększenie mocy [od, do]. przebieg_autobusu_szkolnego_km: dzienny przebieg autobusu szkolnego [od, do]; to więcej niż zajezdnia.przebieg_km, więc python sim/planer.py --json liczy plan także dla obu końców tego zakresu (data/plan_referencyjny.json).",
     "rozbudowa_przylacza_mies": [3, 18],
     "przebieg_autobusu_szkolnego_km": [150, 210]
   },
   "koszty": {
-    "_opis": "Stawki do porównania kosztów trzech ścieżek (sim/planer.py). Kwoty netto w PLN. null = stawki jeszcze nie mamy: wtedy w wyniku kwota też jest null, a ilości (kW, kWh, sztuki) liczą się zawsze. Stawki do potwierdzenia, dane z rozmów (taryfa operatora, oferty). wdrozenie_sterownika: prawdziwe wdrożenie GridLight w zajezdni (licznik trójfazowy z Modbus, mini-PC, konwerter RS485 i okablowanie, montaż i uruchomienie). przylacze_zl_za_kw: opłata przyłączeniowa za każdy kW przyrostu mocy przyłączeniowej; oplata_stala_zl_za_kw_mies: opłaty miesięczne zależne od mocy umownej (składnik stały stawki sieciowej, opłata mocowa). bufor_zl_za_kwh: magazyn energii z falownikiem i montażem za kWh pojemności nominalnej; bufor_glebokosc_rozladowania: założenie do potwierdzenia. ladowarka_szt: cena jednej ładowarki z sekcji ladowarka; ładowarki są w każdej ścieżce, więc tylko informacyjnie. lata_porownania: okres porównania opłat stałych. dotacje: udział dotacji w nakładach inwestycyjnych (wariant 0, 50 i 85%); opłat stałych dotacja nie pokrywa.",
+    "_opis": "Stawki do porównania kosztów trzech ścieżek (sim/planer.py). Kwoty netto w PLN, stan na 1.12.2026. null = stawki nie mamy: wtedy w wyniku kwota też jest null, a ilości (kW, kWh, sztuki) liczą się zawsze. Źródło każdej stawki jest w polu zrodla; stawki z listy do_potwierdzenia to szacunki, a nie ceny z oferty. wdrozenie_sterownika: prawdziwe wdrożenie GridLight w zajezdni (licznik trójfazowy z Modbus i przekładnikami, mini-PC, konwerter RS485 i okablowanie, montaż i uruchomienie). przylacze_zl_za_kw: opłata przyłączeniowa za każdy kW przyrostu mocy przyłączeniowej, przyłącze kablowe (napowietrzne 41,64 zł/kW; dla infrastruktury ładowania transportu publicznego i stacji ogólnodostępnych 14,84 i 10,41 zł/kW). Nie obejmuje prac po stronie odbiorcy (rozdzielnica, linia zasilająca, układ pomiarowy). oplata_stala: składnik stały stawki sieciowej za każdy kW mocy umownej na miesiąc. Do prog_kw włącznie to grupy taryfowe C1x, powyżej C2x, więc przekroczenie progu zmienia stawkę dla całej mocy umownej, a nie tylko dla przyrostu. Planer liczy różnicę opłat stałych między nową a obecną mocą umowną. Nie liczy różnicy stawek zmiennych (C2x ma niższą stawkę za kWh, więc część tej różnicy wraca, zależnie od rocznego zużycia i stref) ani opłat za przekroczenie mocy umownej (operator kontroluje moc pobraną w grupach C2x, a w C1x tylko w uzasadnionych przypadkach). bufor_zl_za_kwh: magazyn energii z falownikiem i montażem za kWh pojemności nominalnej; bufor_glebokosc_rozladowania: założenie do potwierdzenia. ladowarka_szt: cena jednej ładowarki z sekcji ladowarka; ładowarki są w każdej ścieżce, więc tylko informacyjnie (ceny nie mamy). lata_porownania: okres porównania opłat stałych. dotacje: udział dotacji w nakładach inwestycyjnych (wariant 0, 50 i 85%); opłat stałych dotacja nie pokrywa. przypadki_bez_kwot: przypadki, do których polska taryfa się nie stosuje; planer podaje dla nich same ilości.",
     "waluta": "PLN",
-    "wdrozenie_sterownika": {"licznik_modbus": null, "mini_pc": null, "konwerter_i_okablowanie": null, "montaz_i_uruchomienie": null},
+    "wdrozenie_sterownika": {"licznik_modbus": 520, "mini_pc": 812, "konwerter_i_okablowanie": 300, "montaz_i_uruchomienie": 3500},
     "ladowarka_szt": null,
-    "przylacze_zl_za_kw": null,
-    "oplata_stala_zl_za_kw_mies": null,
-    "bufor_zl_za_kwh": null,
+    "przylacze_zl_za_kw": 59.36,
+    "oplata_stala": {"prog_kw": 40, "do_progu_zl_za_kw_mies": 8.08, "powyzej_progu_zl_za_kw_mies": 34.84},
+    "bufor_zl_za_kwh": 1400,
     "bufor_glebokosc_rozladowania": 0.9,
     "lata_porownania": 10,
-    "dotacje": [0, 0.5, 0.85]
+    "dotacje": [0, 0.5, 0.85],
+    "przypadki_bez_kwot": ["slaba_siec_poza_europa"],
+    "do_potwierdzenia": ["wdrozenie_sterownika.konwerter_i_okablowanie", "wdrozenie_sterownika.montaz_i_uruchomienie", "bufor_zl_za_kwh", "bufor_glebokosc_rozladowania"],
+    "zrodla": {
+      "licznik_modbus": "Eastron SDM630MCT Modbus z trzema przekładnikami 100 A/5 A: 638 zł brutto (Allegro, 1.12.2026), ok. 520 zł netto",
+      "mini_pc": "zestaw Raspberry Pi 5 8 GB z kartą 32 GB i oficjalnymi akcesoriami: 999 zł brutto, 812,20 zł netto (Botland, 1.12.2026)",
+      "konwerter_i_okablowanie": "konwerter USB-RS485 Waveshare 39,84 zł netto (Gotronik); przewody, obudowa na szynę DIN i switch LAN to szacunek",
+      "montaz_i_uruchomienie": "szacunek: 16 roboczogodzin elektryka z uprawnieniami po 160 zł netto i pomiary odbiorcze 900 zł (stawki rynkowe 2026: budowalka.pl, onecrmapp.com)",
+      "przylacze_zl_za_kw": "Taryfa Energa-Operator S.A. na 2026 r., pkt 5.5 (grupy przyłączeniowe IV i V) i pkt 5.7 (zwiększenie mocy: stawka razy przyrost)",
+      "oplata_stala": "Taryfa Energa-Operator S.A. na 2026 r., tabela 9.2: C11, C12a, C12b 8,08 zł/kW/mies.; C21, C22a, C22b 34,84 zł/kW/mies.; podział grup przy 40 kW w pkt 3.1.2; kontrola mocy pobranej w pkt 4.2.16",
+      "bufor_zl_za_kwh": "górna granica ofert integratora z lat 2025-2026 dla magazynu ok. 100 kWh z montażem (900-1400 zł netto/kWh, kwartz.pl); inne źródła podają 1500-2900 zł/kWh, więc to ostrożnie niska cena"
+    }
   },
   "wrazliwosc": {
     "_opis": "Wartości do analizy wrażliwości (sim/sensitivity.py); reszta parametrów bez zmian. To nie są dane zajezdni, tylko odchylenia, które pokazują, które założenie najbardziej zmienia wynik. przerwa_h i noc_h zmieniają godziny kursów razem z oknami; limit przyłącza zmienia też nastawę (ten sam zapas do limitu).",

@@ -95,8 +95,12 @@
         The usual answer is a bigger connection. For the operators in our survey it took from
         <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> to
         <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
-        It also raises the fixed charges the depot pays every month,
-        and crossing a contracted power threshold moves the depot to a different tariff group.
+        It also raises the fixed charges the depot pays every month.
+        Above <span data-value="params.koszty.oplata_stala.prog_kw"></span>&nbsp;kW of contracted power
+        the depot moves to a higher tariff group, and the fixed network charge for the whole contracted power rises from
+        <span data-value="params.koszty.oplata_stala.do_progu_zl_za_kw_mies"></span> to
+        <span data-value="params.koszty.oplata_stala.powyzej_progu_zl_za_kw_mies"></span>&nbsp;<span data-value="params.koszty.waluta"></span>
+        per kW per month.
       </p>
     </div>
     <div>
@@ -818,13 +822,13 @@
   </div>
 
   <ol class="stops">
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
-    <li class="todo">TO FILL IN: name of the stop and one sentence on what it shows.</li>
+    <li><strong>One connection, three electric buses.</strong> The whole depot and the gap between what full-power charging needs and what the connection allows.</li>
+    <li><strong>Everything passes through one point.</strong> The operator's meter sees the office, the workshop and the chargers at once.</li>
+    <li><strong>GridLight measures the whole depot.</strong> The controller at the main switchboard; the meter fails and safe mode takes over without stopping the charging.</li>
+    <li><strong>Three chargers share what is left.</strong> Power to each bus follows the building's load, step by step.</li>
+    <li><strong>Every bus is ready by morning.</strong> The whole charging window played fast, with each battery filling up.</li>
+    <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
+    <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
   </ol>
 </section>
 
@@ -997,8 +1001,9 @@
     </li>
     <li>
       <strong>Working assumptions.</strong>
-      Battery sizes, winter consumption, the timetable, the type and rating of the main protection
-      and all cost rates are working assumptions. They are marked “to confirm” in <code>data/params.json</code>.
+      Battery sizes, winter consumption, the timetable, the type and rating of the main protection,
+      and the prices of installation, cabling and the buffer are working assumptions. They are marked “to confirm” in <code>data/params.json</code>.
+      The network charges come from the distribution operator's published tariff, with the source of each rate in the same file.
     </li>
     <li>
       <strong>Chargers.</strong>
@@ -1016,7 +1021,7 @@
   <h3>Next steps</h3>
   <ul class="next-steps">
     <li>Replace the working assumptions with data from operators: distances, timetables and connection ratings.</li>
-    <li>Fill in the cost rates from the operator tariff and from quotes.</li>
+    <li>Confirm the installation, cabling and buffer prices with quotes from installers.</li>
     <li>
       Control real chargers over OCPP&nbsp;<span data-value="params.ladowarka.ocpp"></span>
       instead of LED strips.

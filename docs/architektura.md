@@ -11,7 +11,7 @@ Kontrakt między częściami projektu. Zmiany w protokole, pinach albo parametra
 | Sterownik | `controller/` | laptop: pętla co ok. 200 ms, wyliczenie poboru budynku, podział, komendy do ESP32, log CSV | Python |
 | Panel na żywo | `controller/` lub `planner/` | strona z wykresem poboru, otwierana z telefonu przez kod QR na makiecie; tryb demo z `data/demo/` (format w `controller/README.md`) | Python + web |
 | Planer | `planner/` | strona: pojazdy, przebiegi, postój, przyłącze → ile się mieści, harmonogram, zima, trzy ścieżki z kosztami, ustawienia sterownika; logika w `sim/planer.py` (jedno wejście, format w `planner/README.md`) | dowolny (Streamlit albo JS) |
-| Strona projektu | `planner/` lub osobno | jeden link: wideo, planer, model 3D, repo, studium | statyczna strona |
+| Strona projektu | `site/` | jeden link: problem, zasada działania, wyniki, koszty, model 3D, stanowisko, ograniczenia, zespół, repo; liczby tylko z plików danych (`site/README.md`) | statyczna strona (HTML, CSS, JS) |
 
 Zasada: planer i sterownik nie mają własnej logiki podziału, tylko wołają rdzeń (albo jego wierną kopię w JS, sprawdzaną testem na `data/expected_results.json`).
 
@@ -126,7 +126,7 @@ Punkty odniesienia bez pomiaru liczy jedna funkcja rdzenia, `sim.fixed_split_kw`
 
 ## Pliki generowane
 
-`data/expected_results.json` (`python sim/gridlight_sim.py --json > data/expected_results.json`), `data/demo/*.json` i `data/profil_budynku.json` (`python sim/demo.py`). Nie edytujemy ich ręcznie; testy sprawdzają, że zgadzają się z rdzeniem. Każdy ma w polu `_opis`, czym go odtworzyć.
+`data/expected_results.json` (`python sim/gridlight_sim.py --json > data/expected_results.json`), `data/demo/*.json` i `data/profil_budynku.json` (`python sim/demo.py`), `data/plan_referencyjny.json` (`python sim/planer.py --json > data/plan_referencyjny.json`; wyniki planera dla strony projektu: zajezdnia referencyjna i ten sam plan dla przebiegów z ankiet). Nie edytujemy ich ręcznie; testy sprawdzają, że zgadzają się z rdzeniem. Każdy ma w polu `_opis`, czym go odtworzyć.
 
 ## Kryteria „gotowe”
 

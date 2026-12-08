@@ -106,6 +106,11 @@ function fillValues(data) {
       continue;
     }
     el.textContent = text;
+    // zaczep dla stylu: wiersz tabeli, w którym ścieżka nie domyka zadania (np. „All buses finish the day: no”)
+    if (value === false) {
+      el.classList.add("is-false");
+      el.closest("tr")?.classList.add("fails-task");
+    }
   }
   // data-if-null: element widoczny tylko wtedy, gdy wartość pod ścieżką to null
   for (const el of document.querySelectorAll("[data-if-null]")) {

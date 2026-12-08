@@ -13,7 +13,7 @@ Contract for both: `docs/architektura.md` (pins, current path, USB protocol, sta
 
 Board: "ESP32C3 Dev Module", **USB CDC On Boot: Enabled**. No extra libraries.
 
-Arduino IDE 2: Boards Manager → install "esp32 by Espressif Systems" (the sketch has code paths for core 2.x and 3.x; not yet compiled on either, see the controller PR), open `firmware/gridlight/gridlight.ino`, select the board and the port, upload.
+Arduino IDE 2: Boards Manager → install "esp32 by Espressif Systems". Compiled with core 4.0.0 (`gridlight.ino` without warnings, 25% of program memory); the sketch also keeps the core 2.x calls for PWM and the RGB LED, open `firmware/gridlight/gridlight.ino`, select the board and the port, upload.
 
 arduino-cli:
 

@@ -66,7 +66,7 @@ const int PWM_MAX = (1 << PWM_BITS) - 1;
 // REPORT_MS (kilkaset okresów PWM) daje średni prąd taśm.
 const int BLOCK = 16;
 const int TARE_SAMPLES = 3000;
-const int LINE_MAX = 160;
+const int CMD_LINE_MAX = 160;            // nie LINE_MAX: to makro z nagłówków systemowych
 
 enum LaptopState { L_NORMAL = 0, L_HOLD, L_SAFE };
 const char *LAPTOP_STATE_NAMES[] = {"normal", "hold", "safe"};
@@ -88,7 +88,7 @@ bool over = false;                    // czy czujnik B jest teraz poza limitem
 unsigned long overSince = 0;
 unsigned long lastReportMs = 0;
 
-char lineBuf[LINE_MAX + 1];
+char lineBuf[CMD_LINE_MAX + 1];
 int lineLen = 0;
 bool lineOverflow = false;
 
@@ -100,7 +100,11 @@ void rgb(uint8_t r, uint8_t g, uint8_t b) {
   uint32_t c = ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
   if (c == lastRgb) return;           // zapis do diody trwa, więc tylko przy zmianie
   lastRgb = c;
-  neopixelWrite(PIN_RGB, r, g, b);    // rdzeń 2.x i 3.x (w 3.x alias rgbLedWrite)
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  rgbLedWrite(PIN_RGB, r, g, b);      // rdzeń 3.x i nowszy
+#else
+  neopixelWrite(PIN_RGB, r, g, b);    // rdzeń 2.x
+#endif
 }
 
 void pwmSetup() {
@@ -293,7 +297,7 @@ void readSerial(unsigned long now) {
       }
       lineLen = 0;
       lineOverflow = false;
-    } else if (lineLen < LINE_MAX) {
+    } else if (lineLen < CMD_LINE_MAX) {
       lineBuf[lineLen++] = ch;
     } else {
       lineOverflow = true;               // za długa linia: odrzucamy całą

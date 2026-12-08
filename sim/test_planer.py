@@ -272,21 +272,61 @@ def test_costs_quantities_and_rates():
     assert k["bufor_ze_sterownikiem"]["bufor_nominalny_kwh"] == round(134.7 / 0.9, 1)
     assert k["przylacze_bez_sterownika"]["przylacze_kw"] == 110 and k["przylacze_bez_sterownika"]["przyrost_kw"] == 70
     assert k["sterowanie"]["domyka_dobe"] is False and out["koszty"]["srednio"]["sterowanie"]["domyka_dobe"]
-    # bez stawek kwoty są null
-    assert P["koszty"]["przylacze_zl_za_kw"] is None and k["przylacze_bez_sterownika"]["naklady_zl"] is None
+    # bez stawek kwoty są null, a ilości zostają
+    empty = g.with_changes(P, {"koszty.przylacze_zl_za_kw": None, "koszty.bufor_zl_za_kwh": None,
+                               "koszty.oplata_stala.powyzej_progu_zl_za_kw_mies": None})
+    ke = planer.plan(SCHOOL, empty, with_schedule=False)["koszty"]["zima_mroz"]
+    assert ke["przylacze_bez_sterownika"]["naklady_zl"] is None
+    assert ke["przylacze_bez_sterownika"]["oplaty_stale_zl"] is None
+    assert ke["bufor_ze_sterownikiem"]["naklady_zl"] is None
+    assert ke["przylacze_bez_sterownika"]["przyrost_kw"] == 70
     # ze stawkami (liczby testowe, nie dane): dotacja obniża nakłady, a nie opłaty stałe
+    years = P["koszty"]["lata_porownania"]
     rates = copy.deepcopy(P)
     rates["koszty"].update({"wdrozenie_sterownika": {"a": 1000, "b": 2000}, "przylacze_zl_za_kw": 100,
-                            "oplata_stala_zl_za_kw_mies": 10, "bufor_zl_za_kwh": 50, "ladowarka_szt": 7})
+                            "oplata_stala": {"prog_kw": 40, "do_progu_zl_za_kw_mies": 10,
+                                             "powyzej_progu_zl_za_kw_mies": 10},
+                            "bufor_zl_za_kwh": 50, "ladowarka_szt": 7})
     kr = planer.plan(SCHOOL, rates, with_schedule=False)["koszty"]
     assert kr["wdrozenie_sterownika_zl"] == 3000 and kr["ladowarki_zl"] == 21
     row = kr["zima_mroz"]["przylacze_ze_sterownikiem"]
     assert row["naklady_zl"] == 3000 + 10 * 100
-    assert row["oplaty_stale_zl"] == 10 * 10 * 12 * P["koszty"]["lata_porownania"]
+    assert row["oplaty_stale_zl"] == 10 * 10 * 12 * years                                # ta sama stawka: sam przyrost
     assert row["razem_po_dotacji_zl"] == {"0%": 4000 + 12000, "50%": 2000 + 12000, "85%": 600 + 12000}
     buf = kr["zima_mroz"]["bufor_ze_sterownikiem"]
     assert buf["naklady_zl"] == 3000 + round(50 * buf["bufor_nominalny_kwh"])
     assert kr["srednio"]["przylacze_ze_sterownikiem"]["przyrost_kw"] == 0
+    assert kr["srednio"]["przylacze_ze_sterownikiem"]["zmiana_grupy_taryfowej"] is False
+    # próg grupy taryfowej: powyżej progu wyższa stawka dotyczy całej mocy umownej, nie tylko przyrostu
+    rates["koszty"]["oplata_stala"] = {"prog_kw": 40, "do_progu_zl_za_kw_mies": 5, "powyzej_progu_zl_za_kw_mies": 10}
+    row = planer.plan(SCHOOL, rates, with_schedule=False)["koszty"]["zima_mroz"]["przylacze_ze_sterownikiem"]
+    assert row["oplaty_stale_zl"] == (50 * 10 - 40 * 5) * 12 * years and row["zmiana_grupy_taryfowej"] is True
+    # zajezdnia już powyżej progu: zostaje w tej samej grupie i płaci tylko za przyrost
+    big = planer.plan({**SCHOOL, "moc_przylacza_kw": 45}, rates, with_schedule=False)["koszty"]["zima_mroz"]
+    row = big["przylacze_bez_sterownika"]
+    assert row["oplaty_stale_zl"] == row["przyrost_kw"] * 10 * 12 * years and row["zmiana_grupy_taryfowej"] is False
+
+
+def test_real_rates_and_cases_without_amounts():
+    k = P["koszty"]
+    kit = sum(k["wdrozenie_sterownika"].values())
+    out = planer.cases(P)
+    school = out["autobusy_szkolne"]["koszty"]
+    assert school["wdrozenie_sterownika_zl"] == kit and school["srednio"]["sterowanie"]["naklady_zl"] == kit
+    row = school["zima_mroz"]["przylacze_ze_sterownikiem"]                               # 40 → 50 kW
+    assert row["naklady_zl"] == kit + round(10 * k["przylacze_zl_za_kw"])
+    fixed = k["oplata_stala"]
+    assert row["oplaty_stale_zl"] == round((50 * fixed["powyzej_progu_zl_za_kw_mies"]
+                                            - 40 * fixed["do_progu_zl_za_kw_mies"]) * 12 * k["lata_porownania"])
+    # każda stawka ma źródło, a szacunki są na liście do potwierdzenia
+    assert set(k["wdrozenie_sterownika"]) | {"przylacze_zl_za_kw", "oplata_stala", "bufor_zl_za_kwh"} <= set(k["zrodla"])
+    assert {"wdrozenie_sterownika.montaz_i_uruchomienie", "bufor_zl_za_kwh"} <= set(k["do_potwierdzenia"])
+    # przypadek spoza Polski: polska taryfa się nie stosuje, więc same ilości
+    abroad = out["slaba_siec_poza_europa"]["koszty"]
+    assert k["przypadki_bez_kwot"] == ["slaba_siec_poza_europa"] and abroad["wdrozenie_sterownika_zl"] is None
+    row = abroad["srednio"]["przylacze_bez_sterownika"]
+    assert row["naklady_zl"] is None and row["oplaty_stale_zl"] is None and row["zmiana_grupy_taryfowej"] is None
+    assert row["przyrost_kw"] > 0
 
 
 def test_placeholder_cases_are_marked():
@@ -296,6 +336,44 @@ def test_placeholder_cases_are_marked():
         if name != "autobusy_szkolne":
             # każdy przypadek bez danych od firm ma do potwierdzenia co najmniej flotę, przebieg i przyłącze
             assert {"pojazdy", "przebieg_km", "moc_przylacza_kw"} <= set(case["do_potwierdzenia"]), name
+
+
+# ---------------------------------------------------------------- plik dla strony projektu
+
+def test_reference_plan_file_matches_planner():
+    assert planer.REFERENCE_PLAN_PATH.read_text(encoding="utf-8") == g.to_json(planer.reference_plan(P)) + "\n", \
+        "po celowej zmianie odtwórz: python sim/planer.py --json > data/plan_referencyjny.json"
+
+
+def test_reference_plan_content():
+    r = planer.reference_plan(P)
+    assert r["przypadek"] == "autobusy_szkolne" and r["plan"] == planer.plan(SCHOOL, P, with_schedule=False)
+    assert "harmonogram" not in r["plan"]
+    # warianty: oba końce zakresu z ankiet, reszta wejścia jak w zajezdni referencyjnej
+    survey_km = P["ankiety"]["przebieg_autobusu_szkolnego_km"]
+    assert [v["przebieg_km"] for v in r["przebieg_z_ankiet"]] == survey_km
+    assert min(survey_km) > Z["przebieg_km"]        # strona pisze, że ankiety to więcej niż nasze założenie
+    for v in r["przebieg_z_ankiet"]:
+        assert v["plan"]["wejscie"] == {**r["plan"]["wejscie"], "przebieg_km": v["przebieg_km"]}
+        assert v["plan"] == planer.plan({**SCHOOL, "przebieg_km": v["przebieg_km"]}, P, with_schedule=False)
+    # dłuższy przebieg na tym samym przyłączu: nie więcej pojazdów domyka dobę i nie więcej energii
+    days = [r["plan"]] + [v["plan"] for v in r["przebieg_z_ankiet"]]
+    for shorter, longer in zip(days, days[1:]):
+        assert shorter["sciezki"]["srednio"]["miesci_sie_autobusow"] >= longer["sciezki"]["srednio"]["miesci_sie_autobusow"]
+        assert shorter["rano"]["dostarczono_proc"] >= longer["rano"]["dostarczono_proc"]
+    assert days[0]["rano"]["gotowe"] == Z["autobusy"] and days[1]["rano"]["gotowe"] < Z["autobusy"]
+
+
+def test_command_line_json_prints_the_reference_plan(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["planer.py", "--json"])
+    planer.main()
+    assert capsys.readouterr().out == planer.REFERENCE_PLAN_PATH.read_text(encoding="utf-8")
+
+
+def test_survey_numbers_are_ranges():
+    # dane zbiorcze z ankiet: tylko zakresy [od, do], bez nazw firm i gmin
+    for key, value in g.scenarios(P, "ankiety").items():
+        assert len(value) == 2 and 0 < value[0] <= value[1], key
 
 
 # ---------------------------------------------------------------- demo

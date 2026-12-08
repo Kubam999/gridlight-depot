@@ -1,0 +1,696 @@
+/* GridLight Depot, wygląd strony projektu.
+ *
+ * Cały wygląd jest w tym pliku. Kolory, czcionki i odstępy to zmienne w :root,
+ * więc zmiana wyglądu nie wymaga ruszania index.html (treść) ani app.js (dane i wykresy).
+ * Wykresy i schemat biorą kolory z klas na dole pliku (.chart-*, .diagram-*).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* kolory */
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-text: #191919;
+  --color-text-muted: #5c6370;
+  --color-border: #dfe3e8;
+  --color-accent: #1f5fbf;
+  --color-accent-soft: #e8f0fc;
+  --color-todo: #8a5a00;
+  --color-todo-soft: #fff6dd;
+  --color-missing: #b3261e;
+
+  /* kolory wykresu i schematu */
+  --chart-building: #257de0;
+  --chart-chargers: #f47230;
+  --chart-over: #dc3c3d;
+  --chart-limit: #191919;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+
+  /* czcionki */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-size-base: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-tiny: 0.75rem;
+  --font-size-lead: 1.25rem;
+  --font-size-h1: clamp(2.25rem, 6vw, 3.5rem);
+  --font-size-h2: clamp(1.5rem, 4vw, 2rem);
+  --font-size-h3: 1.125rem;
+  --line-height: 1.6;
+
+  /* odstępy i wymiary */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --radius: 8px;
+  --page-width: 68rem;
+  --text-width: 44rem;
+  --chart-height: 15rem;
+}
+
+/* ------------------------------------------------------------ podstawy */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--space-6);
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 var(--space-3);
+}
+
+h1 { font-size: var(--font-size-h1); }
+h2 { font-size: var(--font-size-h2); }
+h3 { font-size: var(--font-size-h3); margin-top: var(--space-4); }
+
+p,
+ul,
+ol,
+dl {
+  margin: 0 0 var(--space-3);
+}
+
+ul,
+ol {
+  padding-left: 1.25rem;
+}
+
+li + li {
+  margin-top: var(--space-2);
+}
+
+a {
+  color: var(--color-accent);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.skip-link {
+  position: absolute;
+  left: -100rem;
+}
+
+.skip-link:focus {
+  left: var(--space-3);
+  top: var(--space-3);
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  z-index: 10;
+}
+
+/* ------------------------------------------------------------ układ strony */
+
+.site-header,
+main > section,
+.site-footer,
+.data-error {
+  max-width: var(--page-width);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+}
+
+.site-name {
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.site-header ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-small);
+}
+
+.site-header li + li {
+  margin-top: 0;
+}
+
+main > section {
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+main > section > p,
+main > section > ul,
+main > section > ol {
+  max-width: var(--text-width);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.columns h3:first-child {
+  margin-top: 0;
+}
+
+.site-footer {
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.data-error {
+  background: var(--color-todo-soft);
+  border: 1px solid var(--color-todo);
+  border-radius: var(--radius);
+  padding-block: var(--space-3);
+}
+
+/* ------------------------------------------------------------ teksty */
+
+.hero {
+  padding-block: var(--space-6) var(--space-5);
+  border-top: 0;
+}
+
+.eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  margin-bottom: var(--space-2);
+}
+
+.lead {
+  font-size: var(--font-size-lead);
+  line-height: 1.4;
+}
+
+.key-result {
+  background: var(--color-accent-soft);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-lead);
+  line-height: 1.4;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* miejsca do uzupełnienia */
+.todo {
+  background: var(--color-todo-soft);
+  border: 1px dashed var(--color-todo);
+  border-radius: var(--radius);
+  color: var(--color-todo);
+  padding: var(--space-2) var(--space-3);
+}
+
+ol .todo {
+  margin-left: 0;
+}
+
+/* liczba, której nie ma jeszcze w danych (np. kwota bez stawki) i liczba, której nie udało się wczytać */
+.is-pending {
+  color: var(--color-todo);
+  font-style: italic;
+}
+
+.is-missing {
+  color: var(--color-missing);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ listy danych */
+
+.facts,
+.modes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.facts > div,
+.modes > div {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+}
+
+.facts dt,
+.modes dt {
+  font-weight: 700;
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+}
+
+.facts dd,
+.modes dd {
+  margin: 0;
+}
+
+.modes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin-bottom: var(--space-4);
+}
+
+.steps li {
+  padding-left: var(--space-1);
+}
+
+/* ------------------------------------------------------------ tabele */
+
+.table-scroll {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 700;
+  padding: var(--space-3);
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+thead th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+tr.group th {
+  background: var(--color-page);
+  font-weight: 700;
+}
+
+.costs {
+  min-width: 40rem;
+}
+
+.cost-tables p {
+  max-width: var(--text-width);
+}
+
+/* kwoty w jednej linii */
+.costs td[data-value] {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ schemat */
+
+.diagram {
+  margin: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.diagram-box rect {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.diagram-box-main rect {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.diagram-group {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1.5;
+}
+
+.diagram-label {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diagram-sub,
+.diagram-note {
+  fill: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.diagram-power {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram-signal {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.diagram-arrowhead {
+  fill: var(--color-accent);
+}
+
+/* ------------------------------------------------------------ wykresy */
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  padding: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  flex: none;
+}
+
+.swatch-building { background: var(--chart-building); }
+.swatch-chargers { background: var(--chart-chargers); }
+
+.swatch-over {
+  background: repeating-linear-gradient(45deg, var(--chart-over) 0 2px, var(--color-surface) 2px 5px);
+  outline: 1px solid var(--chart-over);
+  outline-offset: -1px;
+}
+
+.swatch-limit {
+  height: 2px;
+  border-radius: 0;
+  background: var(--chart-limit);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.chart figcaption {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+  flex: 1;
+}
+
+.chart figcaption strong {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+}
+
+.chart-plot {
+  position: relative;
+  height: var(--chart-height);
+  font-size: var(--font-size-tiny);
+  touch-action: pan-y;
+}
+
+.chart-plot:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.chart-plot svg {
+  display: block;
+}
+
+.chart-building { fill: var(--chart-building); }
+.chart-chargers { fill: var(--chart-chargers); }
+
+.chart-separator {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.chart-over-fill { fill: var(--color-surface); }
+
+.chart-over-line {
+  stroke: var(--chart-over);
+  stroke-width: 3;
+}
+
+.chart-over {
+  stroke: var(--chart-over);
+  stroke-width: 1;
+}
+
+.chart-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--font-size-tiny);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-limit {
+  stroke: var(--chart-limit);
+  stroke-width: 1.5;
+}
+
+.chart-limit-label {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-tiny);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+}
+
+.chart-cursor {
+  stroke: var(--color-text);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.chart-tip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  padding: var(--space-2);
+  font-size: var(--font-size-tiny);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tip strong,
+.chart-tip b {
+  color: var(--color-text);
+}
+
+/* ------------------------------------------------------------ strona 3D, zdjęcie, zespół */
+
+.embed {
+  margin-bottom: var(--space-4);
+}
+
+.embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.stops {
+  max-width: var(--text-width);
+}
+
+.photo {
+  margin: 0;
+}
+
+.photo-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  text-align: center;
+  margin-bottom: var(--space-2);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  max-width: none;
+}
+
+.team li {
+  margin-top: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.team h3 {
+  margin: 0;
+}
+
+.team .role {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.team .todo {
+  font-size: var(--font-size-small);
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------ wąskie ekrany */
+
+@media (max-width: 40rem) {
+  .site-header,
+  main > section,
+  .site-footer,
+  .data-error {
+    padding-inline: var(--space-3);
+  }
+
+  .lead,
+  .key-result {
+    font-size: 1.125rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

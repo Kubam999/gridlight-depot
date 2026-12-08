@@ -15,6 +15,7 @@ cd sim
 python planer.py                          # trzy przypadki z data/params.json
 python planer.py --przypadek autobusy_szkolne
 python planer.py moja_zajezdnia.json      # własne wejście
+python planer.py --json                   # zawartość data/plan_referencyjny.json (plik generowany dla strony projektu)
 ```
 
 ```python
@@ -80,7 +81,7 @@ Warsztat może pracować o dowolnej porze, także przez północ albo w czasie k
 | `bez_sterownika` | `staly_podzial_bezpieczny` (stały podział na najgorszy pobór budynku) i `ladowarki_pelna_moc` (bez żadnego podziału), w formacie `rano` |
 | `przylacze` | prąd przy mocy umownej, próg wyłączenia zabezpieczenia, największa moc ładowarki bez sterownika (z warsztatem i bez), przyłącze potrzebne bez sterownika |
 | `sciezki` | trzy ścieżki dla `srednio`, `zima_typowa`, `zima_mroz` (format `sim.three_paths`); obok `miesci_sie_autobusow` z `autobusy` stoi `dostarczono_proc`, czyli procent potrzebnej energii, który sterownik dostarcza wszystkim pojazdom na obecnym przyłączu |
-| `koszty` | dla każdego sezonu: `sterowanie`, `przylacze_ze_sterownikiem`, `bufor_ze_sterownikiem`, `przylacze_bez_sterownika`; ilości zawsze, kwoty (`naklady_zl`, `oplaty_stale_zl`, `razem_po_dotacji_zl` dla 0/50/85%) null, dopóki `data/params.json` nie ma stawek |
+| `koszty` | dla każdego sezonu: `sterowanie`, `przylacze_ze_sterownikiem`, `bufor_ze_sterownikiem`, `przylacze_bez_sterownika`; ilości zawsze, kwoty (`naklady_zl`, `oplaty_stale_zl`, `razem_po_dotacji_zl` dla 0/50/85%) według stawek z `data/params.json`, sekcja `koszty` (netto, PLN, ze źródłem każdej stawki); null, gdy stawki brak albo przypadek jest na liście `koszty.przypadki_bez_kwot` (inny kraj, inna taryfa). `oplaty_stale_zl` to różnica opłat stałych między nową a obecną mocą umowną przez `lata_porownania` lat. `zmiana_grupy_taryfowej` (true/false) przy ścieżkach z przyłączem mówi, że nowa moc przekracza próg grupy taryfowej (40 kW), a wtedy wyższa stawka dotyczy całej mocy umownej, nie tylko przyrostu. Planer nie liczy różnicy stawek zmiennych ani opłat za przekroczenie mocy umownej |
 | `ustawienia_sterownika` | `nastawa_kw`, `moc_awaryjna_na_ladowarke_kw` i w amperach na fazę, tryb bezpieczny, oczekiwane godziny warsztatu, przetrzymanie odczytu, gotowy `ocpp_tx_default_profile` (ładunek komendy `SetChargingProfile`), `ostrzezenia` |
 | `harmonogram` | doba co 15 min: `godzina`, `budynek_kw`, `moc_kw` na pojazd, `pobor_kw` |
 

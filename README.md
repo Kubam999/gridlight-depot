@@ -17,8 +17,8 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 | `data/expected_results.json`, `data/demo/`, `data/profil_budynku.json`, `data/plan_referencyjny.json` | generated files, see below | do not edit by hand |
 | `site/` | project page: all text in `index.html`, all numbers filled in from the data files (`site/README.md`) | content complete, design to polish |
 | `planner/README.md` | planner input and output format (the contract for the web app) | format fixed, app to build |
-| `controller/README.md` | laptop controller and live panel: what to build, demo data format | to build |
-| `firmware/README.md` | ESP32-C3 firmware: what to build, current measurement notes | to build |
+| `controller/` | laptop controller for the 12 V bench (`sterownik.py`), simulated bench (`symulator.py`), measured vs model plot (`wykres.py`); see `controller/README.md`, also for the live panel demo data format | controller working on the simulator, tested; live panel to build |
+| `firmware/` | ESP32-C3 firmware (`gridlight/gridlight.ino`) and bench test console; see `firmware/README.md` | written, not yet run on the board |
 | `docs/architektura.md` | contract between the parts: modules, pins, USB protocol, controller algorithm, done criteria | read first |
 
 Documentation and code comments are in Polish; the interface and this README are in English.
@@ -41,6 +41,13 @@ python gridlight_sim.py          # scenario, threshold, safe-mode, weekly and th
 python sensitivity.py            # which assumption moves the result most
 python planer.py                 # planner results for the three cases (JSON)
 python planer.py my_depot.json   # planner results for your own depot (input format in planner/README.md)
+```
+
+Bench controller on the simulated bench, and its tests (details in `controller/README.md`):
+
+```bash
+python3 controller/sterownik.py --sym
+cd controller && python3 -m pytest -q
 ```
 
 Project page: run `python3 -m http.server` in the repository root and open `http://localhost:8000/site/`.

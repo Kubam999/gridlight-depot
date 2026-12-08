@@ -1,48 +1,40 @@
-# Strona projektu: zadanie na wygląd
+# Strona projektu: wygląd
 
-Ten plik czyta Claude Code przy pracy w `site/`. Obowiązuje razem z `../CLAUDE.md`. Szczegóły techniczne strony są w `README.md` obok.
+Ten plik czyta Claude Code przy pracy w `site/`, razem z `../CLAUDE.md`. Szczegóły techniczne strony są w `README.md` obok.
 
-## Kontekst
+## O co chodzi
 
-To strona zgłoszenia GridLight Depot na WFEO Hackathon 2027, wysyłka 11.12.2026. Treść i liczby są gotowe i sprawdzone. Zadanie dotyczy tylko wyglądu: strona ma mieć własny charakter, a nie wyglądać jak szablon wygenerowany przez AI. Ma też mieć trochę życia.
+To strona zgłoszenia GridLight Depot na WFEO Hackathon 2027. Treść i liczby są już gotowe i sprawdzone. Brakuje jej charakteru: teraz wygląda jak typowa strona zrobiona przez AI. Chcemy, żeby miała własny styl i trochę życia, tak żeby sędzia od pierwszego ekranu widział konkretny projekt, a nie szablon.
 
-## Cel
+## Pomysły na start
 
-- Pierwszy ekran od razu mówi, czym jest projekt, i pokazuje kluczowy wynik.
-- Własny, spójny styl: kolory, fonty, rytm sekcji, szczegóły.
-- Ruch tylko tam, gdzie coś znaczy, np. wykres rysujący się przy przewijaniu albo pasek mocy, który się wypełnia. Zawsze z obsługą `prefers-reduced-motion`.
-- Dobra wersja na telefon (390 px).
+- Pierwszy ekran, który od razu mówi, czym jest projekt, i pokazuje kluczowy wynik.
+- Własne kolory, fonty i rytm sekcji.
+- Ruch tam, gdzie coś znaczy, na przykład wykres rysujący się przy przewijaniu albo pasek mocy, który się wypełnia (z obsługą `prefers-reduced-motion`).
+- Dobra wersja na telefon.
 
-Kierunek do wyboru, nie wymóg: nocna zajezdnia, a światło jako dane, tak jak w prezentacji 3D (`../presentation/`). Bursztyn to moc do autobusów, cyjan to limit przyłącza i sterownik, czerwień to przekroczenie. Jeśli użyjesz tych kolorów, trzymaj to samo znaczenie na całej stronie.
+Jeden możliwy kierunek, zupełnie do wyboru: nocna zajezdnia, w której światło pokazuje dane, tak jak w prezentacji 3D (`../presentation/`). Tam bursztyn to moc do autobusów, cyjan to limit przyłącza i sterownik, a czerwień to przekroczenie. Fajnie, jeśli kolory znaczą na stronie to samo.
 
-## Konkretne punkty
+Strona robi się „AI-owa” najczęściej przez fioletowe gradienty, siatkę identycznych kart z ikonkami, emoji i efekt szkła na wszystkim. Warto ich unikać.
 
-1. W tabelach kosztów wiersze, które nie domykają zadania, mają klasę `fails-task` (dokłada ją `app.js`). Wyszarz je albo oznacz inaczej, żeby najtańszy wiersz nie wyglądał na rekomendację.
-2. Ramka z prezentacją 3D w sekcji `#walkthrough` ma dobrze wyglądać na komputerze i na telefonie.
-3. Elementy z klasą `todo` (zdjęcie stanowiska, opisy zespołu) zostaną uzupełnione. Zostaw na nie miejsce, nie usuwaj ich.
+## Trzy drobiazgi
 
-## Unikaj
+1. W tabelach kosztów wiersze, które nie domykają zadania, mają już klasę `fails-task`. Dobrze byłoby je wyszarzyć, żeby najtańszy wiersz nie wyglądał na rekomendację.
+2. Ramka z prezentacją 3D w sekcji `#walkthrough` powinna dobrze wyglądać też na telefonie.
+3. Elementy z klasą `todo` (zdjęcie stanowiska, opisy zespołu) jeszcze uzupełnimy, więc przyda się dla nich miejsce.
 
-Fioletowych i niebiesko-fioletowych gradientów, siatki identycznych kart z ikonkami, emoji, efektu szkła na wszystkim, cieni na każdym elemencie, ilustracji stockowych i ogólników w stylu „Empowering the future”.
+## Jak to jest zbudowane
 
-## Wolno
+Teksty i układ są w `index.html`, cały wygląd w `style.css`, a liczby wstawia `app.js` z plików w `../data/`. Liczby mogą się jeszcze zmienić, więc dobrze działa takie podejście:
 
-- Zmieniać całe `style.css`.
-- Zmieniać układ w `index.html`: kontenery, kolejność bloków w sekcji, klasy, elementy dekoracyjne bez liczb.
-- Dodać osobny plik na animacje, np. `motion.js`, bez bibliotek albo z jedną biblioteką z cdn.jsdelivr.net z przypiętą wersją.
+- `style.css` i układ w `index.html` są w pełni do zmiany. Można też dodać własny plik na animacje.
+- Teksty i liczby zostawiamy bez zmian, a elementy z atrybutami `data-*` i identyfikatorami `id` na miejscu, bo po nich `app.js` wstawia dane.
+- `app.js`, `../data/`, `../sim/` i `../presentation/` najlepiej zostawić. Jeśli coś tam przeszkadza, daj znać, poprawimy.
 
-## Nie wolno
+## Sprawdzenie
 
-- Zmieniać tekstów i dopisywać nowych zdań z liczbami. Każda liczba pochodzi z danych i może się jeszcze zmienić.
-- Usuwać ani zmieniać atrybutów `data-value`, `data-true`, `data-false`, `data-format`, `data-empty`, `data-if-null` i identyfikatorów `id`.
-- Edytować `app.js`, `../data/`, `../sim/` i `../presentation/`.
-- Używać myślników typu em dash.
-
-## Sprawdzenie przed oddaniem
-
-- W katalogu repo: `python3 -m http.server`, potem `http://localhost:8000/site/`. Przejrzyj stronę przy 1440 px i 390 px: nic nie wychodzi poza ekran, w konsoli nie ma błędów, żadna liczba nie pokazuje `?`.
-- `pytest -q` w `../sim/` przechodzi (`test_site.py` pilnuje liczb i tekstów strony).
+W katalogu repo `python3 -m http.server`, potem `http://localhost:8000/site/`. Warto zerknąć na szerokość komputera i telefonu oraz uruchomić `pytest -q` w `../sim/`, bo `test_site.py` pilnuje, żeby liczby na stronie zgadzały się z danymi.
 
 ## Oddanie
 
-Nowa gałąź, np. `feat/strona-design`, i PR do `main` najpóźniej w środę 10.12 do 12:00.
+PR do `main` z nowej gałęzi, na przykład `feat/strona-design`. Zgłoszenie wysyłamy w czwartek 11.12, więc najlepiej, gdyby wersja była gotowa w środę przed południem. Jeśli zabraknie czasu, wystarczy to, co uda się zrobić.

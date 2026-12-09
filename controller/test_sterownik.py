@@ -340,6 +340,32 @@ def test_reset_after_trip_only_on_operator_key():
     assert b.trace[-1][1] == pytest.approx(B["nastawa_a"], abs=0.005)
 
 
+def test_esp32_restart_is_detected_and_main_and_safe_duty_sent_again():
+    # Na stanowisku 9.12: płytka wystartowała od nowa przy przełączaniu warsztatu, wyłącznik główny
+    # został wyłączony, a sterownik tego nie zauważył. Teraz pole t, które się cofa, oznacza restart.
+    b = Bench().until_running(3.0)
+    b.event("warsztat", True)
+    b.run(2.0)
+    b.st.reboot(b.t)
+    assert not b.st.main_on and not b.st.have_safe_duty
+    b.run(2.0)
+    assert b.ctl.esp_restarts == 1
+    assert b.st.main_on and b.st.have_safe_duty
+    assert b.st.safe_duty == pytest.approx(b.ctl.safe_duty, abs=1e-3)
+    assert b.trace[-1][1] == pytest.approx(B["nastawa_a"], abs=0.005)
+    assert max(i for t, i, _, _ in b.trace if t > b.t - 1.5) <= LIMIT_A
+
+
+def test_esp32_restart_during_calibration_starts_calibration_again():
+    b = Bench()
+    b.run(3.0)
+    assert b.ctl.phase == "calibration"
+    b.st.reboot(b.t)
+    b.until_running(1.0)
+    assert b.ctl.calib == pytest.approx([B["wyjscie_maks_a"]] * 3, abs=0.003)
+    assert b.st.main_on
+
+
 # ---------------------------------------------------------------- podział tylko przez sim.allocate
 
 def test_loop_duty_matches_sim_allocate():

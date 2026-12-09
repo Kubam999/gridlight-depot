@@ -133,6 +133,18 @@ class Stanowisko:
             return int((now - self.t0) / half) % 2 == 0
         return False
 
+    def reboot(self, now: float) -> None:
+        """Restart płytki (np. zakłócenie): stan jak po włączeniu zasilania, t liczone od nowa."""
+        self._integrate(now)
+        self.t0 = now
+        self.duty = [0.0] * 3
+        self.safe_duty, self.have_safe_duty = [0.0] * 3, False
+        self.main_cmd = self.tripped = self.fallback = self.over = False
+        self.laptop_state = "normal"
+        self.last_duty = now
+        self.next_report = now + REPORT_S
+        self._apply(now)
+
     # ------------------------------------------------------------ zdarzenia sceny
     def event(self, name: str, now: float, on: bool | None = None) -> bool:
         """Przełącza zdarzenie sceny (albo ustawia, gdy podano on). Zwraca nowy stan."""

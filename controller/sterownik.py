@@ -53,7 +53,7 @@ MODE_TEXT = {
     "zegar": "clock schedule (no measurement)",
 }
 
-CSV_COLUMNS = ["czas_s", "zegar_sceny", "tryb", "stan", "stan_sterownika", "ok", "i_a", "budynek_a",
+CSV_COLUMNS = ["czas_s", "t_esp", "zegar_sceny", "tryb", "stan", "stan_sterownika", "ok", "i_a", "budynek_a",
                "budynek_przyjety_a", "duty_1", "duty_2", "duty_3", "prad_1_a", "prad_2_a", "prad_3_a",
                "warsztat", "glowny", "model_a", "wyciszony", "zdarzenie"]
 
@@ -150,6 +150,10 @@ class Sterownik:
         self.state = "normal"
         self.duty = [0.0, 0.0, 0.0]
         self.main_sent = False
+        self.safe_duty: list[float] | None = None
+        self.esp_t = None                      # pole t z ESP32 (ms od startu płytki)
+        self.esp_restarts = 0
+        self._restart_pending = False
         self.mute = False
         self.workshop = False                  # znacznik operatora (model w logu); w symulatorze stan prawdziwy
         self.reset_requested = False
@@ -208,6 +212,18 @@ class Sterownik:
             return                              # np. komunikaty startowe płytki
         if not isinstance(msg, dict) or not {"i", "ok", "duty", "state"} <= msg.keys():
             return
+        t_esp = msg.get("t")
+        if isinstance(t_esp, (int, float)) and self.esp_t is not None and t_esp < self.esp_t:
+            # t się cofnęło: płytka wystartowała od nowa (np. zakłócenie przy przełączaniu warsztatu).
+            # Po starcie firmware trzyma wyłącznik główny wyłączony i nie zna safe_duty, więc wysyłamy je znowu.
+            self.esp_restarts += 1
+            self._restart_pending = True
+            self._prev_reported = None
+            self.building_a = None
+            self._building_hist.clear()
+            self.note(now, f"ESP32 RESTARTED (t {self.esp_t} -> {t_esp} ms), sending safe_duty and main again")
+        if isinstance(t_esp, (int, float)):
+            self.esp_t = t_esp
         duty = msg["duty"]
         clean = (self._prev_reported is not None
                  and all(abs(a - b) <= DUTY_TOL for a, b in zip(duty, self._prev_reported)))
@@ -275,6 +291,8 @@ class Sterownik:
     # ------------------------------------------------------------ praca
     def _start_running(self, now: float, out: list) -> None:
         sd = to_duty([self.bench["bez_laptopa_a_na_wyjscie"]] * 3, self.calib, self.p)
+        self.safe_duty = sd
+        self._restart_pending = False
         self._send(out, now, {"safe_duty": [round(d, 4) for d in sd]})
         self._send(out, now, {"main": True})
         self.main_sent = True
@@ -342,6 +360,10 @@ class Sterownik:
             return out
 
         if self.phase == "calibration":
+            if self._restart_pending:           # płytka wystartowała w trakcie kalibracji: od początku
+                self._restart_pending = False
+                self._start_calibration(now, out)
+                return out
             if self.fw_state == "tripped" and self.reset_requested:
                 self.reset_requested = False
                 self._send(out, now, {"reset": True})
@@ -351,6 +373,14 @@ class Sterownik:
             return out
 
         # running
+        if self._restart_pending:
+            self._restart_pending = False
+            self._send(out, now, {"safe_duty": [round(d, 4) for d in self.safe_duty]})
+            self._send(out, now, {"main": True})
+            self.main_sent = True
+            self.measure_from = now + LOOP_S
+            self.building_a = None
+            self._building_hist.clear()
         if self.reset_requested:
             self.reset_requested = False
             if self.fw_state == "tripped":
@@ -387,6 +417,7 @@ class Sterownik:
         model = self.model_a()
         row = {
             "czas_s": round(now - self.t0, 3),
+            "t_esp": m.get("t", ""),
             "zegar_sceny": clock_text(self.scene_h(now)),
             "tryb": self.mode,
             "stan": m.get("state", ""),
@@ -499,7 +530,8 @@ def screen(ctl: Sterownik, link_name: str, now: float) -> str:
     lines += [
         f"Scene clock {clock_text(ctl.scene_h(now))}  (x{ctl.speed:g})    Mode: {ctl.mode}  {MODE_TEXT[ctl.mode]}",
         f"Controller state: {ctl.state:7}  ESP32 state: {fw:12} Sensor A: {'ok' if m.get('ok') else 'NOT OK'}"
-        + ("   LAPTOP MUTED" if ctl.mute else ""),
+        + ("   LAPTOP MUTED" if ctl.mute else "")
+        + (f"   ESP32 restarts: {ctl.esp_restarts}" if ctl.esp_restarts else ""),
     ]
     if banner:
         lines += ["", banner]

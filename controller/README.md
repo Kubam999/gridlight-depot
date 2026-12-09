@@ -37,6 +37,7 @@ Useful options:
 | --- | --- |
 | `--tryb ctl\|s67\|s10\|zegar` | start mode (default `ctl`) |
 | `--przyspieszenie 60` | scene clock speed, scene seconds per real second (default 60: 1 minute = 1 hour) |
+| `--warsztat` | ESP32: the workshop switch is on at start (marker for the model in the log; `w` toggles it later) |
 | `--zegar-start 22` | scene clock at start (default 19:00, bus arrival `tydzien.przyjazd_h`) |
 | `--kalibracja logs/kalibracja.json` | reuse the last calibration instead of measuring again |
 | `--log file.csv` | log path (default `logs/sterownik_<date>_<time>.csv`) |

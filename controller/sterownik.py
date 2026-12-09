@@ -680,6 +680,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--tryb", choices=MODES, default="ctl", help="start mode (default ctl)")
     ap.add_argument("--przyspieszenie", type=float, default=60.0,
                     help="scene clock speed: scene seconds per real second (default 60, 1 min = 1 h)")
+    ap.add_argument("--warsztat", action="store_true",
+                    help="the workshop switch is on at start (marker for the model in the log; key w toggles it)")
     ap.add_argument("--zegar-start", type=float,
                     help="scene clock at start, hour 0-24 (default: bus arrival, tydzien.przyjazd_h = 19)")
     ap.add_argument("--kalibracja", type=Path,
@@ -713,6 +715,8 @@ def main(argv: list[str] | None = None) -> None:
             else SerialLink(args.port)
         ctl = Sterownik(p, mode=args.tryb, speed=args.przyspieszenie, calib=calib, now=time.monotonic(),
                         log_path=log_path, start_h=args.zegar_start)
+        if args.warsztat and not args.sym:
+            ctl.workshop = True
         show = not args.bez_ekranu and sys.stdout.isatty()
         try:
             run_realtime(ctl, link, args.czas, events, show)

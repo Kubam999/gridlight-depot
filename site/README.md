@@ -16,8 +16,17 @@ Strona czyta dane ścieżkami względnymi (`../data/…`, `../presentation/…`)
 | `index.html` | cała treść po angielsku, semantyczny HTML, schemat SVG | treść |
 | `style.css` | cały wygląd; kolory, czcionki i odstępy to zmienne w `:root` | wygląd |
 | `app.js` | wczytanie danych, wstawianie liczb, rysowanie wykresów, osadzenie strony 3D | logika |
+| `motion.js` | ruch: pojawianie się bloków przy przewijaniu, bieżąca sekcja w nawigacji, scena zajezdni w hero | wygląd |
 
 Wygląd da się zmienić w samym `style.css`. Wykresy i schemat też biorą z niego kolory i rozmiary (klasy `.chart-*` i `.diagram-*`, zmienna `--chart-height`, rozmiar czcionki `.chart-plot`).
+
+Kolory znaczą to samo co w prezentacji 3D: bursztyn (`--amber`) to moc do autobusów, cyjan (`--cyan`) to limit przyłącza i sterownik, czerwień (`--red`) to przekroczenie. Jest jeden schemat kolorów. Czcionki Barlow i Barlow Condensed ładują się z Google Fonts; bez sieci strona używa czcionki systemowej.
+
+## Scena w hero i ruch
+
+`motion.js` nie ma liczb zajezdni. Scena (`<figure class="scene" data-scene>`) wczytuje przebieg z `data/demo/<scenariusz>.json` (atrybuty `data-scene-source` i `data-scene-mode`, przyciski `data-scene-scenario`) i z niego wylicza wszystko, co pokazuje: godzinę, pobór, procent naładowania, jasność ładowarek. Teksty podpisów są w `index.html` w atrybutach `data-text-*` i `data-label-*`; `{kw}` i `{building}` to miejsca na liczby z danych. Gdy pliku demo nie da się wczytać, scena znika, a reszta strony działa.
+
+Klasy `.rv` i `.wipe` (pojawianie się bloków, rysowanie wykresów) dodaje dopiero `motion.js`, więc bez skryptu wszystko jest widoczne. Przy `prefers-reduced-motion` nic się nie rusza: bloki są widoczne od razu, a scena pokazuje koniec postoju.
 
 ## Liczby
 

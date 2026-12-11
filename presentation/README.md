@@ -1,6 +1,6 @@
 # 3D walkthrough of the reference depot
 
-A web page (three.js) that flies through the 3D model of the reference depot in seven stops and lights the model with the simulation results from `data/demo/*.json`. Numbers in captions come from `data/params.json`; nothing is typed into the page.
+A web page (three.js 0.170, bundled in `vendor/three/`, MIT) that flies through the 3D model of the reference depot in seven stops and lights the model with the simulation results from `data/demo/*.json`. Numbers in captions come from `data/params.json`; nothing is typed into the page.
 
 ## Run it
 
@@ -51,7 +51,7 @@ The browser console lists which glowing parts use `EM_` materials from the file 
 | 2 | `CAM_02_GRID_BOX` | everything passes the operator's meter; tariff threshold | normal night, 19:00–20:00 |
 | 3 | `CAM_03_SWITCHBOARD` | the controller measures the whole depot; the meter fails and safe mode takes over | sensor failure, 21:00–23:00 |
 | 4 | `CAM_04_CHARGERS` | the chargers share what is left | normal night, 19:00–21:00 |
-| 5 | `CAM_05_BUS` | every bus is ready by morning | normal night, whole window, faster |
+| 5 | `CAM_05_BUS` | every bus is ready by the end of the stay | normal night, whole window, faster |
 | 6 | `CAM_06_WORKSHOP` | the workshop switches on; compare the three modes | workshop, 19:00–21:30, with the results table |
 | 7 | `CAM_07_TOP` | the whole picture, lines and buffer shown, all results | all scenarios |
 

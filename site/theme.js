@@ -1,17 +1,8 @@
-/* GridLight Depot, motyw strony: ciemny (czarny, domyślny) albo jasny (biały).
- *
- * Ładuje się w <head> bez defer, żeby ustawić <html data-theme> przed pierwszym malowaniem
- * (bez mignięcia złego motywu). Kolejność wyboru:
- *   1. wybór z przycisku zapisany w localStorage,
- *   2. FOLLOW_SYSTEM = true: ustawienie systemu (prefers-color-scheme),
- *   3. ciemny.
- * Kolory obu motywów są w style.css (:root i :root[data-theme="light"]).
- */
 "use strict";
 
 (() => {
   const KEY = "gridlight-theme";
-  const FOLLOW_SYSTEM = false;   // true: bez zapisanego wyboru strona idzie za ustawieniem systemu
+  const FOLLOW_SYSTEM = false;
   const BAR = { dark: "#050607", light: "#ffffff" };
   const root = document.documentElement;
   const systemLight = matchMedia("(prefers-color-scheme: light)");
@@ -47,12 +38,11 @@
       const next = root.dataset.theme === "light" ? "dark" : "light";
       root.classList.add("theme-switching");
       apply(next);
-      try { localStorage.setItem(KEY, next); } catch { /* tryb prywatny: wybór działa do odświeżenia */ }
+      try { localStorage.setItem(KEY, next); } catch {  }
       setTimeout(() => root.classList.remove("theme-switching"), 300);
     });
   });
 
-  // bez zapisanego wyboru strona idzie za zmianą ustawienia systemu (tylko gdy FOLLOW_SYSTEM)
   systemLight.addEventListener("change", () => {
     if (FOLLOW_SYSTEM && !stored()) apply(preferred());
   });

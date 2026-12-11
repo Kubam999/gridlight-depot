@@ -1,15 +1,3 @@
-"""Przebiegi do trybu demo panelu na żywo: symulacja krok po kroku dla scenariuszy z
-params["scenariusze_demo"] (zwykła noc, warsztat, awaria czujnika), zanim stanowisko będzie gotowe.
-
-Każdy scenariusz to jeden plik data/demo/<nazwa>.json z trybami ctl (sterownik), s67 (bezpieczny stały
-podział) i s10 (stały 3×10 kW). Format opisuje controller/README.md. Pliki generuje tylko ten skrypt;
-test sprawdza, że są zgodne z rdzeniem.
-
-Ten sam skrypt zapisuje data/profil_budynku.json: profil godzinowy budynku, który laptop na stanowisku
-wczytuje do trybu bezpiecznego (decyzja z 25.11), bo na stanowisku nie ma 7 dni historii.
-
-Uruchom: python sim/demo.py    (zapisuje data/demo/*.json i data/profil_budynku.json)
-"""
 from __future__ import annotations
 
 import gridlight_sim as g
@@ -21,7 +9,6 @@ DEMO_MODES = ("ctl", "s67", "s10")
 
 
 def steps(mode: str, scenario: dict, p: dict) -> tuple[dict, list[dict]]:
-    """Wynik doby i kroki symulacji w jednostkach zajezdni (kW, kWh) i stanowiska (A)."""
     trace: list = []
     result = g.simulate(mode, scenario, p, trace=trace)
     scale = p["stanowisko"]["skala_kw_na_amper"]
@@ -47,7 +34,6 @@ def steps(mode: str, scenario: dict, p: dict) -> tuple[dict, list[dict]]:
 
 
 def demo(name: str, p: dict | None = None) -> dict:
-    """Zawartość pliku data/demo/<nazwa>.json dla scenariusza z params["scenariusze_demo"]."""
     p = p or g.load_params()
     z, c = p["zajezdnia"], p["sterownik"]
     scenario = p["scenariusze_demo"][name]
@@ -71,13 +57,11 @@ def demo(name: str, p: dict | None = None) -> dict:
 
 
 def all_demos(p: dict | None = None) -> dict:
-    """Wszystkie przebiegi demo: nazwa scenariusza → zawartość pliku."""
     p = p or g.load_params()
     return {name: demo(name, p) for name in g.scenarios(p, "scenariusze_demo")}
 
 
 def profile_file(p: dict | None = None) -> dict:
-    """Plik profilu dla laptopa na stanowisku: pobór budynku na każdą godzinę zegara, bez marginesu."""
     p = p or g.load_params()
     c = p["sterownik"]
     return {
@@ -95,7 +79,6 @@ def profile_file(p: dict | None = None) -> dict:
 
 
 def dump(data: dict) -> str:
-    """Tekst pliku generowanego (jeden krok symulacji = jedna linia)."""
     return g.to_json(data) + "\n"
 
 

@@ -1,56 +1,38 @@
-// GridLight Depot: konsola testowa stanowiska 12 V (ESP32-C3-Zero-M).
-//
-// To NIE jest docelowy firmware z docs/architektura.md (protokół JSON, fw_fallback, komendy laptopa).
-// Służy do uruchomienia sprzętu krok po kroku: oba czujniki ACS712, trzy kanały PWM,
-// wyłącznik główny, dioda alarmu, kalibracja kanałów i strażnik mocy z czujnika B.
-// Komendy wpisuje się w Monitorze portu szeregowego Arduino IDE (115200, "New Line").
-//
-// Płytka w Arduino IDE: "ESP32C3 Dev Module", USB CDC On Boot: Enabled.
-// Wgrywanie: przytrzymać BOOT, podłączyć USB-C, puścić BOOT; po wgraniu nacisnąć RESET.
-//
-// Liczby pochodzą z data/params.json (sekcja "stanowisko") i z docs/architektura.md
-// (piny, czujnik). C++ na płytce nie czyta pliku JSON, więc przy zmianie tam trzeba
-// zmienić też tutaj.
-
 #include <Arduino.h>
 
-// --- Piny (docs/architektura.md, "Piny ESP32-C3-Zero-M") ---
-const int PIN_ACS_A = 0;              // czujnik A: pomiar sterownika (przez dzielnik 10k/10k)
-const int PIN_ACS_B = 1;              // czujnik B: strażnik mocy "po stronie operatora"
-const int PIN_PWM[3] = {3, 4, 5};     // wyjścia 1, 2, 3 (autobusy)
-const int PIN_ALARM = 6;              // czerwona dioda alarmu przez 220 R
-const int PIN_MAIN = 7;               // wyłącznik główny biura i warsztatu (4. IRLZ44N)
-const int PIN_RGB = 10;               // wbudowana dioda RGB, tylko status
+const int PIN_ACS_A = 0;
+const int PIN_ACS_B = 1;
+const int PIN_PWM[3] = {3, 4, 5};
+const int PIN_ALARM = 6;
+const int PIN_MAIN = 7;
+const int PIN_RGB = 10;
 
-// --- Parametry (data/params.json -> stanowisko) ---
-const float LIMIT_A = 1.0;            // stanowisko.limit_a
-const float TRIP_AFTER_MS = 1000.0;   // stanowisko.wylaczenie_po_s * 1000
-const float MAX_SUM_A = 0.9;          // stanowisko.maks_suma_wyjsc_a (sprawdzane po kalibracji)
-const float SENSOR_OK_MIN_A = -0.2;   // docs/architektura.md, pole "ok" (propozycja)
+const float LIMIT_A = 1.0;
+const float TRIP_AFTER_MS = 1000.0;
+const float MAX_SUM_A = 0.9;
+const float SENSOR_OK_MIN_A = -0.2;
 const float SENSOR_OK_MAX_A = 1.6;
 
-// --- Czujnik i PWM (firmware/README.md) ---
-const float MV_PER_A = 185.0 / 2.0;   // ACS712-05: 185 mV/A, po dzielniku 10k/10k połowa
-const int PWM_HZ = 5000;              // ok. 5 kHz
-const int PWM_BITS = 10;              // 10 bit: 0..1023
+const float MV_PER_A = 185.0 / 2.0;
+const int PWM_HZ = 5000;
+const int PWM_BITS = 10;
 const int PWM_MAX = (1 << PWM_BITS) - 1;
-const int SAMPLES = 200;              // próbek na jeden odczyt (średnia z wielu okresów PWM)
-const int TARE_SAMPLES = 3000;        // próbek do tarowania zera
+const int SAMPLES = 200;
+const int TARE_SAMPLES = 3000;
 
-float zeroA_mV = 1250.0, zeroB_mV = 1250.0;   // nadpisywane przy tarowaniu
-float iA = 0, iB = 0;                         // ostatni odczyt [A]
-int dutyPct[3] = {0, 0, 0};                   // ustawione wypełnienie [%]
+float zeroA_mV = 1250.0, zeroB_mV = 1250.0;
+float iA = 0, iB = 0;
+int dutyPct[3] = {0, 0, 0};
 bool mainOn = false;
 bool alarmManual = false;
 bool tripped = false;
 bool streamOn = true;
-float calib_A[3] = {0, 0, 0};                 // prąd kanału przy wypełnieniu 100 % [A]
-unsigned long overSince = 0;                  // od kiedy B > limit (0 = nie)
+float calib_A[3] = {0, 0, 0};
+unsigned long overSince = 0;
 unsigned long lastPrint = 0;
 String line = "";
 
 void rgb(uint8_t r, uint8_t g, uint8_t b) {
-  // neopixelWrite działa w rdzeniu 2.x i 3.x (w 3.x to alias rgbLedWrite).
   neopixelWrite(PIN_RGB, r, g, b);
 }
 
@@ -98,7 +80,6 @@ void readSensors() {
 }
 
 void tare() {
-  // Zero obu czujników przy wyłączonych wyjściach (firmware/README.md).
   allOff();
   rgb(0, 0, 20);
   delay(300);
@@ -121,7 +102,6 @@ void trip() {
 }
 
 void guard() {
-  // Strażnik mocy: tylko czujnik B, niezależnie od czujnika A i od laptopa.
   if (tripped) return;
   if (iB > LIMIT_A) {
     if (overSince == 0) overSince = millis();
@@ -132,8 +112,6 @@ void guard() {
 }
 
 void calibrate() {
-  // Kalibracja kanałów: wypełnienie 100 % po kolei, wyłącznik główny wyłączony
-  // (docs/architektura.md, "Kolejność przy starcie", punkt 2).
   if (tripped) { Serial.println("Reset first (r)."); return; }
   Serial.println("CALIBRATION  main switch off, each channel 100 % for 2 s ...");
   allOff();
@@ -216,7 +194,6 @@ void handle(String cmd) {
 }
 
 void setup() {
-  // Najpierw wszystkie bramki w stan niski: tranzystory wyłączone.
   for (int k = 0; k < 3; k++) { pinMode(PIN_PWM[k], OUTPUT); digitalWrite(PIN_PWM[k], LOW); }
   pinMode(PIN_MAIN, OUTPUT);  digitalWrite(PIN_MAIN, LOW);
   pinMode(PIN_ALARM, OUTPUT); digitalWrite(PIN_ALARM, LOW);

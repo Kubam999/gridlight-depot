@@ -8,27 +8,22 @@
   <meta property="og:title" content="GridLight Depot">
   <meta property="og:description" content="A low-cost, open kit that lets a small depot charge electric buses on the grid connection it already has.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kubam999.github.io/gridlight-depot/site/">
+  <meta property="og:image" content="https://kubam999.github.io/gridlight-depot/site/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GridLight Depot: night depot scene with three buses charging under the contracted power line">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050607">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230a0f13%22/%3E%3Crect%20x%3D%225%22%20y%3D%229%22%20width%3D%2222%22%20height%3D%223%22%20fill%3D%22%233fd3e8%22/%3E%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23ffb224%22/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+  <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/fonts.css">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
   <script src="motion.js" defer></script>
 </head>
-<!--
-  Content rules (see site/README.md):
-  - All text lives in this file. All numbers come from the data files and are filled in by app.js:
-    <span data-value="params.zajezdnia.limit_przylacza_kw"></span>
-  - Sources: params (data/params.json), plan and survey (data/plan_referencyjny.json),
-    demo.<name> (data/demo/<name>.json), expected (data/expected_results.json).
-  - Places still to fill in have class="todo".
-  - Dark (default) and light theme: theme.js sets <html data-theme>, the colours are in style.css.
-  - Motion (section reveals, the hero scene) is in motion.js. The scene reads data/demo/*.json itself;
-    its captions are the data-text-* attributes of the figure.
--->
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
@@ -62,7 +57,6 @@
 
 <main id="main">
 
-<!-- 1. Hero -->
 <section class="hero" id="top">
   <div class="hero-top">
     <div>
@@ -75,7 +69,7 @@
     <p class="key-result">
       <strong>
         <span data-value="demo.warsztat.tryby.ctl.wynik.ready"></span> of
-        <span data-value="params.zajezdnia.autobusy"></span> buses fully charged by morning
+        <span data-value="params.zajezdnia.autobusy"></span> buses fully charged in one depot stay
       </strong>
       on a <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW connection.
       The depot never draws more than
@@ -85,8 +79,6 @@
     </p>
   </div>
 
-  <!-- Night depot scene. motion.js draws it and plays one stay at the depot, step by step,
-       from data/demo/<scenario>.json (controller mode). No numbers here: captions take them from the data. -->
   <figure class="scene" data-scene data-scene-source="warsztat" data-scene-mode="ctl"
           data-unit="kW"
           data-label-limit="Contracted power"
@@ -124,7 +116,6 @@
   </p>
 </section>
 
-<!-- 2. The problem -->
 <section class="band" id="problem">
   <h2>The problem</h2>
   <div class="columns">
@@ -276,7 +267,6 @@
   </ul>
 </section>
 
-<!-- 3. How it works -->
 <section class="band" id="how">
   <h2>How it works</h2>
   <p class="lead">GridLight does not add power. <span class="amber">It uses the power that the building leaves free.</span></p>
@@ -295,18 +285,15 @@
           </marker>
         </defs>
 
-        <!-- power lines -->
         <path class="diagram-power" d="M180 64 V100"/>
         <path class="diagram-power" d="M94 160 V200"/>
         <path class="diagram-power diagram-power-bus" d="M180 160 V310 M70 310 H290 M70 310 V338 M180 310 V338 M290 310 V338"/>
 
-        <!-- signal lines -->
         <path class="diagram-signal" d="M300 160 V198" marker-end="url(#arrow-signal)"/>
         <path class="diagram-signal" d="M300 260 V324" marker-end="url(#arrow-signal)"/>
         <text class="diagram-note" x="292" y="184" text-anchor="end">reads the meter</text>
         <text class="diagram-note" x="292" y="294" text-anchor="end">sets charger limits</text>
 
-        <!-- grid connection -->
         <g class="diagram-box">
           <rect x="80" y="10" width="200" height="54" rx="6"/>
           <text class="diagram-label" x="180" y="33" text-anchor="middle">Grid connection</text>
@@ -315,14 +302,12 @@
           </text>
         </g>
 
-        <!-- switchboard with meter -->
         <g class="diagram-box">
           <rect x="14" y="100" width="332" height="60" rx="6"/>
           <text class="diagram-label" x="180" y="126" text-anchor="middle">Switchboard with meter</text>
           <text class="diagram-sub" x="180" y="144" text-anchor="middle">measures the whole depot</text>
         </g>
 
-        <!-- office and workshop -->
         <g class="diagram-box">
           <rect x="14" y="200" width="160" height="60" rx="6"/>
           <text class="diagram-label" x="94" y="226" text-anchor="middle">Office and workshop</text>
@@ -332,7 +317,6 @@
           </text>
         </g>
 
-        <!-- controller -->
         <g class="diagram-box diagram-box-main">
           <rect x="186" y="200" width="160" height="60" rx="6"/>
           <text class="diagram-label" x="266" y="226" text-anchor="middle">GridLight controller</text>
@@ -341,7 +325,6 @@
           </text>
         </g>
 
-        <!-- chargers -->
         <rect class="diagram-group" x="10" y="326" width="340" height="80" rx="8"/>
         <g class="diagram-box">
           <rect x="22" y="338" width="96" height="56" rx="6"/>
@@ -422,7 +405,6 @@
   </div>
 </section>
 
-<!-- 4. Results -->
 <section class="band" id="results">
   <h2>Results</h2>
   <p>
@@ -666,7 +648,6 @@
   </div>
 </section>
 
-<!-- 5. What it costs -->
 <section class="band" id="cost">
   <h2>What it costs</h2>
   <p>
@@ -906,7 +887,6 @@
   </ul>
 </section>
 
-<!-- 6. 3D walkthrough -->
 <section class="band" id="walkthrough">
   <h2>3D walkthrough</h2>
   <p>An interactive 3D walkthrough of the project in seven stops.</p>
@@ -918,19 +898,19 @@
       It appears here on its own once <code>presentation/index.html</code> exists.
     </p>
   </div>
+  <p class="embed-open"><a href="../presentation/index.html" target="_blank" rel="noopener">Open the 3D walkthrough full screen</a></p>
 
   <ol class="stops">
     <li><strong>One connection, three electric buses.</strong> The whole depot and the gap between what full-power charging needs and what the connection allows.</li>
     <li><strong>Everything passes through one point.</strong> The operator's meter sees the office, the workshop and the chargers at once.</li>
     <li><strong>GridLight measures the whole depot.</strong> The controller at the main switchboard; the meter fails and safe mode takes over without stopping the charging.</li>
     <li><strong>Three chargers share what is left.</strong> Power to each bus follows the building's load, step by step.</li>
-    <li><strong>Every bus is ready by morning.</strong> The whole charging window played fast, with each battery filling up.</li>
+    <li><strong>Every bus is ready by the end of the stay.</strong> The whole charging window played fast, with each battery filling up.</li>
     <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
     <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
   </ol>
 </section>
 
-<!-- 7. The 12 V bench -->
 <section class="band" id="bench">
   <h2>The 12 V bench</h2>
   <p class="lead">The bench is a scale model, not a power device.</p>
@@ -1022,7 +1002,6 @@
   </div>
 </section>
 
-<!-- 8. Limits and next steps -->
 <section class="band" id="limits">
   <h2>Limits and next steps</h2>
 
@@ -1131,7 +1110,6 @@
   </ul>
 </section>
 
-<!-- 9. Team -->
 <section class="band" id="team">
   <h2>Team</h2>
   <ul class="team">
@@ -1165,7 +1143,6 @@
 
 </main>
 
-<!-- 10. Footer -->
 <footer class="site-footer">
   <p>License: <a href="../LICENSE">MIT</a></p>
 </footer>

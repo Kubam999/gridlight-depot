@@ -4,15 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridLight Depot walkthrough</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
-/* VOICE: calm engineering walkthrough, one finding per stop.
-   IDEA: a night-shift control room looking at its own depot.
-   PICTURE: the 3D depot fills the screen; light is the data (amber = power to buses, cyan = limit and controller, red = alarm).
-   COLOUR and TYPE: night navy ground, amber, cyan, red; Inter Tight titles, Inter text.
-   LAYOUT: full-bleed scene, story card bottom left, live panel right; stacked under the scene on narrow screens. */
 :root{color-scheme:dark;--bg:#0a1120;--panel:rgba(10,17,32,.86);--line:rgba(160,185,215,.22);--ink:#e9eff7;--quiet:#9fb0c6;--amber:#ffa53d;--cyan:#3fd8ff;--red:#ff4d3d;--warm:#ffd7a1}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -108,7 +101,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);min-height:30px}
   </div>
 </aside>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -120,20 +113,18 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
-// ---------- Konfiguracja. Podmiana modelu = podmiana pliku model/gridlight_depot.glb ----------
 const q = new URLSearchParams(location.search);
 const CONFIG = {
   model: q.get('model') || 'model/gridlight_depot.glb',
-  dataBases: ['data/', '../data/'],          // artefakt: data/ obok strony; repo: ../data/
+  dataBases: ['data/', '../data/'],
   scenarios: ['zwykla_noc', 'warsztat', 'awaria_czujnika'],
-  stepsPerSecond: 3,                          // tempo odtwarzania (kroki symulacji na sekundę)
-  transitionS: 2.4,                           // przejście między sąsiednimi kamerami
-  hopS: 0.9,                                  // przejście przez kamerę pośrednią
-  overlay: /^(POWER_LINE_|DATA_LINE_|BUFFER$)/,  // kolekcja OVERLAY z .blend, w .glb po nazwach
+  stepsPerSecond: 3,
+  transitionS: 2.4,
+  hopS: 0.9,
+  overlay: /^(POWER_LINE_|DATA_LINE_|BUFFER$)/,
   colors: {amber: 0xffa53d, cyan: 0x3fd8ff, red: 0xff4d3d, warm: 0xffd7a1},
 };
 const KIND_COLOR = {bus:'amber', charger:'amber', cable:'amber', feeder:'amber', main:'cyan', data:'cyan', grid:'cyan', controller:'cyan', alarm:'red', workshop:'warm', office:'warm'};
-// siła świecenia: materiały EM_ z pliku (mnożnik do ich własnej siły) i materiały zastępcze z kodu
 const GAIN_NATIVE = {bus:1, charger:1, cable:1, feeder:1, main:1, data:1, grid:1, controller:1, alarm:1, workshop:1, office:1};
 const GAIN_FALLBACK = {bus:.1, charger:1.6, cable:2, feeder:2, main:2, data:1.6, grid:1.6, controller:1.3, alarm:2.4, workshop:.45, office:1};
 const BASE_COLOR = {GROUND:0x23272e, FENCE:0x7b838c, GATE:0x7b838c, BUILDING_OFFICE:0xb4bac1, WORKSHOP:0x8a95a1, WORKSHOP_DOOR:0x5a636d, MAIN_SWITCHBOARD:0xc7ccd2, BUFFER:0xd6dbe1, BUS:0xc3c9cf, CHARGER:0x3a4048, CONTROLLER:0xe3e7ea, GRID_BOX:0x9aa3ad};
@@ -144,12 +135,11 @@ const num = x => Number.isInteger(x) ? String(x) : (Math.round(x * 100) / 100).t
 
 async function getJSON(path) {
   for (const b of CONFIG.dataBases) {
-    try { const r = await fetch(b + path); if (r.ok) return await r.json(); } catch (e) { /* następna ścieżka */ }
+    try { const r = await fetch(b + path); if (r.ok) return await r.json(); } catch (e) {}
   }
   throw new Error('Cannot load ' + path + '. Open the page through a web server, not as a file.');
 }
 
-// ---------- Scena ----------
 const view = $('view');
 const renderer = new THREE.WebGLRenderer({antialias: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -171,7 +161,7 @@ const controls = new OrbitControls(cam, renderer.domElement); controls.enabled =
 
 let P, D, root, POSES = [], designFov = 32, bindings = [], labels = {}, STOPS = [];
 const S = {stop: 0, scenario: 'zwykla_noc', mode: 'ctl', step: 0, playing: false, playTo: null, acc: 0, overlay: false, buffer: false, free: false};
-const glow = {};            // bieżąca (wygładzona) jasność dla każdego klucza
+const glow = {};
 let red = {main: false, grid: false};
 
 function resize() {
@@ -179,18 +169,16 @@ function resize() {
   renderer.setSize(w, h); composer.setSize(w, h); labelRenderer.setSize(w, h);
   cam.aspect = w / h; applyFov();
 }
-function applyFov() { // stała szerokość kadru z Blendera (16:9) także na węższych ekranach
+function applyFov() {
   const a = cam.aspect, k = 16 / 9;
   cam.fov = a >= k ? designFov : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(designFov) / 2) * k / a));
   cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 
-// ---------- Model ----------
 function prepareModel(gltf) {
   root = gltf.scene; scene.add(root);
   const top = o => { while (o.parent && o.parent !== root) o = o.parent; return o; };
-  // materiały zastępcze tylko tam, gdzie w pliku nie ma prawdziwych
   root.traverse(m => {
     if (!m.isMesh) return;
     const t = top(m).name, key = Object.keys(BASE_COLOR).find(k => t === k || t.startsWith(k + '_'));
@@ -199,7 +187,6 @@ function prepareModel(gltf) {
       : mt);
     m.material = Array.isArray(m.material) ? mats : mats[0];
   });
-  // kamery CAM_01 … CAM_07
   root.updateMatrixWorld(true);
   const firstPersp = gltf.cameras.find(c => c.isPerspectiveCamera);
   if (firstPersp) designFov = firstPersp.fov;
@@ -207,7 +194,7 @@ function prepareModel(gltf) {
     const c = findByPrefix('CAM_' + String(k).padStart(2, '0'));
     if (!c) { POSES.push(null); continue; }
     const p = new THREE.Vector3(), qt = new THREE.Quaternion(); c.matrixWorld.decompose(p, qt, new THREE.Vector3());
-    if (c.isOrthographicCamera) { // widok z góry: kamera perspektywiczna z takim samym kadrem
+    if (c.isOrthographicCamera) {
       const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(qt);
       const target = p.clone().addScaledVector(dir, -p.y / dir.y);
       const h = c.top / Math.tan(THREE.MathUtils.degToRad(designFov) / 2);
@@ -215,7 +202,6 @@ function prepareModel(gltf) {
     }
     POSES.push({p, q: qt, name: c.name});
   }
-  // lampy placu z pliku (LAMP_*); bez nich dwa światła zastępcze nad placem
   const lamps = [];
   root.traverse(o => { if (/^LAMP_/.test(o.name)) lamps.push(o); });
   const gb = new THREE.Box3().setFromObject(findByPrefix('GROUND') || root);
@@ -257,7 +243,6 @@ function bindGlow() {
   if (!bindings.some(b => b.kind === 'alarm')) bindings.push({kind: 'alarm', viaController: true, mats: []});
 }
 
-// ---------- Podpisy (liczby z params.json, wartości bieżące z data/demo) ----------
 function makeLabels() {
   const z = P.zajezdnia, st = P.sterownik, n = z.autobusy;
   const add = (obj, html, cls = '') => {
@@ -276,7 +261,6 @@ function makeLabels() {
   for (let i = 0; i < n; i++) { add(`CHARGER_${i + 1}`, ''); add(`BUS_${i + 1}`, ''); }
 }
 
-// ---------- Przystanki (scenariusz prezentacji) ----------
 function makeStops() {
   const z = P.zajezdnia, t = P.tydzien, st = P.sterownik, n = z.autobusy, out = z.maks_na_wyjscie_kw;
   const arr = t.przyjazd_h, wf = t.warsztat_od_h, wh = z.skok_warsztatu_h;
@@ -295,7 +279,7 @@ function makeStops() {
       text: `A meter at the main switchboard reads the total draw and the controller gives the chargers what is left under its ${num(st.nastawa_kw)} kW setpoint. Watch ${hm(fail)}: the meter fails, the controller falls back to the building's usual profile plus a ${num(st.margines_bezpieczny_kw)} kW margin and raises an alarm. Charging continues.`},
     {title: 'Three chargers share what is left', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: hm(arr + 2), overlay: true, labels: chargers,
       text: `On a normal night the office takes ${num(k0.budynek_kw)} kW, so each charger gets ${num(k0.moc_kw[0])} kW. Nothing is fixed: when the building takes more, the chargers get less, and the other way round.`},
-    {title: 'Every bus is ready by morning', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: 'END', overlay: false, labels: buses, fast: 4,
+    {title: 'Every bus is ready by the end of the stay', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: 'END', overlay: false, labels: buses, fast: 4,
       text: `Each bus needs ${num(z.potrzeba_kwh_na_autobus)} kWh a day. Charging runs from ${hm(arr)} to ${hm(t.wyjazd_h)} and again in the midday break, ${hm(t.przerwa_od_h)} to ${hm(t.przerwa_do_h)}.`},
     {title: `The workshop switches on at ${hm(wf)}`, scenario: 'warsztat', mode: 'ctl', from: hm(wf), to: hm(wf + wh + .5), overlay: false, labels: ['WORKSHOP', ...chargers], table: 'warsztat',
       text: `For ${num(wh)} hours the workshop adds ${num(z.skok_warsztatu_kw)} kW and GridLight cuts each charger to ${num(k0w.moc_kw[0])} kW to stay at ${num(st.nastawa_kw)} kW. Switch the mode in the live panel: a fixed split goes over the limit, a split sized for the worst case leaves the buses short.`},
@@ -315,7 +299,7 @@ const SCN_NAMES = () => {
 
 function resultsTable(which) {
   const M = MODE_NAMES(), N = SCN_NAMES(), n = P.zajezdnia.autobusy, lim = D.zwykla_noc.limit_kw, modes = ['ctl', 's10', 's67'];
-  if (which === 'all') { // macierz: scenariusze × tryby, w komórce gotowe autobusy i godziny ponad limitem
+  if (which === 'all') {
     const cell = w => `<td class="${w.ready < n || w.przekroczenie_h > 0 ? 'bad' : 'good'}">${w.ready}/${n}${w.przekroczenie_h > 0 ? ` · ${num(w.przekroczenie_h)} h over` : ''}</td>`;
     const short = {ctl: 'GridLight', s10: M.s10.replace('Fixed ', ''), s67: M.s67.replace('Fixed ', '').replace(' (worst case)', '')};
     return `<table><thead><tr><th>Buses ready</th>${modes.map(m => `<th>${short[m]}</th>`).join('')}</tr></thead><tbody>${CONFIG.scenarios.map(s => `<tr><td>${N[s]}</td>${modes.map(m => cell(D[s].tryby[m].wynik)).join('')}</tr>`).join('')}</tbody></table>`;
@@ -327,7 +311,6 @@ function resultsTable(which) {
   return `<table><thead><tr><th>Mode</th><th>Peak</th><th>Over ${num(lim)} kW</th><th>Buses ready</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-// ---------- Czas i tryb ----------
 const kroki = () => D[S.scenario].tryby[S.mode].kroki;
 const idxOf = (scn, hhmm) => { const k = D[scn].tryby.ctl.kroki; if (hhmm === 'END') return k.length - 1; const i = k.findIndex(s => s.godzina === hhmm); return i < 0 ? 0 : i; };
 function setScenario(s, keepStep) { S.scenario = s; $('scn').value = s; const k = kroki(); $('tl').max = k.length - 1; if (!keepStep) S.step = 0; S.step = Math.min(S.step, k.length - 1); }
@@ -353,8 +336,7 @@ function goStop(i) {
   if (S.free) toggleFree(false);
 }
 
-// ---------- Przelot kamery ----------
-let flight = [];   // kolejka odcinków {a, b, dur, t}
+let flight = [];
 function queueFlight(from, to) {
   if (!POSES[to]) return;
   const start = {p: cam.position.clone(), q: cam.quaternion.clone()};
@@ -378,7 +360,6 @@ function toggleFree(on = !S.free) {
   else if (POSES[S.stop]) queueFlight(S.stop, S.stop), flight[0].dur = 1;
 }
 
-// ---------- Światło z danych ----------
 function targets(s, time) {
   const z = P.zajezdnia, out = z.maks_na_wyjscie_kw, lim = D[S.scenario].limit_kw, T = {};
   const ctlOn = s.stan != null, tripped = s.wylaczenie || s.stan === 'tripped';
@@ -413,7 +394,6 @@ function applyGlow(T, dt) {
   }
 }
 
-// ---------- Panel ----------
 function renderPanel(s) {
   const z = P.zajezdnia, d = D[S.scenario], need = d.potrzeba_kwh_na_pojazd, lim = d.limit_kw;
   $('clk').textContent = s.godzina; $('tl').value = S.step;
@@ -437,7 +417,6 @@ function renderPanel(s) {
   });
 }
 
-// ---------- Pętla ----------
 const clock = new THREE.Clock();
 let lastPanel = '';
 function frame() {
@@ -457,11 +436,10 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-// ---------- Start ----------
 async function loadModel(loader) {
   const prog = e => { if (e.total) $('sx').textContent = `Loading the model: ${Math.round(e.loaded / e.total * 100)}%`; };
   try { return await loader.loadAsync(CONFIG.model, prog); }
-  catch (e) { // podgląd jako artefakt na claude.ai: .glb leży tam jako zasób, a model/source.json podaje jego adres
+  catch (e) {
     const r = await fetch('model/source.json').catch(() => null);
     if (!r || !r.ok) throw e;
     return await loader.loadAsync((await r.json()).url, prog);

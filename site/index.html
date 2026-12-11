@@ -160,20 +160,65 @@
   </div>
 
   <h3>What operators told us</h3>
-  <p class="note">Answers from our survey, summarised without names.</p>
+  <p class="note">
+    We wrote to and called municipalities that bought electric school buses in a national programme,
+    municipalities that still run diesel school transport, and city bus operators.
+    Answers are summarised without names. Each share counts only those who answered that question.
+  </p>
   <ul>
     <li>
-      Operators that already run electric vehicles had to build a new grid connection or raise their contracted power.
+      <strong>Distance.</strong>
+      <span data-value="params.ankiety.gminy_do_100_km.0"></span> of
+      <span data-value="params.ankiety.gminy_do_100_km.1"></span> municipalities with an electric school bus
+      drive up to <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day,
+      the same distance as our reference depot.
+      The longest routes are <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span>
+      and <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.1"></span>&nbsp;km.
+      See <a href="#limits">Limits and next steps</a>.
+    </li>
+    <li>
+      <strong>Charging.</strong>
+      <span data-value="params.ankiety.ladowanie_takze_w_dzien.0"></span> of
+      <span data-value="params.ankiety.ladowanie_takze_w_dzien.1"></span> operators with electric buses
+      charge during the day as well as at night, between runs or whenever the bus is at the depot.
+    </li>
+    <li>
+      <strong>Connection.</strong>
+      All <span data-value="params.ankiety.zmiana_przylacza.1"></span> operators who answered this question
+      had to raise their contracted power or build a new connection for the chargers.
       It took them from <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span>
       to <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
+      One municipality faced about <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months
+      for more power at its office and built a separate connection at the school instead,
+      next to a transformer, in about <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> months.
+      Not every depot has a transformer next door.
+      One city operator told us its upgrade went quickly.
     </li>
-    <li>Buses charge at night and during the midday break.</li>
-    <li>School transport is often contracted by municipalities to private carriers through tenders.</li>
     <li>
-      School buses drive from <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span>
-      to <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.1"></span>&nbsp;km a day.
-      That is more than the <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km in our reference depot.
-      See <a href="#limits">Limits and next steps</a>.
+      <strong>Winter.</strong>
+      <span data-value="params.ankiety.zima_brakuje_zasiegu.0"></span> of
+      <span data-value="params.ankiety.zima_brakuje_zasiegu.1"></span> operators with electric buses
+      say the range is not enough in winter.
+      The only exception heats its buses with oil.
+    </li>
+    <li>
+      <strong>Measured consumption.</strong>
+      A city operator sent us monthly meter data for two electric buses over several years.
+      Their yearly average was from <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.0"></span>
+      to <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.1"></span>&nbsp;kWh/km,
+      about <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.0"></span> to
+      <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.1"></span>&nbsp;kWh per bus a day.
+      Our reference depot assumes <span data-value="params.zajezdnia.zuzycie_kwh_km"></span>&nbsp;kWh/km
+      and <span data-value="plan.rano.potrzeba_kwh_na_pojazd"></span>&nbsp;kWh a day,
+      so this assumption is not optimistic.
+    </li>
+    <li>
+      <strong>Who owns the buses.</strong>
+      In <span data-value="params.ankiety.dowoz_u_przewoznika.0"></span> of
+      <span data-value="params.ankiety.dowoz_u_przewoznika.1"></span> municipalities with diesel school transport,
+      a private carrier chosen in a tender drives the children.
+      For them the buyer of a kit is the carrier, not the municipality.
+      One of them runs the tender every year, which makes it hard for a carrier to invest in an electric bus.
     </li>
   </ul>
 </section>
@@ -932,9 +977,9 @@
   <ul class="limits">
     <li>
       <strong>Longer routes.</strong>
-      Our reference depot assumes <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day per bus.
-      School buses in our survey drive from
-      <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span> to
+      Our reference depot assumes <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day per bus,
+      like most school buses in our survey. Some routes are longer:
+      <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span> and
       <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.1"></span>&nbsp;km.
       At <span data-value="survey.0.przebieg_km"></span>&nbsp;km a day, on the same
       <span data-value="survey.0.plan.wejscie.moc_przylacza_kw"></span>&nbsp;kW connection,
@@ -1020,7 +1065,7 @@
 
   <h3>Next steps</h3>
   <ul class="next-steps">
-    <li>Replace the working assumptions with data from operators: distances, timetables and connection ratings.</li>
+    <li>Replace the remaining working assumptions with operator data: timetables, connection ratings and winter consumption of buses with electric heating.</li>
     <li>Confirm the installation, cabling and buffer prices with quotes from installers.</li>
     <li>
       Control real chargers over OCPP&nbsp;<span data-value="params.ladowarka.ocpp"></span>

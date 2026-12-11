@@ -371,9 +371,16 @@ def test_command_line_json_prints_the_reference_plan(monkeypatch, capsys):
 
 
 def test_survey_numbers_are_ranges():
-    # dane zbiorcze z ankiet: tylko zakresy [od, do], bez nazw firm i gmin
+    # dane zbiorcze z ankiet: tylko pary, zakres [od, do] albo udział [ile, z ilu], bez nazw firm i gmin
     for key, value in g.scenarios(P, "ankiety").items():
         assert len(value) == 2 and 0 < value[0] <= value[1], key
+
+
+def test_survey_distance_band_is_the_reference_distance():
+    # ankieta pytała o przedział „do 100 km”, a strona pisze ten próg jako zajezdnia.przebieg_km
+    assert Z["przebieg_km"] == 100
+    a = P["ankiety"]
+    assert a["gminy_do_100_km"][0] > a["gminy_do_100_km"][1] / 2    # strona: „most school buses”
 
 
 # ---------------------------------------------------------------- demo

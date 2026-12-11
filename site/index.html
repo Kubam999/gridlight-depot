@@ -5,9 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GridLight Depot</title>
   <meta name="description" content="A low-cost, open kit that lets a small depot charge electric buses on the grid connection it already has.">
-  <link rel="icon" href="data:,">
+  <meta property="og:title" content="GridLight Depot">
+  <meta property="og:description" content="A low-cost, open kit that lets a small depot charge electric buses on the grid connection it already has.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#050607">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230a0f13%22/%3E%3Crect%20x%3D%225%22%20y%3D%229%22%20width%3D%2222%22%20height%3D%223%22%20fill%3D%22%233fd3e8%22/%3E%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23ffb224%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
+  <script src="motion.js" defer></script>
 </head>
 <!--
   Content rules (see site/README.md):
@@ -16,13 +25,16 @@
   - Sources: params (data/params.json), plan and survey (data/plan_referencyjny.json),
     demo.<name> (data/demo/<name>.json), expected (data/expected_results.json).
   - Places still to fill in have class="todo".
+  - Dark (default) and light theme: theme.js sets <html data-theme>, the colours are in style.css.
+  - Motion (section reveals, the hero scene) is in motion.js. The scene reads data/demo/*.json itself;
+    its captions are the data-text-* attributes of the figure.
 -->
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-header">
-  <a class="site-name" href="#top">GridLight Depot</a>
+  <a class="site-name" href="#top"><i aria-hidden="true"></i>GridLight Depot</a>
   <nav aria-label="Sections">
     <ul>
       <li><a href="#problem">Problem</a></li>
@@ -35,6 +47,12 @@
       <li><a href="#team">Team</a></li>
     </ul>
   </nav>
+  <button class="theme-toggle" type="button" data-theme-toggle
+          data-label-dark="Switch to dark mode" data-label-light="Switch to light mode"
+          aria-label="Switch to light mode">
+    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
 </header>
 
 <p class="data-error" id="data-error" role="alert" hidden>
@@ -46,22 +64,57 @@
 
 <!-- 1. Hero -->
 <section class="hero" id="top">
-  <p class="eyebrow">WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transition (SDG 7)</p>
-  <h1>GridLight Depot</h1>
-  <p class="lead">
-    A low-cost, open kit that lets a small depot charge electric buses on the grid connection it already has.
-  </p>
-  <p class="key-result">
-    <strong>
-      <span data-value="demo.warsztat.tryby.ctl.wynik.ready"></span> of
-      <span data-value="params.zajezdnia.autobusy"></span> buses fully charged by morning
-    </strong>
-    on a <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW connection.
-    The depot never draws more than
-    <span data-value="demo.warsztat.tryby.ctl.wynik.peak_kw"></span>&nbsp;kW,
-    even on the evening when the workshop adds
-    <span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW.
-  </p>
+  <div class="hero-top">
+    <div>
+      <p class="eyebrow">WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transition (SDG 7)</p>
+      <h1>GridLight Depot</h1>
+      <p class="lead">
+        A low-cost, open kit that lets a small depot charge electric buses on the grid connection it already has.
+      </p>
+    </div>
+    <p class="key-result">
+      <strong>
+        <span data-value="demo.warsztat.tryby.ctl.wynik.ready"></span> of
+        <span data-value="params.zajezdnia.autobusy"></span> buses fully charged by morning
+      </strong>
+      on a <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW connection.
+      The depot never draws more than
+      <span data-value="demo.warsztat.tryby.ctl.wynik.peak_kw"></span>&nbsp;kW,
+      even on the evening when the workshop adds
+      <span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW.
+    </p>
+  </div>
+
+  <!-- Night depot scene. motion.js draws it and plays one stay at the depot, step by step,
+       from data/demo/<scenario>.json (controller mode). No numbers here: captions take them from the data. -->
+  <figure class="scene" data-scene data-scene-source="warsztat" data-scene-mode="ctl"
+          data-unit="kW"
+          data-label-limit="Contracted power"
+          data-label-building="Office and workshop"
+          data-text-clock-away="On the routes"
+          data-text-away="The buses are on their routes."
+          data-text-charging="The chargers share the free power: {kw} kW each."
+          data-text-workshop="The workshop is running: each charger gets {kw} kW."
+          data-text-safe="Sensor down. The controller assumes the building draws {building} kW, so each charger gets {kw} kW."
+          data-text-full="Every bus is full."
+          data-text-safe-full="Every bus is full. The controller is still in safe mode."
+          data-label-play="Play" data-label-pause="Pause"
+          aria-label="Animated scene from the simulation: the buses charging through one stay at the depot">
+    <div class="readout">
+      <span class="clk" data-scene-clock></span>
+      <span class="evt" data-scene-event></span>
+      <span class="alarm" data-scene-alarm hidden>Safe mode, alarm on</span>
+      <span class="kw"><b data-scene-draw></b> kW of <span data-value="params.zajezdnia.limit_przylacza_kw"></span> kW</span>
+    </div>
+    <div class="scene-ctl" role="group" aria-label="Scenario played in the scene">
+      <button type="button" data-scene-scenario="zwykla_noc">Normal night</button>
+      <button type="button" data-scene-scenario="warsztat">Workshop evening</button>
+      <button type="button" data-scene-scenario="awaria_czujnika">Sensor failure</button>
+      <button type="button" data-scene-play>Pause</button>
+    </div>
+    <svg viewBox="0 0 1200 430" aria-hidden="true"></svg>
+  </figure>
+
   <p class="note">
     Simulation of our reference depot:
     <span data-value="params.zajezdnia.autobusy"></span> school buses,
@@ -72,7 +125,7 @@
 </section>
 
 <!-- 2. The problem -->
-<section id="problem">
+<section class="band" id="problem">
   <h2>The problem</h2>
   <div class="columns">
     <div>
@@ -165,7 +218,7 @@
     municipalities that still run diesel school transport, and city bus operators.
     Answers are summarised without names. Each share counts only those who answered that question.
   </p>
-  <ul>
+  <ul class="findings">
     <li>
       <strong>Distance.</strong>
       <span data-value="params.ankiety.gminy_do_100_km.0"></span> of
@@ -224,9 +277,9 @@
 </section>
 
 <!-- 3. How it works -->
-<section id="how">
+<section class="band" id="how">
   <h2>How it works</h2>
-  <p class="lead">GridLight does not add power. It uses the power that the building leaves free.</p>
+  <p class="lead">GridLight does not add power. <span class="amber">It uses the power that the building leaves free.</span></p>
 
   <div class="columns columns-diagram">
     <figure class="diagram">
@@ -245,7 +298,7 @@
         <!-- power lines -->
         <path class="diagram-power" d="M180 64 V100"/>
         <path class="diagram-power" d="M94 160 V200"/>
-        <path class="diagram-power" d="M180 160 V310 M70 310 H290 M70 310 V338 M180 310 V338 M290 310 V338"/>
+        <path class="diagram-power diagram-power-bus" d="M180 160 V310 M70 310 H290 M70 310 V338 M180 310 V338 M290 310 V338"/>
 
         <!-- signal lines -->
         <path class="diagram-signal" d="M300 160 V198" marker-end="url(#arrow-signal)"/>
@@ -370,7 +423,7 @@
 </section>
 
 <!-- 4. Results -->
-<section id="results">
+<section class="band" id="results">
   <h2>Results</h2>
   <p>
     All results come from one simulation, <code>sim/gridlight_sim.py</code>,
@@ -614,7 +667,7 @@
 </section>
 
 <!-- 5. What it costs -->
-<section id="cost">
+<section class="band" id="cost">
   <h2>What it costs</h2>
   <p>
     The planner, <code>sim/planer.py</code>, compares the paths a depot can take so that all
@@ -854,7 +907,7 @@
 </section>
 
 <!-- 6. 3D walkthrough -->
-<section id="walkthrough">
+<section class="band" id="walkthrough">
   <h2>3D walkthrough</h2>
   <p>An interactive 3D walkthrough of the project in seven stops.</p>
 
@@ -878,7 +931,7 @@
 </section>
 
 <!-- 7. The 12 V bench -->
-<section id="bench">
+<section class="band" id="bench">
   <h2>The 12 V bench</h2>
   <p class="lead">The bench is a scale model, not a power device.</p>
   <div class="columns">
@@ -970,7 +1023,7 @@
 </section>
 
 <!-- 8. Limits and next steps -->
-<section id="limits">
+<section class="band" id="limits">
   <h2>Limits and next steps</h2>
 
   <h3>Where the model stops working</h3>
@@ -1079,7 +1132,7 @@
 </section>
 
 <!-- 9. Team -->
-<section id="team">
+<section class="band" id="team">
   <h2>Team</h2>
   <ul class="team">
     <li>
@@ -1114,10 +1167,6 @@
 
 <!-- 10. Footer -->
 <footer class="site-footer">
-  <p>
-    Source code:
-    <a href="https://github.com/Kubam999/gridlight-depot">github.com/Kubam999/gridlight-depot</a>
-  </p>
   <p>License: <a href="../LICENSE">MIT</a></p>
 </footer>
 

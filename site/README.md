@@ -26,7 +26,7 @@ Po publikacji sprawdź:
 1. Adres główny przekierowuje na `…/site/` i widać liczby (w konsoli `document.documentElement.dataset.state` daje `"ready"`).
 2. Scena w hero gra, przyciski scenariuszy działają.
 3. Wykresy w sekcji Results są narysowane.
-4. Ramka 3D w sekcji 3D walkthrough ładuje model (three.js przychodzi z `cdn.jsdelivr.net`).
+4. Ramka 3D w sekcji 3D walkthrough ładuje model (three.js leży w repo, w `presentation/vendor/three/`).
 5. Link „MIT” w stopce otwiera licencję.
 6. Na telefonie strona nie przewija się w poziomie.
 
@@ -40,11 +40,12 @@ Stopka nie ma linku do repozytorium, bo repo było prywatne. Gdy stanie się pub
 | `style.css` | cały wygląd; kolory, czcionki i odstępy to zmienne w `:root` | wygląd |
 | `app.js` | wczytanie danych, wstawianie liczb, rysowanie wykresów, osadzenie strony 3D | logika |
 | `theme.js` | motyw ciemny (domyślny) albo jasny: przycisk w nagłówku, wybór zapamiętany w `localStorage` | wygląd |
+| `print` w `style.css` | wersja do druku i PDF (Ctrl+P): jasne tło, bez nawigacji, sceny i ramki 3D | wygląd |
 | `motion.js` | ruch: pojawianie się bloków przy przewijaniu, bieżąca sekcja w nawigacji, scena zajezdni w hero | wygląd |
 
 Wygląd da się zmienić w samym `style.css`. Wykresy i schemat też biorą z niego kolory i rozmiary (klasy `.chart-*` i `.diagram-*`, zmienna `--chart-height`, rozmiar czcionki `.chart-plot`).
 
-Kolory znaczą to samo co w prezentacji 3D: bursztyn (`--amber`) to moc do autobusów, cyjan (`--cyan`) to limit przyłącza i sterownik, czerwień (`--red`) to przekroczenie. Są dwa motywy: ciemny (czarny, domyślny) i jasny (biały). Kolory obu są w `style.css` (`:root` i `:root[data-theme="light"]`), a przełącza je `theme.js`, który zapamiętuje wybór. Żeby bez zapisanego wyboru strona szła za ustawieniem systemu (`prefers-color-scheme`), ustaw `FOLLOW_SYSTEM = true` w `theme.js`. Czcionki Barlow i Barlow Condensed ładują się z Google Fonts; bez sieci strona używa czcionki systemowej.
+Kolory znaczą to samo co w prezentacji 3D: bursztyn (`--amber`) to moc do autobusów, cyjan (`--cyan`) to limit przyłącza i sterownik, czerwień (`--red`) to przekroczenie. Są dwa motywy: ciemny (czarny, domyślny) i jasny (biały). Kolory obu są w `style.css` (`:root` i `:root[data-theme="light"]`), a przełącza je `theme.js`, który zapamiętuje wybór. Żeby bez zapisanego wyboru strona szła za ustawieniem systemu (`prefers-color-scheme`), ustaw `FOLLOW_SYSTEM = true` w `theme.js`. Czcionki Barlow i Barlow Condensed leżą w `site/fonts/` (licencja SIL OFL), bez zewnętrznych serwerów.
 
 ## Scena w hero i ruch
 

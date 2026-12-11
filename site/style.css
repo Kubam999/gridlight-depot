@@ -1179,6 +1179,11 @@ tr.fails-task td[data-value] {
   overflow: hidden;
 }
 
+.embed-open {
+  margin: -12px 0 24px;
+  font-size: var(--font-size-small);
+}
+
 .embed iframe {
   position: absolute;
   inset: 0;
@@ -1330,7 +1335,7 @@ tr.fails-task td[data-value] {
 }
 
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .columns,
   .columns-diagram,
   .hero-top,
@@ -1370,9 +1375,29 @@ tr.fails-task td[data-value] {
   }
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
   html {
     scroll-padding-top: 12px;
+  }
+
+  :root {
+    --chart-height: 10.5rem;
+  }
+
+  .chart-grid {
+    gap: 12px;
+  }
+
+  .chart {
+    padding: 12px 10px 8px;
+  }
+
+  .chart figcaption strong {
+    font-size: 19px;
+  }
+
+  .embed {
+    height: min(78svh, 40rem);
   }
 
   .site-header {
@@ -1405,7 +1430,45 @@ tr.fails-task td[data-value] {
   }
 }
 
+@page {
+  margin: 14mm 14mm 16mm;
+}
+
 @media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff;
+    --bg2: #f4f6f8;
+    --line: #dfe4e8;
+    --line-strong: #b9c2c9;
+    --ink: #000;
+    --mute: #4a555e;
+    --dim: #5d6872;
+    --amber: #a95a00;
+    --cyan: #006f84;
+    --red: #c4271d;
+    --red-deep: #fbe1de;
+    --build: #b9c2c9;
+    --shadow: transparent;
+    --font-size-base: 10.5pt;
+    --font-size-small: 9.5pt;
+    --font-size-h1: 34pt;
+    --font-size-h2: 18pt;
+    --font-size-h3: 12.5pt;
+    --line-height: 1.45;
+    --gutter: 0;
+    --band: 14pt;
+    --text-width: none;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    animation: none !important;
+    transition: none !important;
+  }
+
   .rv,
   .steps.rv li {
     opacity: 1;
@@ -1414,5 +1477,102 @@ tr.fails-task td[data-value] {
 
   .wipe .chart-plot svg {
     clip-path: none;
+  }
+
+  .site-header,
+  .skip-link,
+  .theme-toggle,
+  .scene,
+  .embed,
+  .embed-open,
+  .chart-tip,
+  .todo,
+  .data-error {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  .band,
+  .hero {
+    border-top: 1px solid var(--line);
+  }
+
+  .hero {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  table,
+  figure,
+  .chart,
+  .diagram,
+  .facts,
+  .findings li,
+  .limits > *,
+  .modes > *,
+  tr {
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
+    margin: 10pt 0 12pt;
+  }
+
+  .costs,
+  .results,
+  .scale {
+    min-width: 0;
+  }
+
+  table {
+    font-size: 8.5pt;
+  }
+
+  thead th {
+    font-size: 8pt;
+  }
+
+  th,
+  td {
+    padding: 4pt 6pt;
+  }
+
+  tr.group th {
+    padding-top: 6pt;
+    font-size: 10.5pt;
+  }
+
+  caption {
+    padding: 6pt 6pt 4pt;
+  }
+
+  .chart-grid {
+    gap: 8pt;
+  }
+
+  h3 {
+    margin-top: 16pt;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site-footer::after {
+    content: "Interactive version with the live scene and the 3D walkthrough: kubam999.github.io/gridlight-depot";
+    display: block;
+    margin-top: 6pt;
+    color: var(--mute);
   }
 }

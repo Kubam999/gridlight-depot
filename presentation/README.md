@@ -1,6 +1,6 @@
 # 3D walkthrough of the reference depot
 
-A web page (three.js) that flies through the 3D model of the reference depot in seven stops and lights the model with the simulation results from `data/demo/*.json`. Numbers in captions come from `data/params.json`; nothing is typed into the page.
+A web page (three.js 0.170, bundled in `vendor/three/`, MIT) that flies through the 3D model of the reference depot in seven stops and lights the model with the simulation results from `data/demo/*.json`. Numbers in captions come from `data/params.json`; nothing is typed into the page.
 
 ## Run it
 

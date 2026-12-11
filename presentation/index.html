@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridLight Depot walkthrough</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#0a1120;--panel:rgba(10,17,32,.86);--line:rgba(160,185,215,.22);--ink:#e9eff7;--quiet:#9fb0c6;--amber:#ffa53d;--cyan:#3fd8ff;--red:#ff4d3d;--warm:#ffd7a1}
 *{box-sizing:border-box;min-width:0}
@@ -103,7 +101,7 @@ input[type=range]{width:100%;accent-color:var(--cyan);min-height:30px}
   </div>
 </aside>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';

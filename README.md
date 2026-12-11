@@ -15,13 +15,13 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 | `sim/sensitivity.py` | which assumption moves the result most | working, tested |
 | `sim/test_sim.py`, `sim/test_planer.py`, `sim/test_site.py` | tests of the core, of the planner and demo data, and of the project page | `pytest -q` in `sim/` |
 | `data/expected_results.json`, `data/demo/`, `data/profil_budynku.json`, `data/plan_referencyjny.json` | generated files, see below | do not edit by hand |
-| `site/` | project page: all text in `index.html`, all numbers filled in from the data files (`site/README.md`) | content complete, design to polish |
+| `site/` | project page: all text in `index.html`, all numbers filled in from the data files (`site/README.md`) | live on GitHub Pages, dark and light theme |
 | `planner/README.md` | planner input and output format (the contract for the web app) | format fixed, app to build |
 | `controller/README.md` | laptop controller and live panel: what to build, demo data format | to build |
 | `firmware/README.md` | ESP32-C3 firmware: what to build, current measurement notes | to build |
 | `docs/architektura.md` | contract between the parts: modules, pins, USB protocol, controller algorithm, done criteria | read first |
 
-Documentation and code comments are in Polish; the interface and this README are in English.
+Documentation is in Polish; the interface and this README are in English.
 
 ## Where to start
 

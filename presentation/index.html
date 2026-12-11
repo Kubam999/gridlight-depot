@@ -281,7 +281,7 @@ function makeStops() {
       text: `A meter at the main switchboard reads the total draw and the controller gives the chargers what is left under its ${num(st.nastawa_kw)} kW setpoint. Watch ${hm(fail)}: the meter fails, the controller falls back to the building's usual profile plus a ${num(st.margines_bezpieczny_kw)} kW margin and raises an alarm. Charging continues.`},
     {title: 'Three chargers share what is left', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: hm(arr + 2), overlay: true, labels: chargers,
       text: `On a normal night the office takes ${num(k0.budynek_kw)} kW, so each charger gets ${num(k0.moc_kw[0])} kW. Nothing is fixed: when the building takes more, the chargers get less, and the other way round.`},
-    {title: 'Every bus is ready by morning', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: 'END', overlay: false, labels: buses, fast: 4,
+    {title: 'Every bus is ready by the end of the stay', scenario: 'zwykla_noc', mode: 'ctl', from: hm(arr), to: 'END', overlay: false, labels: buses, fast: 4,
       text: `Each bus needs ${num(z.potrzeba_kwh_na_autobus)} kWh a day. Charging runs from ${hm(arr)} to ${hm(t.wyjazd_h)} and again in the midday break, ${hm(t.przerwa_od_h)} to ${hm(t.przerwa_do_h)}.`},
     {title: `The workshop switches on at ${hm(wf)}`, scenario: 'warsztat', mode: 'ctl', from: hm(wf), to: hm(wf + wh + .5), overlay: false, labels: ['WORKSHOP', ...chargers], table: 'warsztat',
       text: `For ${num(wh)} hours the workshop adds ${num(z.skok_warsztatu_kw)} kW and GridLight cuts each charger to ${num(k0w.moc_kw[0])} kW to stay at ${num(st.nastawa_kw)} kW. Switch the mode in the live panel: a fixed split goes over the limit, a split sized for the worst case leaves the buses short.`},

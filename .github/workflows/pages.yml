@@ -1,7 +1,3 @@
-# Publishes the project page to GitHub Pages.
-# Only the files the page needs are published: site/, data/, presentation/, LICENSE and the root redirect.
-# The rest of the repository (controller, firmware, sim, docs) is not part of the published site.
-# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Publish the project page
 
 on:
@@ -31,7 +27,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html LICENSE site data presentation _site/
-          rm -f _site/site/CLAUDE.md _site/site/README.md _site/presentation/README.md
+          rm -f _site/site/README.md _site/presentation/README.md
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

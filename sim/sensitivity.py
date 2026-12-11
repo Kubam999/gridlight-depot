@@ -1,11 +1,3 @@
-"""Analiza wrażliwości: które założenie najbardziej zmienia wynik.
-
-Dla każdej wartości z params["wrazliwosc"] (reszta parametrów bez zmian) liczymy:
-- zapas energii na dobę (kWh) przy średnim zużyciu i zimą, okno noc + południe (three_paths),
-- potrzebną użyteczną baterię na autobus zimą (kWh) w trzech wariantach przerwy w południe (week_table).
-Uruchom: python sim/sensitivity.py          (tabela)
-         python sim/sensitivity.py --json   (wiersze w JSON, np. do studium albo planera)
-"""
 from __future__ import annotations
 
 import json
@@ -15,8 +7,6 @@ import gridlight_sim as g
 
 
 def variant(p: dict, key: str, value: float) -> dict:
-    """Parametry z jedną zmienioną wartością. Godziny kursów zmieniamy razem z oknami postoju;
-    warsztat zaczyna się razem z przyjazdem autobusów."""
     z, w = p["zajezdnia"], p["tydzien"]
     if key == "przerwa_h":
         return g.with_changes(p, {"tydzien.przerwa_do_h": w["przerwa_od_h"] + value,

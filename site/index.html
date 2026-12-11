@@ -18,17 +18,6 @@
   <script src="app.js" defer></script>
   <script src="motion.js" defer></script>
 </head>
-<!--
-  Content rules (see site/README.md):
-  - All text lives in this file. All numbers come from the data files and are filled in by app.js:
-    <span data-value="params.zajezdnia.limit_przylacza_kw"></span>
-  - Sources: params (data/params.json), plan and survey (data/plan_referencyjny.json),
-    demo.<name> (data/demo/<name>.json), expected (data/expected_results.json).
-  - Places still to fill in have class="todo".
-  - Dark (default) and light theme: theme.js sets <html data-theme>, the colours are in style.css.
-  - Motion (section reveals, the hero scene) is in motion.js. The scene reads data/demo/*.json itself;
-    its captions are the data-text-* attributes of the figure.
--->
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
@@ -62,7 +51,6 @@
 
 <main id="main">
 
-<!-- 1. Hero -->
 <section class="hero" id="top">
   <div class="hero-top">
     <div>
@@ -85,8 +73,6 @@
     </p>
   </div>
 
-  <!-- Night depot scene. motion.js draws it and plays one stay at the depot, step by step,
-       from data/demo/<scenario>.json (controller mode). No numbers here: captions take them from the data. -->
   <figure class="scene" data-scene data-scene-source="warsztat" data-scene-mode="ctl"
           data-unit="kW"
           data-label-limit="Contracted power"
@@ -124,7 +110,6 @@
   </p>
 </section>
 
-<!-- 2. The problem -->
 <section class="band" id="problem">
   <h2>The problem</h2>
   <div class="columns">
@@ -276,7 +261,6 @@
   </ul>
 </section>
 
-<!-- 3. How it works -->
 <section class="band" id="how">
   <h2>How it works</h2>
   <p class="lead">GridLight does not add power. <span class="amber">It uses the power that the building leaves free.</span></p>
@@ -295,18 +279,15 @@
           </marker>
         </defs>
 
-        <!-- power lines -->
         <path class="diagram-power" d="M180 64 V100"/>
         <path class="diagram-power" d="M94 160 V200"/>
         <path class="diagram-power diagram-power-bus" d="M180 160 V310 M70 310 H290 M70 310 V338 M180 310 V338 M290 310 V338"/>
 
-        <!-- signal lines -->
         <path class="diagram-signal" d="M300 160 V198" marker-end="url(#arrow-signal)"/>
         <path class="diagram-signal" d="M300 260 V324" marker-end="url(#arrow-signal)"/>
         <text class="diagram-note" x="292" y="184" text-anchor="end">reads the meter</text>
         <text class="diagram-note" x="292" y="294" text-anchor="end">sets charger limits</text>
 
-        <!-- grid connection -->
         <g class="diagram-box">
           <rect x="80" y="10" width="200" height="54" rx="6"/>
           <text class="diagram-label" x="180" y="33" text-anchor="middle">Grid connection</text>
@@ -315,14 +296,12 @@
           </text>
         </g>
 
-        <!-- switchboard with meter -->
         <g class="diagram-box">
           <rect x="14" y="100" width="332" height="60" rx="6"/>
           <text class="diagram-label" x="180" y="126" text-anchor="middle">Switchboard with meter</text>
           <text class="diagram-sub" x="180" y="144" text-anchor="middle">measures the whole depot</text>
         </g>
 
-        <!-- office and workshop -->
         <g class="diagram-box">
           <rect x="14" y="200" width="160" height="60" rx="6"/>
           <text class="diagram-label" x="94" y="226" text-anchor="middle">Office and workshop</text>
@@ -332,7 +311,6 @@
           </text>
         </g>
 
-        <!-- controller -->
         <g class="diagram-box diagram-box-main">
           <rect x="186" y="200" width="160" height="60" rx="6"/>
           <text class="diagram-label" x="266" y="226" text-anchor="middle">GridLight controller</text>
@@ -341,7 +319,6 @@
           </text>
         </g>
 
-        <!-- chargers -->
         <rect class="diagram-group" x="10" y="326" width="340" height="80" rx="8"/>
         <g class="diagram-box">
           <rect x="22" y="338" width="96" height="56" rx="6"/>
@@ -422,7 +399,6 @@
   </div>
 </section>
 
-<!-- 4. Results -->
 <section class="band" id="results">
   <h2>Results</h2>
   <p>
@@ -666,7 +642,6 @@
   </div>
 </section>
 
-<!-- 5. What it costs -->
 <section class="band" id="cost">
   <h2>What it costs</h2>
   <p>
@@ -906,7 +881,6 @@
   </ul>
 </section>
 
-<!-- 6. 3D walkthrough -->
 <section class="band" id="walkthrough">
   <h2>3D walkthrough</h2>
   <p>An interactive 3D walkthrough of the project in seven stops.</p>
@@ -930,7 +904,6 @@
   </ol>
 </section>
 
-<!-- 7. The 12 V bench -->
 <section class="band" id="bench">
   <h2>The 12 V bench</h2>
   <p class="lead">The bench is a scale model, not a power device.</p>
@@ -1022,7 +995,6 @@
   </div>
 </section>
 
-<!-- 8. Limits and next steps -->
 <section class="band" id="limits">
   <h2>Limits and next steps</h2>
 
@@ -1131,7 +1103,6 @@
   </ul>
 </section>
 
-<!-- 9. Team -->
 <section class="band" id="team">
   <h2>Team</h2>
   <ul class="team">
@@ -1165,7 +1136,6 @@
 
 </main>
 
-<!-- 10. Footer -->
 <footer class="site-footer">
   <p>License: <a href="../LICENSE">MIT</a></p>
 </footer>

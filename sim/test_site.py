@@ -1,9 +1,3 @@
-"""Testy strony projektu (site/index.html). Uruchom w katalogu sim/: pytest -q
-
-Strona nie ma liczb wpisanych na sztywno: każdą wstawia site/app.js z plików danych, według atrybutu
-data-value. Te testy pilnują, żeby każda ścieżka wskazywała liczbę, która istnieje, żeby w tekście
-nie było cyfr poza nazwami własnymi i żeby zdania o wynikach nadal zgadzały się z danymi.
-"""
 import json
 import re
 from html.parser import HTMLParser
@@ -15,10 +9,9 @@ P = g.load_params()
 REPO = g.PARAMS_PATH.parent.parent
 HTML = (REPO / "site" / "index.html").read_text(encoding="utf-8")
 
-# Nazwy własne z cyfrą, które wolno wpisać w tekście (to nie są liczby z danych)
 NAMES_WITH_DIGITS = ("WFEO Hackathon 2027", "Challenge 2", "SDG 7", "12 V", "3D", "ESP32-C3", "ACS712",
                      "github.com/Kubam999/gridlight-depot")
-SKIPPED_TAGS = ("script", "style", "code", "title")     # code: nazwy plików i polecenia
+SKIPPED_TAGS = ("script", "style", "code", "title")
 
 
 def _json(path):
@@ -26,7 +19,6 @@ def _json(path):
 
 
 def site_data() -> dict:
-    """Te same źródła, które wczytuje site/app.js (funkcja loadData)."""
     plan_file = _json("data/plan_referencyjny.json")
     return {
         "params": P,
@@ -42,7 +34,6 @@ MISSING = object()
 
 
 def lookup(path: str):
-    """Wartość pod ścieżką „zrodlo.klucz.klucz.0”, tak jak lookup w site/app.js."""
     node = DATA
     for key in path.split("."):
         if isinstance(node, list) and key.isdigit() and int(key) < len(node):
@@ -55,7 +46,6 @@ def lookup(path: str):
 
 
 class Page(HTMLParser):
-    """Elementy z atrybutami data-* i tekst strony poza skryptami, stylami i kodem."""
 
     def __init__(self):
         super().__init__()
@@ -88,7 +78,7 @@ def test_every_number_on_the_site_comes_from_the_data():
     for path, attrs, empty_text in paths:
         value = lookup(path)
         assert value is not MISSING, f"{path}: nie ma takiej wartości w danych"
-        if value is None:               # np. kwota bez stawki: element albo jego przodek musi mieć data-empty
+        if value is None:
             assert empty_text, f"{path}: null w danych, a element nie ma tekstu data-empty"
         elif isinstance(value, bool):
             assert "data-true" in attrs and "data-false" in attrs, f"{path}: brak data-true / data-false"
@@ -123,13 +113,10 @@ def test_text_rules():
 
 
 def test_sentences_about_results_still_match_the_data():
-    """Zdania na stronie opisują wyniki słowami. Gdy dane się zmienią i któryś warunek przestanie być
-    prawdą, trzeba poprawić tekst w site/index.html (sekcja podana w komunikacie)."""
     buses = P["zajezdnia"]["autobusy"]
     limit = P["zajezdnia"]["limit_przylacza_kw"]
     for name, demo_run in DATA["demo"].items():
         modes = {mode: run["wynik"] for mode, run in demo_run["tryby"].items()}
-        # Results: sterownik domyka dobę i trzyma się pod limitem; bezpieczny podział nie kończy żadnego autobusu
         assert modes["ctl"]["ready"] == buses and modes["ctl"]["peak_kw"] <= limit, f"Results, hero: {name}"
         assert modes["ctl"]["peak_kw"] <= DATA["demo"]["warsztat"]["tryby"]["ctl"]["wynik"]["peak_kw"], f"Results: {name}"
         assert modes["s67"]["ready"] < buses and modes["s67"]["przekroczenie_h"] == 0, f"Results: {name}"
@@ -139,9 +126,7 @@ def test_sentences_about_results_still_match_the_data():
         "Results: „it is not a trip”"
 
     plan, survey = DATA["plan"], DATA["survey"]
-    # The problem: pełna moc ładowarek wyłącza przyłącze
     assert plan["przylacze"]["przylacze_bez_sterownika_kw"] > plan["przylacze"]["prog_wylaczenia_kw"] > limit, "The problem"
-    # Limits: dłuższe trasy, brak ładowania w południe, zima
     assert survey[0]["plan"]["sciezki"]["srednio"]["miesci_sie_autobusow"] < buses, "Limits: longer routes"
     assert survey[0]["plan"]["sciezki"]["srednio"]["potrzebne_przylacze_kw"] > limit, "Limits: longer routes"
     assert plan["tylko_noc"]["gotowe"] < buses, "Limits: no midday charging"
@@ -154,9 +139,7 @@ def test_sentences_about_results_still_match_the_data():
     assert usual["zegar"]["ready"] == buses and usual["zegar"]["przekroczenie_h"] == 0, "Limits: timer schedule"
     safe = DATA["expected"]["tryb_bezpieczny"]["awaria_i_warsztat_o_innej_porze"][P["sterownik"]["tryb_bezpieczny"]]
     assert safe["peak_kw"] > limit, "Limits: safe mode is a guess"
-    # How it works: schemat rysuje tyle ładowarek, ile jest w zajezdni referencyjnej
     assert HTML.count('text-anchor="middle">Charger</text>') == buses, "How it works: diagram"
-    # What it costs: bez sterownika potrzeba większego przyłącza niż z nim
     for season in g.SEASONS:
         assert (plan["koszty"][season]["przylacze_bez_sterownika"]["przyrost_kw"]
                 > plan["koszty"][season]["przylacze_ze_sterownikiem"]["przyrost_kw"]), f"What it costs: {season}"

@@ -1,12 +1,3 @@
-/* GridLight Depot, strona projektu.
- *
- * Treść jest w index.html, wygląd w style.css. Ten plik robi trzy rzeczy:
- *   1. wczytuje dane z ../data/ i wstawia liczby w elementy z atrybutem data-value,
- *   2. rysuje wykresy przebiegu doby (elementy .chart-group),
- *   3. osadza stronę 3D, jeśli plik z atrybutu data-src istnieje.
- * Nie ma tu żadnych liczb zajezdni ani logiki podziału mocy: wszystko przychodzi z plików danych.
- * Opis atrybutów: site/README.md.
- */
 "use strict";
 
 const FILES = {
@@ -17,7 +8,6 @@ const FILES = {
 const DEMO_DIR = "../data/demo/";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// ---------------------------------------------------------------- dane
 
 async function loadJson(url) {
   const response = await fetch(url);
@@ -25,13 +15,6 @@ async function loadJson(url) {
   return response.json();
 }
 
-/* Źródła, od których zaczynają się ścieżki w data-value:
- *   params    data/params.json
- *   plan      data/plan_referencyjny.json, klucz plan (zajezdnia referencyjna)
- *   survey    data/plan_referencyjny.json, klucz przebieg_z_ankiet (lista wariantów)
- *   demo      data/demo/<nazwa>.json dla każdej nazwy z params.scenariusze_demo
- *   expected  data/expected_results.json
- */
 async function loadData() {
   const [params, planFile, expected] = await Promise.all(
     [FILES.params, FILES.planFile, FILES.expected].map(loadJson));
@@ -46,7 +29,6 @@ async function loadData() {
   };
 }
 
-/* Wartość pod ścieżką "zrodlo.klucz.klucz.0"; undefined, gdy ścieżki nie ma. */
 function lookup(data, path) {
   let node = data;
   for (const key of path.split(".")) {
@@ -58,7 +40,6 @@ function lookup(data, path) {
   return node;
 }
 
-// ---------------------------------------------------------------- liczby w tekście
 
 function clockText(hours) {
   const minutes = Math.round(hours * 60) % (24 * 60);
@@ -72,9 +53,6 @@ function numberText(value, digits) {
   return value.toLocaleString("en-US", options);
 }
 
-/* Tekst dla wartości z danych; undefined, gdy wartości nie da się pokazać.
- * data-format: clock (godziny → GG:MM), minutes (godziny → minuty), percent (ułamek → procenty).
- * data-digits: stała liczba miejsc po przecinku. data-true / data-false: tekst dla wartości logicznej. */
 function valueText(value, el) {
   if (typeof value === "boolean") return value ? el.dataset.true : el.dataset.false;
   if (typeof value === "string") return value;
@@ -85,8 +63,6 @@ function valueText(value, el) {
   return numberText(scaled, el.dataset.digits === undefined ? undefined : Number(el.dataset.digits));
 }
 
-/* Wstawia liczby. Zwraca listę ścieżek, których nie udało się wypełnić.
- * null w danych (np. kwota bez stawki) pokazujemy tekstem z data-empty elementu albo jego przodka. */
 function fillValues(data) {
   const missing = [];
   for (const el of document.querySelectorAll("[data-value]")) {
@@ -106,13 +82,11 @@ function fillValues(data) {
       continue;
     }
     el.textContent = text;
-    // zaczep dla stylu: wiersz tabeli, w którym ścieżka nie domyka zadania (np. „All buses finish the day: no”)
     if (value === false) {
       el.classList.add("is-false");
       el.closest("tr")?.classList.add("fails-task");
     }
   }
-  // data-if-null: element widoczny tylko wtedy, gdy wartość pod ścieżką to null
   for (const el of document.querySelectorAll("[data-if-null]")) {
     const value = lookup(data, el.dataset.ifNull);
     if (value === undefined) missing.push(el.dataset.ifNull);
@@ -121,7 +95,6 @@ function fillValues(data) {
   return missing;
 }
 
-// ---------------------------------------------------------------- wykres doby
 
 function svgNode(name, attributes = {}, text) {
   const node = document.createElementNS(SVG_NS, name);
@@ -135,7 +108,6 @@ function clockMinutes(text) {
   return hours * 60 + minutes;
 }
 
-/* Kroki podzielone na odcinki ciągłe na zegarze (noc, potem przerwa w południe). */
 function segments(steps, stepH) {
   const out = [];
   steps.forEach((step, i) => {
@@ -148,13 +120,11 @@ function segments(steps, stepH) {
   return out;
 }
 
-/* Okrągły krok osi: 1, 2 albo 5 razy potęga dziesięciu. */
 function niceStep(raw) {
   const power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map((m) => m * power).find((step) => step >= raw - 1e-9);
 }
 
-/* Ścieżka schodkowa między dolną a górną wartością każdego kroku. */
 function stepArea(points) {
   const top = points.map((p) => `L${p.x0} ${p.yTop} L${p.x1} ${p.yTop}`).join(" ");
   const bottom = [...points].reverse().map((p) => `L${p.x1} ${p.yBottom} L${p.x0} ${p.yBottom}`).join(" ");
@@ -167,15 +137,13 @@ function stepLine(points) {
 
 let chartCount = 0;
 
-/* Jeden wykres: budynek na dole, ładowarki na nim, linia mocy umownej, część ponad limitem zakreskowana.
- * Rozmiary biorą się z CSS (wysokość i czcionka elementu .chart-plot), kolory z klas w style.css. */
 function drawChart(plot, steps, view) {
   const width = plot.clientWidth;
   const height = plot.clientHeight;
   if (!width || !height) return;
   const em = parseFloat(getComputedStyle(plot).fontSize);
   const margin = { top: 2 * em, right: 0.4 * em, bottom: 1.8 * em, left: 2.4 * em };
-  const gap = 1.4 * em;                                  // przerwa na osi czasu, gdy autobusy są na kursie
+  const gap = 1.4 * em;
   const parts = segments(steps, view.stepH);
   const stepWidth = (width - margin.left - margin.right - gap * (parts.length - 1)) / steps.length;
   const y = (kw) => margin.top + (1 - kw / view.yMax) * (height - margin.top - margin.bottom);
@@ -190,7 +158,6 @@ function drawChart(plot, steps, view) {
   defs.append(hatch);
   svg.append(defs);
 
-  // oś Y: siatka i opisy
   for (let kw = 0; kw <= view.yMax + 1e-9; kw += view.yStep) {
     svg.append(svgNode("line", { class: kw === 0 ? "chart-axis" : "chart-grid-line",
                                  x1: margin.left, x2: width - margin.right, y1: y(kw), y2: y(kw) }));
@@ -199,8 +166,7 @@ function drawChart(plot, steps, view) {
   }
   svg.append(svgNode("text", { class: "chart-tick", x: 0, y: 1.1 * em }, view.unit));
 
-  // odcinki czasu
-  const columns = [];                                     // kroki z położeniem, do podpowiedzi
+  const columns = [];
   const pxPerHour = stepWidth / view.stepH;
   const tickEvery = [1, 2, 3, 4, 6, 12].find((h) => h * pxPerHour >= 3.4 * em) || 12;
   let x = margin.left;
@@ -218,7 +184,7 @@ function drawChart(plot, steps, view) {
     const over = points.filter((p) => p.step.pobor_kw > view.limit)
       .map((p) => ({ ...p, yBottom: y(view.limit), yTop: y(p.step.pobor_kw) }));
     if (over.length) {
-      const runs = [];                                    // sąsiednie kroki ponad limitem jako jeden kształt
+      const runs = [];
       over.forEach((p, i) => {
         if (!i || over[i - 1].x1 !== p.x0) runs.push([]);
         runs[runs.length - 1].push(p);
@@ -227,7 +193,6 @@ function drawChart(plot, steps, view) {
         svg.append(svgNode("path", { class: "chart-over", d: stepArea(run), fill: `url(#${id}-hatch)` }));
       }
     }
-    // oś X: godzina początku odcinka i potem co tickEvery godzin
     const startMinutes = clockMinutes(part[0].godzina);
     const partWidth = part.length * stepWidth;
     for (const p of points) {
@@ -244,7 +209,6 @@ function drawChart(plot, steps, view) {
     x += partWidth + gap;
   }
 
-  // moc umowna: linia i podpis
   svg.append(svgNode("line", { class: "chart-limit", x1: margin.left, x2: width - margin.right,
                                y1: y(view.limit), y2: y(view.limit) }));
   svg.append(svgNode("text", { class: "chart-limit-label", x: width - margin.right, y: y(view.limit) - 0.35 * em,
@@ -254,7 +218,6 @@ function drawChart(plot, steps, view) {
   const cursor = svgNode("line", { class: "chart-cursor", y1: margin.top, y2: y(0), visibility: "hidden" });
   svg.append(cursor);
 
-  // podpowiedź: wartości kroku pod kursorem albo wybranego strzałkami
   const tip = document.createElement("div");
   tip.className = "chart-tip";
   tip.setAttribute("role", "status");
@@ -322,7 +285,6 @@ function drawChart(plot, steps, view) {
   plot.replaceChildren(svg, tip);
 }
 
-/* Wszystkie wykresy grupy mają tę samą skalę osi Y, żeby dało się je porównać wzrokiem. */
 function drawChartGroup(group, data) {
   const source = lookup(data, group.dataset.chartSource);
   const figures = [...group.querySelectorAll("[data-chart-mode]")];
@@ -364,9 +326,7 @@ function drawChartGroup(group, data) {
   return [];
 }
 
-// ---------------------------------------------------------------- strona 3D
 
-/* Ramka z data-src ładuje się tylko wtedy, gdy plik istnieje; inaczej zostaje tekst zastępczy. */
 async function embedFrames() {
   for (const holder of document.querySelectorAll("[data-embed]")) {
     const frame = holder.querySelector("iframe[data-src]");
@@ -384,7 +344,6 @@ async function embedFrames() {
   }
 }
 
-// ---------------------------------------------------------------- start
 
 async function start() {
   const root = document.documentElement;

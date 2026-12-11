@@ -1,28 +1,14 @@
-/* GridLight Depot, ruch na stronie projektu.
- *
- * Ten plik robi trzy rzeczy i żadna z nich nie zmienia treści ani liczb (te wstawia app.js):
- *   1. bloki sekcji pojawiają się przy przewijaniu, wykresy rysują się od lewej,
- *   2. nawigacja podświetla sekcję, którą widać,
- *   3. scena w hero odtwarza jeden postój w zajezdni krok po kroku.
- * Scena nie ma własnych liczb: przebieg wczytuje z ../data/demo/<scenariusz>.json (tak jak app.js),
- * a skale (pełna bateria, najjaśniejsza ładowarka, obciążenie bazowe budynku) wylicza z tego przebiegu.
- * Stałe w tym pliku to tylko wymiary rysunku i tempo animacji. Teksty podpisów są w index.html
- * (atrybuty data-text-* i data-label-* elementu .scene). Wygląd: style.css (klasy .rv, .wipe, .s-*).
- * Przy prefers-reduced-motion nic się nie rusza: bloki są widoczne od razu, a scena pokazuje koniec postoju.
- */
 "use strict";
 
 (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const DEMO_DIR = "../data/demo/";
 
-  // ---------------------------------------------------------------- pojawianie się przy przewijaniu
 
   function reveals() {
     if (still || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        // widoczny albo już przewinięty (np. po wejściu na stronę z kotwicą)
         if (!entry.isIntersecting && entry.boundingClientRect.bottom >= 0) continue;
         entry.target.classList.add("in");
         observer.unobserve(entry.target);
@@ -38,7 +24,6 @@
     mark(".chart", "wipe");
   }
 
-  // ---------------------------------------------------------------- bieżąca sekcja w nawigacji
 
   function navigation() {
     if (!("IntersectionObserver" in window)) return;
@@ -58,14 +43,13 @@
     }
   }
 
-  // ---------------------------------------------------------------- scena w hero
 
-  const FRAME_MS = 230;          // czas jednego kroku symulacji na ekranie
-  const AWAY_FRAMES = 9;         // tyle klatek autobusy są na trasie
-  const HOLD_FRAMES = 8;         // tyle klatek stoi ostatni krok, zanim postój zacznie się od nowa
-  const VIEW_W = 1200;           // szerokość rysunku w jego jednostkach
-  const BAY_X = 250;             // początek stanowisk ładowania
-  const COMPACT = "(max-width: 900px)";   // ten sam próg co w style.css: odczyt nad rysunkiem
+  const FRAME_MS = 230;
+  const AWAY_FRAMES = 9;
+  const HOLD_FRAMES = 8;
+  const VIEW_W = 1200;
+  const BAY_X = 250;
+  const COMPACT = "(max-width: 900px)";
 
   const BUS = `
     <rect class="s-bus" width="230" height="92" rx="12"/>
@@ -87,7 +71,6 @@
     return hours * 60 + minutes;
   }
 
-  /* Przebieg jednego scenariusza i skale, które z niego wynikają. */
   async function loadRun(name, mode) {
     const response = await fetch(`${DEMO_DIR}${name}.json`);
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
@@ -99,7 +82,6 @@
       const previous = steps[i - 1];
       const continues = previous
         && (clockMinutes(previous.godzina) + stepMinutes) % (24 * 60) === clockMinutes(step.godzina);
-      // przerwa na osi czasu: autobusy wyjeżdżają na trasę z tym, co naładowały do tej pory
       if (previous && !continues) for (let k = 0; k < AWAY_FRAMES; k += 1) frames.push({ step: previous, away: true });
       frames.push({ step });
     });
@@ -107,10 +89,10 @@
     return {
       frames,
       buses: steps[0].moc_kw.length,
-      need: demo.potrzeba_kwh_na_pojazd,                                  // pełna bateria na rysunku
+      need: demo.potrzeba_kwh_na_pojazd,
       limit: demo.limit_kw,
-      maxPower: Math.max(...steps.flatMap((step) => step.moc_kw)) || 1,   // najjaśniejsza ładowarka
-      base: Math.min(...steps.map((step) => step.budynek_kw)),            // budynek bez warsztatu
+      maxPower: Math.max(...steps.flatMap((step) => step.moc_kw)) || 1,
+      base: Math.min(...steps.map((step) => step.budynek_kw)),
     };
   }
 
@@ -136,7 +118,7 @@
 
     function build() {
       const width = svg.clientWidth || VIEW_W;
-      const unit = VIEW_W / width;                        // jednostki rysunku na piksel ekranu
+      const unit = VIEW_W / width;
       const compact = matchMedia(COMPACT).matches;
       const cableY = compact ? Math.round(16 * unit + 12) : 162;
       const groundY = cableY + 214;
@@ -230,7 +212,7 @@
           : fill(safe ? texts.textSafe : workshop ? texts.textWorkshop : texts.textCharging);
       alarm.hidden = away || !step.alarm;
       draw.textContent = number(step.pobor_kw);
-      draw.parentElement.classList.toggle("off", away);      // w czasie kursu nie ma danych o poborze
+      draw.parentElement.classList.toggle("off", away);
       figure.cableGlow.style.opacity = (0.15 + (away ? 0 : 0.7 * Math.min(1, step.pobor_kw / run.limit))).toFixed(2);
 
       bays.forEach((bay, k) => {
@@ -300,7 +282,6 @@
         sync();
       }).observe(figure);
     }
-    // napisy i układ sceny zależą od szerokości, więc po zmianie rozmiaru rysujemy ją od nowa
     new ResizeObserver(() => {
       if (svg.clientWidth === lastWidth) return;
       build();
@@ -309,7 +290,6 @@
     sync();
   }
 
-  // ---------------------------------------------------------------- start
 
   reveals();
   navigation();

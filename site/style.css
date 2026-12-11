@@ -1,22 +1,6 @@
-/* GridLight Depot, wygląd strony projektu: „Night Depot”.
- *
- * Zajezdnia po zmroku, w której światło pokazuje dane. Kolory znaczą to samo co w prezentacji 3D:
- *   bursztyn (--amber)  moc do autobusów,
- *   cyjan    (--cyan)   limit przyłącza i sterownik,
- *   czerwień (--red)    przekroczenie.
- * Poza tymi trzema znaczeniami strona jest szara. Są dwa motywy: ciemny (czarny, domyślny) i jasny (biały);
- * przełącza je przycisk w nagłówku (theme.js ustawia <html data-theme>).
- *
- * Cały wygląd jest w tym pliku. Kolory, czcionki i odstępy to zmienne w :root,
- * więc zmiana wyglądu nie wymaga ruszania index.html (treść) ani app.js (dane i wykresy).
- * Wykresy i schemat biorą kolory z klas na dole pliku (.chart-*, .diagram-*),
- * scena w hero z klas .s-* (rysuje ją motion.js z danych demo).
- */
-
 :root {
   color-scheme: dark;
 
-  /* kolory: motyw ciemny (domyślny, czarny). Jasny motyw nadpisuje je niżej w [data-theme="light"]. */
   --bg: #050607;
   --bg2: #0d1013;
   --line: #1b2025;
@@ -34,7 +18,6 @@
   --shadow: rgb(0 0 0 / 35%);
   --glow: 0.55;
 
-  /* czcionki */
   --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-body: Barlow, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -46,7 +29,6 @@
   --font-size-h3: 24px;
   --line-height: 1.6;
 
-  /* odstępy i wymiary */
   --page-width: 1180px;
   --gutter: max(5vw, 18px, calc(50vw - var(--page-width) / 2));
   --band: clamp(48px, 7vw, 96px);
@@ -55,7 +37,6 @@
   --chart-height: 13.5rem;
 }
 
-/* Jasny motyw (biały). Te same znaczenia kolorów, tylko ciemniejsze odcienie, żeby tekst był czytelny na bieli. */
 :root[data-theme="light"] {
   color-scheme: light;
 
@@ -76,7 +57,6 @@
   --shadow: rgb(11 15 18 / 14%);
 }
 
-/* ------------------------------------------------------------ podstawy */
 
 *,
 *::before,
@@ -200,7 +180,6 @@ a code {
 .cyan { color: var(--cyan); }
 .red { color: var(--red); }
 
-/* ------------------------------------------------------------ nagłówek strony */
 
 .site-header {
   position: sticky;
@@ -224,7 +203,6 @@ a code {
   white-space: nowrap;
 }
 
-/* znak: cyjanowy limit nad bursztynową mocą */
 .site-name i {
   display: inline-block;
   width: 8px;
@@ -274,7 +252,6 @@ a code {
   box-shadow: inset 0 -2px 0 var(--amber);
 }
 
-/* przełącznik motywu: księżyc w ciemnym, słońce w jasnym */
 .theme-toggle {
   flex: none;
   display: grid;
@@ -312,13 +289,11 @@ a code {
   display: block;
 }
 
-/* łagodne przejście tylko w chwili przełączenia (klasę dodaje theme.js na chwilę) */
 .theme-switching,
 .theme-switching * {
   transition: background-color 0.25s, color 0.25s, border-color 0.25s, fill 0.25s, stroke 0.25s !important;
 }
 
-/* ------------------------------------------------------------ pasy sekcji */
 
 .band,
 .hero {
@@ -364,7 +339,6 @@ a code {
   margin-top: 0;
 }
 
-/* ------------------------------------------------------------ hero */
 
 .hero {
   border-top: 0;
@@ -401,7 +375,6 @@ a code {
   margin: 14px 0 0;
 }
 
-/* zdanie otwierające sekcję: napis jak na tablicy */
 .band > .lead {
   font: 600 clamp(24px, 3vw, 34px) / 1.15 var(--font-display);
   max-width: 34ch;
@@ -409,7 +382,6 @@ a code {
   margin-bottom: 30px;
 }
 
-/* kluczowy wynik: bursztyn to naładowane autobusy, cyjanowa kreska to limit, pod którym zostajemy */
 .key-result {
   margin: 0;
   padding-left: 18px;
@@ -435,7 +407,6 @@ a code {
   margin: 18px 0 0;
 }
 
-/* ------------------------------------------------------------ scena w hero (rysuje motion.js) */
 
 .scene {
   position: relative;
@@ -558,7 +529,6 @@ a code {
 .s-wheel { fill: var(--wheel); }
 .s-head { fill: var(--amber); }
 
-/* okna biura świecą zawsze, okna warsztatu tylko wtedy, gdy warsztat pracuje */
 .s-ow {
   fill: var(--amber);
   opacity: 0.85;
@@ -573,7 +543,6 @@ a code {
   opacity: 0.95;
 }
 
-/* cyjanowy kabel: moc umowna; jaśnieje, gdy zajezdnia pobiera więcej */
 .s-cable {
   fill: none;
   stroke: var(--cyan);
@@ -618,7 +587,6 @@ a code {
   animation: twinkle 4s ease-in-out infinite alternate;
 }
 
-/* bursztyn: moc płynąca do autobusu (dioda ładowarki, snop światła, poświata, bateria) */
 .s-led {
   fill: var(--amber);
   transition: opacity 0.25s;
@@ -650,7 +618,6 @@ a code {
   transform: translateX(var(--away, 1500px));
 }
 
-/* napisy w scenie: --u to liczba jednostek rysunku na piksel ekranu, więc tekst nie maleje na telefonie */
 .s-pct {
   fill: var(--amber);
   font: 600 18px var(--font-display);
@@ -674,16 +641,13 @@ a code {
   fill: var(--red);
 }
 
-/* w jasnym motywie (dzień) nie ma gwiazd */
 [data-theme="light"] .s-star { display: none; }
 
 @keyframes blink { 50% { opacity: 0.15; } }
 @keyframes pulse { to { stroke-dashoffset: -62; } }
 @keyframes twinkle { from { opacity: 0.15; } to { opacity: 0.7; } }
 
-/* ------------------------------------------------------------ miejsca do uzupełnienia */
 
-/* Wyraźna, neutralna ramka: nie używa bursztynu, cyjanu ani czerwieni, bo te kolory znaczą dane. */
 .todo {
   max-width: none;
   padding: 14px 18px;
@@ -695,7 +659,6 @@ a code {
   font-weight: 500;
 }
 
-/* liczba, której nie ma jeszcze w danych (np. kwota bez stawki) i liczba, której nie udało się wczytać */
 .is-pending {
   color: var(--mute);
   font-style: italic;
@@ -706,9 +669,7 @@ a code {
   font-weight: 700;
 }
 
-/* ------------------------------------------------------------ listy */
 
-/* zajezdnia referencyjna: wiersze jak w karcie katalogowej */
 .facts {
   display: grid;
   margin: 0;
@@ -732,7 +693,6 @@ a code {
   margin: 0;
 }
 
-/* trzy sposoby ładowania: pierwszy to sterownik, więc ma cyjanową kreskę */
 .modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -759,7 +719,6 @@ a code {
   font-size: var(--font-size-small);
 }
 
-/* odpowiedzi z ankiet i granice modelu: dwie kolumny, hasło nad tekstem */
 .findings,
 .limits {
   display: grid;
@@ -785,7 +744,6 @@ a code {
   font: 600 22px/1.15 var(--font-display);
 }
 
-/* granice modelu: czerwony znacznik, bo to miejsca, w których model przestaje działać */
 .limits li {
   position: relative;
 }
@@ -804,7 +762,6 @@ a code {
   color: var(--amber);
 }
 
-/* cztery kroki sterownika: szyna od pomiaru (cyjan) do mocy dla autobusów (bursztyn) */
 .steps {
   position: relative;
   display: grid;
@@ -852,7 +809,6 @@ a code {
   font: 600 22px/1.15 var(--font-display);
 }
 
-/* siedem przystanków prezentacji 3D */
 .stops {
   columns: 2 320px;
   column-gap: clamp(24px, 5vw, 64px);
@@ -871,9 +827,7 @@ a code {
   color: var(--ink);
 }
 
-/* ------------------------------------------------------------ tabele */
 
-/* Tabela przewija się we własnym kontenerze, strona nigdy w poziomie. */
 .table-scroll {
   overflow-x: auto;
   margin: 22px 0 26px;
@@ -922,8 +876,6 @@ tr.group th {
   font: 600 19px/1.2 var(--font-display);
 }
 
-/* Wyniki i skala stanowiska mieszczą się na telefonie bez przewijania; tabele kosztów są szersze
- * i przewijają się w swoim kontenerze. */
 .results,
 .scale {
   min-width: 20rem;
@@ -937,7 +889,6 @@ tr.group th {
   margin-top: 30px;
 }
 
-/* kwoty w jednej linii, wyrównane do prawej */
 .costs th:nth-child(n + 3),
 .costs td:nth-child(n + 3) {
   text-align: right;
@@ -951,8 +902,6 @@ tr.group th {
   white-space: nowrap;
 }
 
-/* Ścieżka, która nie domyka zadania: cały wiersz szary, żeby najniższa kwota nie wyglądała na rekomendację.
- * Powód („no”) zostaje czerwony. */
 tr.fails-task > * {
   color: var(--dim);
 }
@@ -967,7 +916,6 @@ tr.fails-task td[data-value] {
   font-weight: 600;
 }
 
-/* ------------------------------------------------------------ schemat */
 
 .diagram {
   margin: 0;
@@ -1026,7 +974,6 @@ tr.fails-task td[data-value] {
   stroke-linejoin: round;
 }
 
-/* gałąź do ładowarek: moc dla autobusów */
 .diagram-power-bus {
   stroke: var(--amber);
 }
@@ -1042,7 +989,6 @@ tr.fails-task td[data-value] {
   fill: var(--cyan);
 }
 
-/* ------------------------------------------------------------ wykresy (rysuje app.js) */
 
 .chart-group {
   margin-top: 18px;
@@ -1107,7 +1053,6 @@ tr.fails-task td[data-value] {
   background: var(--bg2);
 }
 
-/* wykres sterownika ma cyjanową ramkę */
 .chart[data-chart-mode="ctl"] {
   border-color: color-mix(in srgb, var(--cyan) 55%, transparent);
 }
@@ -1129,8 +1074,6 @@ tr.fails-task td[data-value] {
   font: 600 21px/1.2 var(--font-display);
 }
 
-/* Rozmiar czcionki .chart-plot to jednostka, w której app.js liczy marginesy i odstęp opisów osi.
- * Jest większy niż same opisy (.chart-tick), żeby godziny na osi nie nachodziły na siebie. */
 .chart-plot {
   position: relative;
   height: var(--chart-height);
@@ -1151,7 +1094,6 @@ tr.fails-task td[data-value] {
   stroke-width: 1.5;
 }
 
-/* część ponad mocą umowną: czerwone kreskowanie na ciemnym tle */
 .chart-over-fill { fill: var(--red-deep); }
 
 .chart-over-line {
@@ -1226,10 +1168,7 @@ tr.fails-task td[data-value] {
   color: var(--ink);
 }
 
-/* ------------------------------------------------------------ strona 3D, zdjęcie, zespół */
 
-/* Ramka trzyma proporcje ekranu. Poniżej 900 px strona 3D układa widok i panele jeden pod drugim,
- * więc ramka robi się wysoka, a jej treść przewija się w środku. */
 .embed {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -1276,7 +1215,6 @@ tr.fails-task td[data-value] {
   border-radius: var(--radius);
 }
 
-/* zespół: lista nazwisk, nie siatka kart */
 .team {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -1310,10 +1248,7 @@ tr.fails-task td[data-value] {
   font-size: 14px;
 }
 
-/* ------------------------------------------------------------ ruch (klasy nadaje motion.js) */
 
-/* Bloki pojawiają się przy przewijaniu. Klasę .rv dodaje dopiero motion.js,
- * więc bez skryptu i przy prefers-reduced-motion wszystko jest widoczne od razu. */
 .rv {
   opacity: 0;
   transform: translateY(18px);
@@ -1325,7 +1260,6 @@ tr.fails-task td[data-value] {
   transform: none;
 }
 
-/* wykres rysuje się od lewej, gdy wejdzie na ekran */
 .wipe .chart-plot svg {
   clip-path: inset(0 100% 0 0);
 }
@@ -1338,7 +1272,6 @@ tr.fails-task td[data-value] {
 .wipe.in:nth-child(2) .chart-plot svg { transition-delay: 0.2s; }
 .wipe.in:nth-child(3) .chart-plot svg { transition-delay: 0.4s; }
 
-/* kroki sterownika zapalają się po kolei */
 .steps.rv {
   opacity: 1;
   transform: none;
@@ -1396,7 +1329,6 @@ tr.fails-task td[data-value] {
   }
 }
 
-/* ------------------------------------------------------------ węższe ekrany */
 
 @media (max-width: 900px) {
   .columns,
@@ -1412,7 +1344,6 @@ tr.fails-task td[data-value] {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* scena: odczyt i przyciski nad rysunkiem zamiast na nim */
   .readout,
   .scene-ctl {
     position: static;
@@ -1444,7 +1375,6 @@ tr.fails-task td[data-value] {
     scroll-padding-top: 12px;
   }
 
-  /* nagłówek nie przykleja się, nawigacja przewija się w swoim pasku */
   .site-header {
     position: static;
     flex-wrap: wrap;

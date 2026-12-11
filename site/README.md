@@ -9,6 +9,29 @@ python3 -m http.server        # w katalogu repo
 
 Strona czyta dane ścieżkami względnymi (`../data/…`, `../presentation/…`), więc serwer musi startować w katalogu repo. Otwarta z dysku (`file://`) pokaże komunikat o braku danych.
 
+`index.html` w katalogu repo tylko przekierowuje na `site/`, więc wystarczy też samo `http://localhost:8000/`. Serwer działa tak długo, jak otwarte jest okno terminala, w którym go uruchomiono. Jeśli przeglądarka pisze, że nie może się połączyć, serwer nie działa: uruchom go jeszcze raz. Gdy port 8000 jest zajęty, użyj innego: `python3 -m http.server 8080`.
+
+## Publikacja na GitHub Pages
+
+Strona potrzebuje katalogów `site/`, `data/` i `presentation/` obok siebie oraz `index.html` z katalogu repo. Wszystkie ścieżki są względne, więc działa pod adresem z podkatalogiem (`https://<konto>.github.io/gridlight-depot/`). Są dwa sposoby; wybierz jeden.
+
+**A. Z gałęzi (najszybciej).** Settings → Pages → Source: *Deploy from a branch* → gałąź (`main` po scaleniu PR albo od razu `feat/strona-design`) → folder `/ (root)` → Save. Po minucie lub dwóch adres pojawia się na tej samej stronie ustawień. Plik `.nojekyll` wyłącza Jekylla. Uwaga: tak publikuje się całe repo, czyli pod adresem strony da się otworzyć także `controller/`, `firmware/`, `sim/` i `docs/`. To w porządku, jeśli repo i tak ma być publiczne.
+
+**B. Przez GitHub Actions (tylko pliki strony).** Settings → Pages → Source: *GitHub Actions*. Workflow `.github/workflows/pages.yml` publikuje wyłącznie `site/`, `data/`, `presentation/`, `LICENSE` i przekierowanie. Uruchamia się po każdym pushu do `main`, który zmienia te pliki, albo ręcznie: Actions → *Publish the project page* → Run workflow. Wymaga, żeby gałąź `feat/strona-design` była już scalona do `main`, bo środowisko `github-pages` domyślnie przyjmuje wdrożenia tylko z gałęzi domyślnej.
+
+Na darmowym koncie GitHub Pages działa tylko dla repo publicznego. Dla repo prywatnego potrzebny jest plan płatny (Pro, Team), a strona i tak jest wtedy publiczna.
+
+Po publikacji sprawdź:
+
+1. Adres główny przekierowuje na `…/site/` i widać liczby (w konsoli `document.documentElement.dataset.state` daje `"ready"`).
+2. Scena w hero gra, przyciski scenariuszy działają.
+3. Wykresy w sekcji Results są narysowane.
+4. Ramka 3D w sekcji 3D walkthrough ładuje model (three.js przychodzi z `cdn.jsdelivr.net`).
+5. Link „MIT” w stopce otwiera licencję.
+6. Na telefonie strona nie przewija się w poziomie.
+
+Stopka nie ma linku do repozytorium, bo repo było prywatne. Gdy stanie się publiczne, link wraca jako akapit `Source code: <a href="https://github.com/Kubam999/gridlight-depot">…</a>` w `<footer>`; nazwa `github.com/Kubam999/gridlight-depot` jest już na liście `NAMES_WITH_DIGITS` w `sim/test_site.py`.
+
 ## Podział na pliki
 
 | Plik | Co w nim jest | Kto zmienia |

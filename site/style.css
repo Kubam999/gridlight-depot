@@ -1754,6 +1754,48 @@ html.fx main > .band.seen::after {
   opacity: 1;
 }
 
+html.fx .bi {
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(0.25s + var(--i) * 0.06s);
+}
+
+html.fx .rv:not(.in) .bi {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+html.fx .diagram .diagram-box,
+html.fx .diagram .diagram-group,
+html.fx .diagram .diagram-signal,
+html.fx .diagram .diagram-note {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(0.2s + var(--i) * 0.09s);
+}
+
+html.fx .diagram .diagram-power {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.7s ease;
+  transition-delay: calc(0.2s + var(--i) * 0.09s);
+}
+
+html.fx .rv:not(.in) .diagram .diagram-box,
+html.fx .rv:not(.in) .diagram .diagram-group {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+html.fx .rv:not(.in) .diagram .diagram-signal,
+html.fx .rv:not(.in) .diagram .diagram-note {
+  opacity: 0;
+}
+
+html.fx .rv:not(.in) .diagram .diagram-power {
+  stroke-dashoffset: 1;
+}
+
 @supports (text-box: trim-both cap alphabetic) {
   .scene-ctl button,
   .explorer-buttons button {

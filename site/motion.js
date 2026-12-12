@@ -23,6 +23,22 @@
     mark("main > .band > *, .steps", "rv");
     mark(".chart", "wipe");
     document.documentElement.classList.add("fx");
+    const pieces = "tbody tr, .facts > div, .modes > div, .findings > li, .limits > *, .stops > li, .steps-list > li, .chart-grid > *";
+    for (const block of document.querySelectorAll("main > .band:not(#team) > .rv")) {
+      [...block.querySelectorAll(pieces)].forEach((el, k) => {
+        el.classList.add("bi");
+        el.style.setProperty("--i", Math.min(k, 12));
+      });
+    }
+    for (const svg of document.querySelectorAll(".diagram svg")) {
+      [...svg.querySelectorAll(".diagram-box, .diagram-group, .diagram-power, .diagram-signal, .diagram-note")]
+        .map((el) => ({ el, y: el.getBBox().y }))
+        .sort((a, b) => a.y - b.y)
+        .forEach(({ el }, k) => {
+          el.style.setProperty("--i", k);
+          if (el.matches(".diagram-power")) el.setAttribute("pathLength", "1");
+        });
+    }
     const bands = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;

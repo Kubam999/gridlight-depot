@@ -191,6 +191,16 @@
                                        bus: buses[k] }));
       figure.cableGlow = svg.querySelector(".s-cableglow");
       lastWidth = svg.clientWidth;
+      clearStars();
+    }
+
+    function clearStars() {
+      const keepOut = [...figure.querySelectorAll(".readout, .scene-ctl")].map((el) => el.getBoundingClientRect());
+      for (const star of svg.querySelectorAll(".s-star")) {
+        const r = star.getBoundingClientRect();
+        const hit = keepOut.some((b) => r.right > b.left - 14 && r.left < b.right + 14 && r.bottom > b.top - 14 && r.top < b.bottom + 14);
+        star.style.display = hit ? "none" : "";
+      }
     }
 
     function show(frame) {

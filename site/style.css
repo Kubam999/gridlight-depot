@@ -395,8 +395,12 @@ a code {
 }
 
 .explorer-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 36px;
   padding: 0 13px;
+  line-height: 1;
   border: 1px solid var(--line-strong);
   border-radius: 18px;
   background: var(--bg);
@@ -704,8 +708,12 @@ a code {
 }
 
 .scene-ctl button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 36px;
   padding: 0 13px;
+  line-height: 1;
   border: 1px solid var(--line-strong);
   border-radius: 18px;
   background: var(--bg);
@@ -1650,6 +1658,16 @@ tr.fails-task td[data-value] {
   .scene-ctl button {
     padding: 0 11px;
     font-size: 13px;
+  }
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .scene-ctl button,
+  .explorer-buttons button {
+    display: inline-block;
+    min-height: 0;
+    padding-block: calc((36px - 2px - 1cap) / 2);
+    text-box: trim-both cap alphabetic;
   }
 }
 

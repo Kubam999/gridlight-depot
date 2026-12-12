@@ -69,7 +69,9 @@ Rendery są nocne, więc pas i ramki mają stałe ciemne kolory (`--frame`, `--f
 
 Pod pasem z filmem jest blok „The project in one minute” (`#minute`): sześć kafli, po jednym na kryterium oceny WFEO. Kafel ma etykietę kryterium, jedną liczbę z danych (`data-value`), jedno zdanie i link do sekcji.
 
-Każda sekcja zaczyna się zdaniem wniosku (`<p class="lead">`), potem jest krótka część widoczna, a reszta siedzi w natywnym `<details class="more">` z etykietą „More detail”. Nic nie zostało usunięte: tekst tylko zmienił miejsce. `more.js` otwiera `<details>`, gdy link z nawigacji, kafla albo adresu prowadzi do elementu w środku (np. `#existing`), i na czas druku; w `style.css` druk ma je też otwarte. Zdania wniosku i kafle pilnuje `sim/test_site.py` (wyniki, koszt, brak dodatkowej mocy), razem z tym, że każdy link `#…` ma cel na stronie.
+Każda sekcja zaczyna się zdaniem wniosku (`<p class="lead">`), potem jest krótka część widoczna, a reszta siedzi w natywnym `<details class="more">` z etykietą „More detail”. Nic nie zostało usunięte: tekst tylko zmienił miejsce. `more.js` otwiera `<details>`, gdy link z nawigacji, kafla albo adresu prowadzi do elementu w środku, i na czas druku; w `style.css` druk ma je też otwarte. Zdania wniosku i kafle pilnuje `sim/test_site.py` (wyniki, koszt, brak dodatkowej mocy), razem z tym, że każdy link `#…` ma cel na stronie.
+
+Podrozdział „What already exists, and what we add” (`#existing`, kryterium Innovation) jest widoczny na początku „How it works” jako cztery karty (`.compare`): trzy istniejące drogi i wyróżniona karta z tym, co dodajemy; każda ma jedną liczbę z danych.
 
 Ile tekstu widać bez klikania, liczy się jak słowa tekstu `index.html` poza `<details>` (bez liczb z `data-value` i bez SVG).
 

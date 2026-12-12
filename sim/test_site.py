@@ -146,6 +146,8 @@ def test_sentences_about_results_still_match_the_data():
     average = plan["koszty"]["srednio"]
     assert average["sterowanie"]["domyka_dobe"], "What it costs, lead: the controller is all the depot needs"
     assert average["przylacze_ze_sterownikiem"]["przyrost_kw"] == 0, "One minute, Innovation: no extra contracted power"
+    assert DATA["demo"]["warsztat"]["tryby"]["s10"]["wynik"]["peak_kw"] > limit, "How it works, what already exists: fixed split"
+    assert plan["koszty"]["zima_typowa"]["bufor_ze_sterownikiem"]["bufor_nominalny_kwh"] > 0, "How it works, what already exists: buffer"
     totals = [average[way]["razem_po_dotacji_zl"]["0%"] for way in ("sterowanie", "przylacze_bez_sterownika")]
     assert None in totals or totals[0] * 10 < totals[1], "What it costs, lead: a fraction of a bigger connection"
 

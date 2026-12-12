@@ -220,6 +220,20 @@
         switches the depot off above about
         <span data-value="plan.przylacze.prog_wylaczenia_kw"></span>&nbsp;kW.
       </p>
+      <ul class="findings findings-key">
+        <li>
+          <strong>Connection.</strong>
+          All <span data-value="params.ankiety.zmiana_przylacza.1"></span> operators who answered this question
+          had to raise their contracted power or build a new connection for the chargers.
+          It took them from <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span>
+          to <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
+          One municipality faced about <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months
+          for more power at its office and built a separate connection at the school instead,
+          next to a transformer, in about <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> months.
+          Not every depot has a transformer next door.
+          One city operator told us its upgrade went quickly.
+        </li>
+      </ul>
     </div>
     <figure class="photo">
       <img src="img/depot-grid-box.jpg" width="1600" height="900" loading="lazy" alt="The grid connection box at the depot fence at night, with one bright cyan line running from it across the yard">
@@ -229,21 +243,6 @@
       </figcaption>
     </figure>
   </div>
-
-  <ul class="findings findings-key">
-    <li>
-      <strong>Connection.</strong>
-      All <span data-value="params.ankiety.zmiana_przylacza.1"></span> operators who answered this question
-      had to raise their contracted power or build a new connection for the chargers.
-      It took them from <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span>
-      to <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
-      One municipality faced about <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months
-      for more power at its office and built a separate connection at the school instead,
-      next to a transformer, in about <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> months.
-      Not every depot has a transformer next door.
-      One city operator told us its upgrade went quickly.
-    </li>
-  </ul>
 
   <details class="more">
     <summary>More detail</summary>
@@ -368,6 +367,43 @@
 <section class="band" id="how">
   <h2>How it works</h2>
   <p class="lead">GridLight does not add power. <span class="amber">It uses the power that the building leaves free.</span></p>
+
+  <h3 id="existing">What already exists, and what we add</h3>
+  <ul class="compare">
+    <li>
+      <strong>A bigger connection</strong>
+      <p class="compare-stat">
+        <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> to
+        <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months
+      </p>
+      <p class="compare-note">to get more power, for the operators in our survey</p>
+      <p>The usual answer. It takes months and raises the fixed charges every month.</p>
+    </li>
+    <li>
+      <strong>A fixed split or a timer</strong>
+      <p class="compare-stat"><span data-value="demo.warsztat.tryby.s10.wynik.peak_kw"></span>&nbsp;kW</p>
+      <p class="compare-note">
+        drawn by a fixed split on a <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW connection
+        when the workshop runs
+      </p>
+      <p>No measurement, so it holds only while the building does what was assumed.</p>
+    </li>
+    <li>
+      <strong>A battery buffer</strong>
+      <p class="compare-stat"><span data-value="plan.koszty.zima_typowa.bufor_ze_sterownikiem.bufor_nominalny_kwh"></span>&nbsp;kWh</p>
+      <p class="compare-note">of battery for a typical winter, on top of the controller</p>
+      <p>A third path, compared in <a href="#cost">What it costs</a>.</p>
+    </li>
+    <li class="compare-ours">
+      <strong>What we add</strong>
+      <p class="compare-stat">+<span data-value="plan.koszty.srednio.przylacze_ze_sterownikiem.przyrost_kw"></span>&nbsp;kW</p>
+      <p class="compare-note">of extra contracted power on an average day</p>
+      <p>
+        One measurement of the whole depot and a controller that gives the chargers only the power the building leaves free,
+        with a safe mode for a lost measurement. Standard low-cost parts and open code.
+      </p>
+    </li>
+  </ul>
 
   <div class="columns columns-diagram">
     <figure class="diagram">
@@ -501,18 +537,6 @@
       <li>
         Safe mode cannot see a load that does not follow the past week,
         so a real depot adds a second, independent meter. Our bench has one.
-      </li>
-    </ul>
-
-    <h3 id="existing">What already exists, and what we add</h3>
-    <ul>
-      <li><strong>A bigger connection.</strong> The usual answer. It takes months and raises the fixed charges every month.</li>
-      <li><strong>A fixed split or a timer.</strong> No measurement, so it holds only while the building does what was assumed.</li>
-      <li><strong>A battery buffer.</strong> A third path, compared in <a href="#cost">What it costs</a>.</li>
-      <li>
-        <strong>What we add.</strong>
-        One measurement of the whole depot and a controller that gives the chargers only the power the building leaves free,
-        with a safe mode for a lost measurement. Standard low-cost parts and open code.
       </li>
     </ul>
   </details>

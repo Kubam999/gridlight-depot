@@ -1567,6 +1567,70 @@ tr.fails-task td[data-value] {
 }
 
 
+.band > .lead + h3 {
+  margin-top: 6px;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
+  gap: 16px;
+  max-width: none;
+  margin: 18px 0 clamp(36px, 5vw, 60px);
+  padding: 0;
+  list-style: none;
+}
+
+.compare li {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg2);
+}
+
+.compare li > strong {
+  display: block;
+  font: 600 22px / 1.15 var(--font-display);
+}
+
+.compare p {
+  max-width: none;
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.compare .compare-stat {
+  margin-top: 14px;
+  color: var(--ink);
+  font: 700 clamp(26px, 2.6vw, 34px) / 1 var(--font-display);
+}
+
+.compare .compare-note {
+  margin: 6px 0 14px;
+  color: var(--mute);
+}
+
+.compare .compare-ours {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 9%, var(--bg2));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+
+.compare-ours > strong {
+  color: var(--cyan);
+}
+
+.compare .compare-ours .compare-stat {
+  color: var(--amber);
+}
+
+@media screen and (max-width: 1100px) {
+  .compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .more {
   margin: 22px 0;
 }
@@ -1989,6 +2053,15 @@ tr.fails-task td[data-value] {
   }
 
   .tiles li {
+    padding: 14px 16px;
+  }
+
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .compare li {
     padding: 14px 16px;
   }
 

@@ -143,6 +143,21 @@ def test_sentences_about_results_still_match_the_data():
     for season in g.SEASONS:
         assert (plan["koszty"][season]["przylacze_bez_sterownika"]["przyrost_kw"]
                 > plan["koszty"][season]["przylacze_ze_sterownikiem"]["przyrost_kw"]), f"What it costs: {season}"
+    average = plan["koszty"]["srednio"]
+    assert average["sterowanie"]["domyka_dobe"], "What it costs, lead: the controller is all the depot needs"
+    assert average["przylacze_ze_sterownikiem"]["przyrost_kw"] == 0, "One minute, Innovation: no extra contracted power"
+    totals = [average[way]["razem_po_dotacji_zl"]["0%"] for way in ("sterowanie", "przylacze_bez_sterownika")]
+    assert None in totals or totals[0] * 10 < totals[1], "What it costs, lead: a fraction of a bigger connection"
+
+
+def test_links_inside_the_page_have_a_target():
+    ids = {attrs["id"] for _, attrs, _ in PAGE.elements if "id" in attrs}
+    links = {attrs["href"][1:] for tag, attrs, _ in PAGE.elements if tag == "a" and attrs.get("href", "").startswith("#")}
+    assert links and links <= ids, f"linki bez celu: {sorted(links - ids)}"
+
+
+def test_details_are_native_and_labelled():
+    assert HTML.count("<details") == HTML.count("<summary>More detail</summary>") > 0
 
 
 def test_site_reads_the_planner_reference_case():

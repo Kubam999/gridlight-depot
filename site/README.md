@@ -44,7 +44,8 @@ Stopka nie ma linku do repozytorium, bo repo było prywatne. Gdy stanie się pub
 | `explorer.js` | sekcja „Try your depot”: suwaki i wynik z `data/eksplorator.json` (liczy `sim/eksplorator.py`); wyłączenie: `const EXPLORER_ON = false` na górze pliku, wtedy sekcja i link w nawigacji znikają | logika |
 | `motion.js` | ruch: pojawianie się bloków przy przewijaniu, bieżąca sekcja w nawigacji, scena zajezdni w hero | wygląd |
 | `media.js` | filmy z modelu 3D (`video[data-clip]`): grają tylko wtedy, gdy są na ekranie | wygląd |
-| `img/`, `video/` | rendery modelu 3D, zdjęcie stanowiska, dwa filmy bez dźwięku z plakatami | treść |
+| `more.js` | szczegóły w `<details class="more">`: otwiera je, gdy link prowadzi do środka, i na czas druku | logika |
+| `img/`, `video/` | rendery modelu 3D, zdjęcie stanowiska, zdjęcia zespołu (`team-*.jpg`, kwadrat 480 px, bez metadanych), dwa filmy bez dźwięku z plakatami | treść |
 
 Wygląd da się zmienić w samym `style.css`. Wykresy i schemat też biorą z niego kolory i rozmiary (klasy `.chart-*` i `.diagram-*`, zmienna `--chart-height`, rozmiar czcionki `.chart-plot`).
 
@@ -63,6 +64,14 @@ Pod hero jest pas z filmem `video/depot-night.mp4` (`<figure class="film">`) i p
 Rendery są nocne, więc pas i ramki mają stałe ciemne kolory (`--frame`, `--film-*` w `style.css`); w jasnym motywie zdjęcia dostają ciemną ramkę. Przy `prefers-reduced-motion` filmy się nie ładują i widać sam plakat: źródła mają `media="(prefers-reduced-motion: no-preference)"`. W druku filmów nie ma.
 
 `og-image.png` (1200 × 630) to `img/depot-overview.jpg` z tytułem, w czcionkach strony.
+
+## Skrót dla czytającego w kilka minut
+
+Pod pasem z filmem jest blok „The project in one minute” (`#minute`): sześć kafli, po jednym na kryterium oceny WFEO. Kafel ma etykietę kryterium, jedną liczbę z danych (`data-value`), jedno zdanie i link do sekcji.
+
+Każda sekcja zaczyna się zdaniem wniosku (`<p class="lead">`), potem jest krótka część widoczna, a reszta siedzi w natywnym `<details class="more">` z etykietą „More detail”. Nic nie zostało usunięte: tekst tylko zmienił miejsce. `more.js` otwiera `<details>`, gdy link z nawigacji, kafla albo adresu prowadzi do elementu w środku (np. `#existing`), i na czas druku; w `style.css` druk ma je też otwarte. Zdania wniosku i kafle pilnuje `sim/test_site.py` (wyniki, koszt, brak dodatkowej mocy), razem z tym, że każdy link `#…` ma cel na stronie.
+
+Ile tekstu widać bez klikania, liczy się jak słowa tekstu `index.html` poza `<details>` (bez liczb z `data-value` i bez SVG).
 
 ## Liczby
 

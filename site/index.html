@@ -25,6 +25,7 @@
   <script src="motion.js" defer></script>
   <script src="explorer.js" defer></script>
   <script src="media.js" defer></script>
+  <script src="more.js" defer></script>
 </head>
 <body>
 
@@ -138,8 +139,70 @@
   </figcaption>
 </figure>
 
+<section class="band minute" id="minute">
+  <h2>The project in one minute</h2>
+  <ul class="tiles">
+    <li>
+      <p class="tile-label">Engineering design</p>
+      <p class="tile-number"><span data-value="params.sterownik.nastawa_kw"></span>&nbsp;kW</p>
+      <p>
+        The controller measures the whole depot and holds it at this setpoint,
+        <span data-value="plan.ustawienia_sterownika.zapas_do_limitu_kw"></span>&nbsp;kW below the connection limit.
+      </p>
+      <a href="#how">How it works</a>
+    </li>
+    <li>
+      <p class="tile-label">Feasibility</p>
+      <p class="tile-number">
+        <span data-value="demo.warsztat.tryby.ctl.wynik.ready"></span> of
+        <span data-value="params.zajezdnia.autobusy"></span>
+      </p>
+      <p>
+        buses fully charged in one depot stay. The depot peaks at
+        <span data-value="demo.warsztat.tryby.ctl.wynik.peak_kw"></span>&nbsp;kW on a
+        <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW connection, even on a workshop evening.
+      </p>
+      <a href="#results">Results</a>
+    </li>
+    <li>
+      <p class="tile-label">Inclusiveness and scale</p>
+      <p class="tile-number">
+        <span data-value="params.ankiety.zmiana_przylacza.0"></span> of
+        <span data-value="params.ankiety.zmiana_przylacza.1"></span>
+      </p>
+      <p>operators who answered had to raise their contracted power or build a new connection for the chargers.</p>
+      <a href="#problem">The problem</a>
+    </li>
+    <li>
+      <p class="tile-label">Innovation</p>
+      <p class="tile-number">+<span data-value="plan.koszty.srednio.przylacze_ze_sterownikiem.przyrost_kw"></span>&nbsp;kW</p>
+      <p>of extra contracted power on an average day. The chargers use what the building leaves free.</p>
+      <a href="#existing">What already exists, and what we add</a>
+    </li>
+    <li data-empty="to confirm">
+      <p class="tile-label">Cost and sustainability</p>
+      <p class="tile-number">
+        <span data-value="plan.koszty.srednio.sterowanie.razem_po_dotacji_zl.0%"></span>&nbsp;<span data-value="plan.koszty.waluta"></span>
+      </p>
+      <p>
+        for the controller on the existing connection, against
+        <span data-value="plan.koszty.srednio.przylacze_bez_sterownika.razem_po_dotacji_zl.0%"></span>&nbsp;<span data-value="plan.koszty.waluta"></span>
+        for a bigger connection over <span data-value="plan.koszty.lata_porownania"></span> years.
+      </p>
+      <a href="#cost">What it costs</a>
+    </li>
+    <li>
+      <p class="tile-label">Prototype</p>
+      <p class="tile-number"><span data-value="params.stanowisko.skala_kw_na_amper"></span>&nbsp;kW</p>
+      <p>per ampere on our 12 V bench. It runs the control logic of the simulation, which automated tests check.</p>
+      <a href="#bench">The 12 V bench</a>
+    </li>
+  </ul>
+</section>
+
 <section class="band" id="problem">
   <h2>The problem</h2>
+  <p class="lead">A small depot's connection was sized for its building, <span class="amber">not for charging buses.</span></p>
   <div class="columns">
     <div>
       <p>
@@ -157,105 +220,17 @@
         switches the depot off above about
         <span data-value="plan.przylacze.prog_wylaczenia_kw"></span>&nbsp;kW.
       </p>
-      <p>
-        The usual answer is a bigger connection. For the operators in our survey it took from
-        <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> to
-        <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
-        It also raises the fixed charges the depot pays every month.
-        Above <span data-value="params.koszty.oplata_stala.prog_kw"></span>&nbsp;kW of contracted power
-        the depot moves to a higher tariff group, and the fixed network charge for the whole contracted power rises from
-        <span data-value="params.koszty.oplata_stala.do_progu_zl_za_kw_mies"></span> to
-        <span data-value="params.koszty.oplata_stala.powyzej_progu_zl_za_kw_mies"></span>&nbsp;<span data-value="params.koszty.waluta"></span>
-        per kW per month.
-      </p>
     </div>
-    <div>
-      <h3>Reference depot</h3>
-      <dl class="facts">
-        <div>
-          <dt>Buses</dt>
-          <dd><span data-value="params.zajezdnia.autobusy"></span> electric school buses</dd>
-        </div>
-        <div>
-          <dt>Distance</dt>
-          <dd><span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day per bus</dd>
-        </div>
-        <div>
-          <dt>Energy per bus</dt>
-          <dd>
-            <span data-value="plan.rano.potrzeba_kwh_na_pojazd"></span>&nbsp;kWh a day from the grid
-            (<span data-value="params.zajezdnia.zuzycie_kwh_km"></span>&nbsp;kWh/km,
-            charging efficiency <span data-value="params.zajezdnia.sprawnosc_ladowania" data-format="percent"></span>%)
-          </dd>
-        </div>
-        <div>
-          <dt>Chargers</dt>
-          <dd>
-            <span data-value="params.zajezdnia.autobusy"></span> DC chargers,
-            <span data-value="params.zajezdnia.maks_na_wyjscie_kw"></span>&nbsp;kW each
-          </dd>
-        </div>
-        <div>
-          <dt>Connection</dt>
-          <dd>
-            <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW contracted power
-            (<span data-value="plan.przylacze.prad_przy_mocy_umownej_a"></span>&nbsp;A per phase
-            behind a <span data-value="params.zajezdnia.zabezpieczenie_przedlicznikowe_a"></span>&nbsp;A main protection)
-          </dd>
-        </div>
-        <div>
-          <dt>Building</dt>
-          <dd>
-            <span data-value="params.zajezdnia.budynek_bazowy_kw"></span>&nbsp;kW office,
-            plus <span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW
-            for <span data-value="params.zajezdnia.skok_warsztatu_h"></span>&nbsp;h when the workshop runs
-          </dd>
-        </div>
-        <div>
-          <dt>Time at the depot</dt>
-          <dd>
-            <span data-value="plan.okno_h.noc_i_poludnie"></span>&nbsp;h a day:
-            the night from <span data-value="params.tydzien.przyjazd_h" data-format="clock"></span>
-            to <span data-value="params.tydzien.wyjazd_h" data-format="clock"></span>
-            and the midday break from <span data-value="params.tydzien.przerwa_od_h" data-format="clock"></span>
-            to <span data-value="params.tydzien.przerwa_do_h" data-format="clock"></span>
-          </dd>
-        </div>
-      </dl>
-    </div>
+    <figure class="photo">
+      <img src="img/depot-grid-box.jpg" width="1600" height="900" loading="lazy" alt="The grid connection box at the depot fence at night, with one bright cyan line running from it across the yard">
+      <figcaption>
+        One connection. Everything the depot draws passes through it: the office, the workshop and the chargers.
+        <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
+      </figcaption>
+    </figure>
   </div>
 
-  <figure class="photo photo-wide">
-    <img src="img/depot-grid-box.jpg" width="1600" height="900" loading="lazy" alt="The grid connection box at the depot fence at night, with one bright cyan line running from it across the yard">
-    <figcaption>
-      One connection. Everything the depot draws passes through it: the office, the workshop and the chargers.
-      <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
-    </figcaption>
-  </figure>
-
-  <h3>What operators told us</h3>
-  <p class="note">
-    We wrote to and called municipalities that bought electric school buses in a national programme,
-    municipalities that still run diesel school transport, and city bus operators.
-    Answers are summarised without names. Each share counts only those who answered that question.
-  </p>
-  <ul class="findings">
-    <li>
-      <strong>Distance.</strong>
-      <span data-value="params.ankiety.gminy_do_100_km.0"></span> of
-      <span data-value="params.ankiety.gminy_do_100_km.1"></span> municipalities with an electric school bus
-      drive up to <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day,
-      the same distance as our reference depot.
-      The longest routes are <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span>
-      and <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.1"></span>&nbsp;km.
-      See <a href="#limits">Limits and next steps</a>.
-    </li>
-    <li>
-      <strong>Charging.</strong>
-      <span data-value="params.ankiety.ladowanie_takze_w_dzien.0"></span> of
-      <span data-value="params.ankiety.ladowanie_takze_w_dzien.1"></span> operators with electric buses
-      charge during the day as well as at night, between runs or whenever the bus is at the depot.
-    </li>
+  <ul class="findings findings-key">
     <li>
       <strong>Connection.</strong>
       All <span data-value="params.ankiety.zmiana_przylacza.1"></span> operators who answered this question
@@ -268,33 +243,126 @@
       Not every depot has a transformer next door.
       One city operator told us its upgrade went quickly.
     </li>
-    <li>
-      <strong>Winter.</strong>
-      <span data-value="params.ankiety.zima_brakuje_zasiegu.0"></span> of
-      <span data-value="params.ankiety.zima_brakuje_zasiegu.1"></span> operators with electric buses
-      say the range is not enough in winter.
-      The only exception heats its buses with oil.
-    </li>
-    <li>
-      <strong>Measured consumption.</strong>
-      A city operator sent us monthly meter data for two electric buses over several years.
-      Their yearly average was from <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.0"></span>
-      to <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.1"></span>&nbsp;kWh/km,
-      about <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.0"></span> to
-      <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.1"></span>&nbsp;kWh per bus a day.
-      Our reference depot assumes <span data-value="params.zajezdnia.zuzycie_kwh_km"></span>&nbsp;kWh/km
-      and <span data-value="plan.rano.potrzeba_kwh_na_pojazd"></span>&nbsp;kWh a day,
-      so this assumption is not optimistic.
-    </li>
-    <li>
-      <strong>Who owns the buses.</strong>
-      In <span data-value="params.ankiety.dowoz_u_przewoznika.0"></span> of
-      <span data-value="params.ankiety.dowoz_u_przewoznika.1"></span> municipalities with diesel school transport,
-      a private carrier chosen in a tender drives the children.
-      For them the buyer of a kit is the carrier, not the municipality.
-      One of them runs the tender every year, which makes it hard for a carrier to invest in an electric bus.
-    </li>
   </ul>
+
+  <details class="more">
+    <summary>More detail</summary>
+    <p>
+      The usual answer is a bigger connection. For the operators in our survey it took from
+      <span data-value="params.ankiety.rozbudowa_przylacza_mies.0"></span> to
+      <span data-value="params.ankiety.rozbudowa_przylacza_mies.1"></span> months.
+      It also raises the fixed charges the depot pays every month.
+      Above <span data-value="params.koszty.oplata_stala.prog_kw"></span>&nbsp;kW of contracted power
+      the depot moves to a higher tariff group, and the fixed network charge for the whole contracted power rises from
+      <span data-value="params.koszty.oplata_stala.do_progu_zl_za_kw_mies"></span> to
+      <span data-value="params.koszty.oplata_stala.powyzej_progu_zl_za_kw_mies"></span>&nbsp;<span data-value="params.koszty.waluta"></span>
+      per kW per month.
+    </p>
+
+    <h3>Reference depot</h3>
+    <dl class="facts">
+      <div>
+        <dt>Buses</dt>
+        <dd><span data-value="params.zajezdnia.autobusy"></span> electric school buses</dd>
+      </div>
+      <div>
+        <dt>Distance</dt>
+        <dd><span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day per bus</dd>
+      </div>
+      <div>
+        <dt>Energy per bus</dt>
+        <dd>
+          <span data-value="plan.rano.potrzeba_kwh_na_pojazd"></span>&nbsp;kWh a day from the grid
+          (<span data-value="params.zajezdnia.zuzycie_kwh_km"></span>&nbsp;kWh/km,
+          charging efficiency <span data-value="params.zajezdnia.sprawnosc_ladowania" data-format="percent"></span>%)
+        </dd>
+      </div>
+      <div>
+        <dt>Chargers</dt>
+        <dd>
+          <span data-value="params.zajezdnia.autobusy"></span> DC chargers,
+          <span data-value="params.zajezdnia.maks_na_wyjscie_kw"></span>&nbsp;kW each
+        </dd>
+      </div>
+      <div>
+        <dt>Connection</dt>
+        <dd>
+          <span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW contracted power
+          (<span data-value="plan.przylacze.prad_przy_mocy_umownej_a"></span>&nbsp;A per phase
+          behind a <span data-value="params.zajezdnia.zabezpieczenie_przedlicznikowe_a"></span>&nbsp;A main protection)
+        </dd>
+      </div>
+      <div>
+        <dt>Building</dt>
+        <dd>
+          <span data-value="params.zajezdnia.budynek_bazowy_kw"></span>&nbsp;kW office,
+          plus <span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW
+          for <span data-value="params.zajezdnia.skok_warsztatu_h"></span>&nbsp;h when the workshop runs
+        </dd>
+      </div>
+      <div>
+        <dt>Time at the depot</dt>
+        <dd>
+          <span data-value="plan.okno_h.noc_i_poludnie"></span>&nbsp;h a day:
+          the night from <span data-value="params.tydzien.przyjazd_h" data-format="clock"></span>
+          to <span data-value="params.tydzien.wyjazd_h" data-format="clock"></span>
+          and the midday break from <span data-value="params.tydzien.przerwa_od_h" data-format="clock"></span>
+          to <span data-value="params.tydzien.przerwa_do_h" data-format="clock"></span>
+        </dd>
+      </div>
+    </dl>
+
+    <h3>What operators told us</h3>
+    <p class="note">
+      We wrote to and called municipalities that bought electric school buses in a national programme,
+      municipalities that still run diesel school transport, and city bus operators.
+      Answers are summarised without names. Each share counts only those who answered that question.
+    </p>
+    <ul class="findings">
+      <li>
+        <strong>Distance.</strong>
+        <span data-value="params.ankiety.gminy_do_100_km.0"></span> of
+        <span data-value="params.ankiety.gminy_do_100_km.1"></span> municipalities with an electric school bus
+        drive up to <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day,
+        the same distance as our reference depot.
+        The longest routes are <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.0"></span>
+        and <span data-value="params.ankiety.przebieg_autobusu_szkolnego_km.1"></span>&nbsp;km.
+        See <a href="#limits">Limits and next steps</a>.
+      </li>
+      <li>
+        <strong>Charging.</strong>
+        <span data-value="params.ankiety.ladowanie_takze_w_dzien.0"></span> of
+        <span data-value="params.ankiety.ladowanie_takze_w_dzien.1"></span> operators with electric buses
+        charge during the day as well as at night, between runs or whenever the bus is at the depot.
+      </li>
+      <li>
+        <strong>Winter.</strong>
+        <span data-value="params.ankiety.zima_brakuje_zasiegu.0"></span> of
+        <span data-value="params.ankiety.zima_brakuje_zasiegu.1"></span> operators with electric buses
+        say the range is not enough in winter.
+        The only exception heats its buses with oil.
+      </li>
+      <li>
+        <strong>Measured consumption.</strong>
+        A city operator sent us monthly meter data for two electric buses over several years.
+        Their yearly average was from <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.0"></span>
+        to <span data-value="params.ankiety.zuzycie_zmierzone_kwh_km.1"></span>&nbsp;kWh/km,
+        about <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.0"></span> to
+        <span data-value="params.ankiety.energia_zmierzona_kwh_na_dobe.1"></span>&nbsp;kWh per bus a day.
+        Our reference depot assumes <span data-value="params.zajezdnia.zuzycie_kwh_km"></span>&nbsp;kWh/km
+        and <span data-value="plan.rano.potrzeba_kwh_na_pojazd"></span>&nbsp;kWh a day,
+        so this assumption is not optimistic.
+      </li>
+      <li>
+        <strong>Who owns the buses.</strong>
+        In <span data-value="params.ankiety.dowoz_u_przewoznika.0"></span> of
+        <span data-value="params.ankiety.dowoz_u_przewoznika.1"></span> municipalities with diesel school transport,
+        a private carrier chosen in a tender drives the children.
+        For them the buyer of a kit is the carrier, not the municipality.
+        One of them runs the tender every year, which makes it hard for a carrier to invest in an electric bus.
+      </li>
+    </ul>
+  </details>
 </section>
 
 <section class="band" id="how">
@@ -407,32 +475,47 @@
           On our bench the limit is the brightness of an LED strip.
         </li>
       </ol>
-
-      <h3>When the sensor fails</h3>
-      <ul>
-        <li>
-          A short gap in the readings is held on the last value,
-          for up to <span data-value="params.sterownik.przetrzymanie_odczytu_s"></span>&nbsp;s in a real depot.
-        </li>
-        <li>
-          After that the controller switches to <strong>safe mode and raises an alarm</strong>.
-          It can no longer measure the building, so it assumes the highest load seen at this hour in the last
-          <span data-value="params.sterownik.historia_dni"></span> days plus
-          <span data-value="params.sterownik.margines_bezpieczny_kw"></span>&nbsp;kW.
-          With no history it assumes the worst case: the office and the workshop together.
-        </li>
-        <li>
-          If the controller itself goes silent, each charger falls back to a fixed
-          <span data-value="plan.ustawienia_sterownika.moc_awaryjna_na_ladowarke_kw"></span>&nbsp;kW.
-          That keeps the depot under the setpoint even with the worst building load.
-        </li>
-        <li>
-          Safe mode cannot see a load that does not follow the past week,
-          so a real depot adds a second, independent meter. Our bench has one.
-        </li>
-      </ul>
     </div>
   </div>
+
+  <details class="more">
+    <summary>More detail</summary>
+    <h3>When the sensor fails</h3>
+    <ul>
+      <li>
+        A short gap in the readings is held on the last value,
+        for up to <span data-value="params.sterownik.przetrzymanie_odczytu_s"></span>&nbsp;s in a real depot.
+      </li>
+      <li>
+        After that the controller switches to <strong>safe mode and raises an alarm</strong>.
+        It can no longer measure the building, so it assumes the highest load seen at this hour in the last
+        <span data-value="params.sterownik.historia_dni"></span> days plus
+        <span data-value="params.sterownik.margines_bezpieczny_kw"></span>&nbsp;kW.
+        With no history it assumes the worst case: the office and the workshop together.
+      </li>
+      <li>
+        If the controller itself goes silent, each charger falls back to a fixed
+        <span data-value="plan.ustawienia_sterownika.moc_awaryjna_na_ladowarke_kw"></span>&nbsp;kW.
+        That keeps the depot under the setpoint even with the worst building load.
+      </li>
+      <li>
+        Safe mode cannot see a load that does not follow the past week,
+        so a real depot adds a second, independent meter. Our bench has one.
+      </li>
+    </ul>
+
+    <h3 id="existing">What already exists, and what we add</h3>
+    <ul>
+      <li><strong>A bigger connection.</strong> The usual answer. It takes months and raises the fixed charges every month.</li>
+      <li><strong>A fixed split or a timer.</strong> No measurement, so it holds only while the building does what was assumed.</li>
+      <li><strong>A battery buffer.</strong> A third path, compared in <a href="#cost">What it costs</a>.</li>
+      <li>
+        <strong>What we add.</strong>
+        One measurement of the whole depot and a controller that gives the chargers only the power the building leaves free,
+        with a safe mode for a lost measurement. Standard low-cost parts and open code.
+      </li>
+    </ul>
+  </details>
 
   <div class="stills">
     <figure class="photo">
@@ -453,7 +536,7 @@
 
 <section class="band" id="walkthrough">
   <h2>3D walkthrough</h2>
-  <p>An interactive 3D walkthrough of the project in seven stops.</p>
+  <p class="lead">An interactive 3D walkthrough of the project in seven stops.</p>
 
   <div class="embed" data-embed>
     <iframe data-src="../presentation/index.html" title="GridLight Depot 3D walkthrough" loading="lazy" hidden></iframe>
@@ -464,6 +547,8 @@
   </div>
   <p class="embed-open"><a href="../presentation/index.html" target="_blank" rel="noopener">Open the 3D walkthrough full screen</a></p>
 
+  <details class="more">
+    <summary>More detail</summary>
   <ol class="stops">
     <li><strong>One connection, three electric buses.</strong> The whole depot and the gap between what full-power charging needs and what the connection allows.</li>
     <li><strong>Everything passes through one point.</strong> The operator's meter sees the office, the workshop and the chargers at once.</li>
@@ -473,6 +558,7 @@
     <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
     <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
   </ol>
+  </details>
 
   <h3>Workshop off, workshop on</h3>
   <div class="stills">
@@ -490,14 +576,7 @@
 
 <section class="band" id="results">
   <h2>Results</h2>
-  <p>
-    All results come from one simulation, <code>sim/gridlight_sim.py</code>,
-    with a step of <span data-value="demo.warsztat.krok_h" data-format="minutes"></span> minutes.
-    Each run covers one stay at the depot: the night and the midday break,
-    <span data-value="demo.warsztat.ustawienia.okno_h"></span>&nbsp;h in total.
-    We compare the controller with two ways of charging without any measurement.
-  </p>
-
+  <p class="lead">Every bus is ready in every scenario, <span class="amber">and the depot never goes over its contracted power.</span></p>
   <dl class="modes">
     <div>
       <dt>GridLight controller</dt>
@@ -520,6 +599,37 @@
       <dd>No measurement. Ignores the building.</dd>
     </div>
   </dl>
+
+  <ul>
+    <li>
+      <strong>The controller</strong> gets all
+      <span data-value="params.zajezdnia.autobusy"></span> buses ready in every scenario
+      and the depot never draws more than
+      <span data-value="demo.warsztat.tryby.ctl.wynik.peak_kw"></span>&nbsp;kW.
+    </li>
+    <li>
+      <strong>The safe fixed split</strong> never exceeds the limit,
+      but it delivers only <span data-value="demo.warsztat.tryby.s67.wynik.dostarczono_proc"></span>% of the energy:
+      <span data-value="demo.warsztat.tryby.s67.wynik.ready"></span> of
+      <span data-value="params.zajezdnia.autobusy"></span> buses are ready.
+    </li>
+    <li>
+      <strong>The fixed split</strong> gets the buses ready,
+      but on a workshop evening the depot draws
+      <span data-value="demo.warsztat.tryby.s10.wynik.peak_kw"></span>&nbsp;kW
+      for <span data-value="demo.warsztat.tryby.s10.wynik.przekroczenie_h"></span>&nbsp;h.
+    </li>
+  </ul>
+
+  <details class="more">
+    <summary>More detail</summary>
+    <p>
+      All results come from one simulation, <code>sim/gridlight_sim.py</code>,
+      with a step of <span data-value="demo.warsztat.krok_h" data-format="minutes"></span> minutes.
+      Each run covers one stay at the depot: the night and the midday break,
+      <span data-value="demo.warsztat.ustawienia.okno_h"></span>&nbsp;h in total.
+      We compare the controller with two ways of charging without any measurement.
+    </p>
 
   <div class="table-scroll">
     <table class="results">
@@ -653,27 +763,7 @@
     <span data-value="demo.warsztat.prog_wylaczenia_kw"></span>&nbsp;kW,
     but it is a breach of the contracted power.
   </p>
-
-  <ul>
-    <li>
-      <strong>The controller</strong> gets all
-      <span data-value="params.zajezdnia.autobusy"></span> buses ready in every scenario
-      and the depot never draws more than
-      <span data-value="demo.warsztat.tryby.ctl.wynik.peak_kw"></span>&nbsp;kW.
-    </li>
-    <li>
-      <strong>The safe fixed split</strong> never exceeds the limit,
-      but it delivers only <span data-value="demo.warsztat.tryby.s67.wynik.dostarczono_proc"></span>% of the energy:
-      <span data-value="demo.warsztat.tryby.s67.wynik.ready"></span> of
-      <span data-value="params.zajezdnia.autobusy"></span> buses are ready.
-    </li>
-    <li>
-      <strong>The fixed split</strong> gets the buses ready,
-      but on a workshop evening the depot draws
-      <span data-value="demo.warsztat.tryby.s10.wynik.peak_kw"></span>&nbsp;kW
-      for <span data-value="demo.warsztat.tryby.s10.wynik.przekroczenie_h"></span>&nbsp;h.
-    </li>
-  </ul>
+  </details>
 
   <h3>One workshop evening, hour by hour</h3>
   <p>
@@ -802,13 +892,7 @@
 
 <section class="band" id="cost">
   <h2>What it costs</h2>
-  <p>
-    The planner, <code>sim/planer.py</code>, compares the paths a depot can take so that all
-    <span data-value="params.zajezdnia.autobusy"></span> buses finish the day:
-    the controller on the existing connection, a bigger connection, or a battery buffer.
-    It computes the size of each path. The amounts follow from the rates in <code>data/params.json</code>.
-  </p>
-
+  <p class="lead">On an average day the controller is all the depot needs, <span class="amber">at a fraction of the cost of a bigger connection.</span></p>
   <p class="note" data-if-null="plan.koszty.wdrozenie_sterownika_zl">
     The cost rates are not confirmed yet
     (meter, mini PC, converter and cabling, installation, connection fee, fixed charges, buffer price).
@@ -878,6 +962,15 @@
         </tbody>
       </table>
     </div>
+
+    <details class="more">
+      <summary>More detail</summary>
+      <p>
+        The planner, <code>sim/planer.py</code>, compares the paths a depot can take so that all
+        <span data-value="params.zajezdnia.autobusy"></span> buses finish the day:
+        the controller on the existing connection, a bigger connection, or a battery buffer.
+        It computes the size of each path. The amounts follow from the rates in <code>data/params.json</code>.
+      </p>
 
     <h3>Typical winter</h3>
     <p>
@@ -1009,141 +1102,160 @@
       </table>
     </div>
 
+    <h3>What the comparison does not count</h3>
+    <ul>
+      <li>
+        Only the difference in fixed charges for contracted power is counted.
+        Variable charges per kWh are left out.
+      </li>
+      <li>Subsidies are left out. The total is the investment plus the fixed charges.</li>
+      <li>
+        The comparison period is <span data-value="plan.koszty.lata_porownania"></span> years.
+        Amounts are net, in <span data-value="plan.koszty.waluta"></span>.
+      </li>
+      <li>The chargers are needed on every path, so they are not part of the comparison.</li>
+      <li>
+        The cost of the controller is the cost of a real installation:
+        a three-phase meter with Modbus, a mini PC, a converter with cabling, and installation with commissioning.
+      </li>
+      <li>
+        The buffer size is its nominal capacity, assuming it can be discharged to
+        <span data-value="params.koszty.bufor_glebokosc_rozladowania" data-format="percent"></span>%.
+        This is an assumption to confirm.
+      </li>
+      <li>
+        A bigger connection without a controller has to carry all chargers at full power
+        and the worst building load at the same time.
+      </li>
+    </ul>
+    </details>
   </div>
-
-  <h3>What the comparison does not count</h3>
-  <ul>
-    <li>
-      Only the difference in fixed charges for contracted power is counted.
-      Variable charges per kWh are left out.
-    </li>
-    <li>Subsidies are left out. The total is the investment plus the fixed charges.</li>
-    <li>
-      The comparison period is <span data-value="plan.koszty.lata_porownania"></span> years.
-      Amounts are net, in <span data-value="plan.koszty.waluta"></span>.
-    </li>
-    <li>The chargers are needed on every path, so they are not part of the comparison.</li>
-    <li>
-      The cost of the controller is the cost of a real installation:
-      a three-phase meter with Modbus, a mini PC, a converter with cabling, and installation with commissioning.
-    </li>
-    <li>
-      The buffer size is its nominal capacity, assuming it can be discharged to
-      <span data-value="params.koszty.bufor_glebokosc_rozladowania" data-format="percent"></span>%.
-      This is an assumption to confirm.
-    </li>
-    <li>
-      A bigger connection without a controller has to carry all chargers at full power
-      and the worst building load at the same time.
-    </li>
-  </ul>
 </section>
 
 <section class="band" id="bench">
   <h2>The 12 V bench</h2>
   <p class="lead">The bench is a scale model, not a power device.</p>
-  <div class="columns">
-    <div>
-      <p>
-        It runs on 12 V from a ready-made power supply and nothing in it touches mains voltage.
-        LED strips stand in for the office, the workshop and the chargers,
-        so the control loop that would run a depot can be shown on a table.
-        Each ampere on the bench stands for
-        <strong><span data-value="params.stanowisko.skala_kw_na_amper"></span>&nbsp;kW</strong> at the depot.
-      </p>
-      <p>
-        An ESP32-C3 board dims the LED strips of the
-        <span data-value="params.zajezdnia.autobusy"></span> charger outputs.
-        A laptop runs the control loop and talks to the board over USB.
-        Two ACS712 current sensors measure the same supply current independently:
-        one is the measurement the controller uses, the other is a power guard on the side of the grid operator.
-      </p>
-      <p>
-        When the current stays above <span data-value="params.stanowisko.limit_a" data-digits="1"></span>&nbsp;A
-        for more than <span data-value="params.stanowisko.wylaczenie_po_s"></span>&nbsp;s, the board switches everything off.
-        This models a power guard set to the contracted power, not a fuse.
-        A real <span data-value="params.zajezdnia.zabezpieczenie_przedlicznikowe_a"></span>&nbsp;A main protection
-        reacts reliably only from <span data-value="params.zajezdnia.krotnosc_wylaczenia"></span> times its rated current,
-        about <span data-value="expected.zabezpieczenie.prog_wylaczenia_kw"></span>&nbsp;kW.
-      </p>
-
-      <div class="table-scroll">
-        <table class="scale">
-          <caption>The depot in the scale of the bench</caption>
-          <thead>
-            <tr>
-              <th scope="col">Quantity</th>
-              <th scope="col">Depot</th>
-              <th scope="col">Bench</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Connection limit</th>
-              <td><span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW</td>
-              <td><span data-value="params.stanowisko.limit_a" data-digits="1"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">Controller setpoint</th>
-              <td><span data-value="params.sterownik.nastawa_kw"></span>&nbsp;kW</td>
-              <td><span data-value="expected.stanowisko.nastawa_a"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">One charger at full power</th>
-              <td><span data-value="params.zajezdnia.maks_na_wyjscie_kw"></span>&nbsp;kW</td>
-              <td><span data-value="expected.stanowisko.wyjscie_maks_a"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">Office</th>
-              <td><span data-value="params.zajezdnia.budynek_bazowy_kw"></span>&nbsp;kW</td>
-              <td><span data-value="expected.stanowisko.biuro_a" data-digits="3"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">Workshop</th>
-              <td><span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW</td>
-              <td><span data-value="expected.stanowisko.warsztat_a" data-digits="3"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">Each charger when the laptop is silent</th>
-              <td><span data-value="expected.stanowisko.bez_laptopa_kw_na_wyjscie"></span>&nbsp;kW</td>
-              <td><span data-value="expected.stanowisko.bez_laptopa_a_na_wyjscie"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">All charger outputs together, at most</th>
-              <td>bench only</td>
-              <td><span data-value="params.stanowisko.maks_suma_wyjsc_a"></span>&nbsp;A</td>
-            </tr>
-            <tr>
-              <th scope="row">Power supply</th>
-              <td>bench only</td>
-              <td><span data-value="params.stanowisko.zasilacz_a"></span>&nbsp;A</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="photo-stack">
-      <figure class="photo">
-        <img src="img/bench.jpg" width="1600" height="900" loading="lazy" alt="The 12 V bench in the dark: LED strips lit along three model buses and two cardboard buildings on a black base">
-        <figcaption>The bench during a recorded run. One LED strip per charger, two more for the office and the workshop. Frame from our video.</figcaption>
-      </figure>
-      <figure class="photo">
-        <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: the office, the workshop and the buses at their chargers">
-        <figcaption>
-          The depot it stands for. Each LED strip on the bench is one of these loads.
-          <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
-        </figcaption>
-      </figure>
-    </div>
+  <p>
+    It runs on 12 V from a ready-made power supply and nothing in it touches mains voltage.
+    LED strips stand in for the office, the workshop and the chargers,
+    so the control loop that would run a depot can be shown on a table.
+    Each ampere on the bench stands for
+    <strong><span data-value="params.stanowisko.skala_kw_na_amper"></span>&nbsp;kW</strong> at the depot.
+  </p>
+  <div class="stills">
+    <figure class="photo">
+      <img src="img/bench.jpg" width="1600" height="900" loading="lazy" alt="The 12 V bench in the dark: LED strips lit along three model buses and two cardboard buildings on a black base">
+      <figcaption>The bench during a recorded run. One LED strip per charger, two more for the office and the workshop. Frame from our video.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: the office, the workshop and the buses at their chargers">
+      <figcaption>
+        The depot it stands for. Each LED strip on the bench is one of these loads.
+        <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
+      </figcaption>
+    </figure>
   </div>
+  <details class="more">
+    <summary>More detail</summary>
+    <p>
+      An ESP32-C3 board dims the LED strips of the
+      <span data-value="params.zajezdnia.autobusy"></span> charger outputs.
+      A laptop runs the control loop and talks to the board over USB.
+      Two ACS712 current sensors measure the same supply current independently:
+      one is the measurement the controller uses, the other is a power guard on the side of the grid operator.
+    </p>
+    <p>
+      When the current stays above <span data-value="params.stanowisko.limit_a" data-digits="1"></span>&nbsp;A
+      for more than <span data-value="params.stanowisko.wylaczenie_po_s"></span>&nbsp;s, the board switches everything off.
+      This models a power guard set to the contracted power, not a fuse.
+      A real <span data-value="params.zajezdnia.zabezpieczenie_przedlicznikowe_a"></span>&nbsp;A main protection
+      reacts reliably only from <span data-value="params.zajezdnia.krotnosc_wylaczenia"></span> times its rated current,
+      about <span data-value="expected.zabezpieczenie.prog_wylaczenia_kw"></span>&nbsp;kW.
+    </p>
+
+    <div class="table-scroll">
+      <table class="scale">
+        <caption>The depot in the scale of the bench</caption>
+        <thead>
+          <tr>
+            <th scope="col">Quantity</th>
+            <th scope="col">Depot</th>
+            <th scope="col">Bench</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Connection limit</th>
+            <td><span data-value="params.zajezdnia.limit_przylacza_kw"></span>&nbsp;kW</td>
+            <td><span data-value="params.stanowisko.limit_a" data-digits="1"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">Controller setpoint</th>
+            <td><span data-value="params.sterownik.nastawa_kw"></span>&nbsp;kW</td>
+            <td><span data-value="expected.stanowisko.nastawa_a"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">One charger at full power</th>
+            <td><span data-value="params.zajezdnia.maks_na_wyjscie_kw"></span>&nbsp;kW</td>
+            <td><span data-value="expected.stanowisko.wyjscie_maks_a"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">Office</th>
+            <td><span data-value="params.zajezdnia.budynek_bazowy_kw"></span>&nbsp;kW</td>
+            <td><span data-value="expected.stanowisko.biuro_a" data-digits="3"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">Workshop</th>
+            <td><span data-value="params.zajezdnia.skok_warsztatu_kw"></span>&nbsp;kW</td>
+            <td><span data-value="expected.stanowisko.warsztat_a" data-digits="3"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">Each charger when the laptop is silent</th>
+            <td><span data-value="expected.stanowisko.bez_laptopa_kw_na_wyjscie"></span>&nbsp;kW</td>
+            <td><span data-value="expected.stanowisko.bez_laptopa_a_na_wyjscie"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">All charger outputs together, at most</th>
+            <td>bench only</td>
+            <td><span data-value="params.stanowisko.maks_suma_wyjsc_a"></span>&nbsp;A</td>
+          </tr>
+          <tr>
+            <th scope="row">Power supply</th>
+            <td>bench only</td>
+            <td><span data-value="params.stanowisko.zasilacz_a"></span>&nbsp;A</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
 </section>
 
 <section class="band" id="limits">
   <h2>Limits and next steps</h2>
+  <p class="lead">GridLight is a simulation and a scale model. <span class="amber">It has not run on a real depot yet.</span></p>
 
   <h3>Where the model stops working</h3>
-  <ul class="limits">
+  <ul class="limits limits-key">
+    <li>
+      <strong>No field test yet.</strong>
+      The 12 V bench shows the control logic, not power electronics.
+      GridLight has not run on a real depot connection.
+    </li>
+    <li>
+      <strong>Winter.</strong>
+      In a typical winter (<span data-value="plan.zima.zima_typowa.zuzycie_kwh_km"></span>&nbsp;kWh/km)
+      one day returns <span data-value="plan.zima.zima_typowa.rano.dostarczono_proc"></span>% of the energy.
+      The week still closes, with a midday charge every working day and the weekend at the depot,
+      if each bus has <span data-value="plan.zima.zima_typowa.bateria_tygodniowa_kwh"></span>&nbsp;kWh of usable battery.
+      In extreme frost (<span data-value="plan.zima.zima_mroz.zuzycie_kwh_km"></span>&nbsp;kWh/km)
+      one day returns <span data-value="plan.zima.zima_mroz.rano.dostarczono_proc"></span>%
+      and the week needs <span data-value="plan.zima.zima_mroz.bateria_tygodniowa_kwh"></span>&nbsp;kWh per bus.
+      The buses we assume have from <span data-value="plan.zima.uzyteczna_bateria_kwh.0"></span>
+      to <span data-value="plan.zima.uzyteczna_bateria_kwh.1"></span>&nbsp;kWh of usable battery,
+      so none of them gets through that week on the controller alone.
+      Extreme frost needs a <span data-value="plan.sciezki.zima_mroz.potrzebne_przylacze_kw"></span>&nbsp;kW connection
+      or a buffer that adds <span data-value="plan.sciezki.zima_mroz.bufor_kwh_na_dobe"></span>&nbsp;kWh a day.
+    </li>
     <li>
       <strong>Longer routes.</strong>
       Our reference depot assumes <span data-value="params.zajezdnia.przebieg_km"></span>&nbsp;km a day per bus,
@@ -1164,73 +1276,58 @@
       <span data-value="survey.1.plan.sciezki.srednio.miesci_sie_autobusow"></span> of
       <span data-value="survey.1.plan.sciezki.srednio.autobusy"></span> buses.
     </li>
-    <li>
-      <strong>No midday charging.</strong>
-      The result depends on the midday break at the depot.
-      With night charging only, the buses in the reference depot get
-      <span data-value="plan.tylko_noc.dostarczono_proc"></span>% of their energy
-      and <span data-value="plan.tylko_noc.gotowe"></span> of
-      <span data-value="plan.tylko_noc.pojazdy"></span> are ready.
-    </li>
-    <li>
-      <strong>Winter.</strong>
-      In a typical winter (<span data-value="plan.zima.zima_typowa.zuzycie_kwh_km"></span>&nbsp;kWh/km)
-      one day returns <span data-value="plan.zima.zima_typowa.rano.dostarczono_proc"></span>% of the energy.
-      The week still closes, with a midday charge every working day and the weekend at the depot,
-      if each bus has <span data-value="plan.zima.zima_typowa.bateria_tygodniowa_kwh"></span>&nbsp;kWh of usable battery.
-      In extreme frost (<span data-value="plan.zima.zima_mroz.zuzycie_kwh_km"></span>&nbsp;kWh/km)
-      one day returns <span data-value="plan.zima.zima_mroz.rano.dostarczono_proc"></span>%
-      and the week needs <span data-value="plan.zima.zima_mroz.bateria_tygodniowa_kwh"></span>&nbsp;kWh per bus.
-      The buses we assume have from <span data-value="plan.zima.uzyteczna_bateria_kwh.0"></span>
-      to <span data-value="plan.zima.uzyteczna_bateria_kwh.1"></span>&nbsp;kWh of usable battery,
-      so none of them gets through that week on the controller alone.
-      Extreme frost needs a <span data-value="plan.sciezki.zima_mroz.potrzebne_przylacze_kw"></span>&nbsp;kW connection
-      or a buffer that adds <span data-value="plan.sciezki.zima_mroz.bufor_kwh_na_dobe"></span>&nbsp;kWh a day.
-    </li>
-    <li>
-      <strong>A building that follows the clock.</strong>
-      The controller is not always needed. A timer schedule with no measurement does as well,
-      as long as the building follows the clock.
-      The difference shows when the workshop starts
-      <span data-value="params.scenariusze.warsztat_o_innej_porze.warsztat_od_h"></span>&nbsp;h later than usual:
-      the timer schedule draws <span data-value="expected.wyniki.warsztat_o_innej_porze.zegar.peak_kw"></span>&nbsp;kW
-      for <span data-value="expected.wyniki.warsztat_o_innej_porze.zegar.przekroczenie_h"></span>&nbsp;h,
-      the controller stays at <span data-value="expected.wyniki.warsztat_o_innej_porze.ctl.peak_kw"></span>&nbsp;kW.
-    </li>
-    <li>
-      <strong>Safe mode is a guess.</strong>
-      With the sensor down for the whole stay and the workshop running at an unusual hour,
-      the depot in safe mode draws
-      <span data-value="expected.tryb_bezpieczny.awaria_i_warsztat_o_innej_porze.profil.peak_kw"></span>&nbsp;kW
-      for <span data-value="expected.tryb_bezpieczny.awaria_i_warsztat_o_innej_porze.profil.przekroczenie_h"></span>&nbsp;h.
-      This is why safe mode always raises an alarm and why a real depot needs a second, independent meter.
-    </li>
-    <li>
-      <strong>A simple model.</strong>
-      The simulation runs in steps of <span data-value="params.stanowisko.krok_symulacji_h" data-format="minutes"></span> minutes
-      with a constant charging efficiency of
-      <span data-value="params.zajezdnia.sprawnosc_ladowania" data-format="percent"></span>%.
-      The main protection is modelled as an instant trip above
-      <span data-value="params.zajezdnia.krotnosc_wylaczenia"></span> times its rated current and no reaction below.
-    </li>
-    <li>
-      <strong>Working assumptions.</strong>
-      Battery sizes, winter consumption, the timetable, the type and rating of the main protection,
-      and the prices of installation, cabling and the buffer are working assumptions. They are marked “to confirm” in <code>data/params.json</code>.
-      The network charges come from the distribution operator's published tariff, with the source of each rate in the same file.
-    </li>
-    <li>
-      <strong>Chargers.</strong>
-      The controller needs chargers that accept power limits over
-      OCPP&nbsp;<span data-value="params.ladowarka.ocpp"></span> smart charging.
-      For the charger we chose, this is still to confirm with the manufacturer.
-    </li>
-    <li>
-      <strong>No field test yet.</strong>
-      The 12 V bench shows the control logic, not power electronics.
-      GridLight has not run on a real depot connection.
-    </li>
   </ul>
+  <details class="more">
+    <summary>More detail</summary>
+    <ul class="limits">
+      <li>
+        <strong>No midday charging.</strong>
+        The result depends on the midday break at the depot.
+        With night charging only, the buses in the reference depot get
+        <span data-value="plan.tylko_noc.dostarczono_proc"></span>% of their energy
+        and <span data-value="plan.tylko_noc.gotowe"></span> of
+        <span data-value="plan.tylko_noc.pojazdy"></span> are ready.
+      </li>
+      <li>
+        <strong>A building that follows the clock.</strong>
+        The controller is not always needed. A timer schedule with no measurement does as well,
+        as long as the building follows the clock.
+        The difference shows when the workshop starts
+        <span data-value="params.scenariusze.warsztat_o_innej_porze.warsztat_od_h"></span>&nbsp;h later than usual:
+        the timer schedule draws <span data-value="expected.wyniki.warsztat_o_innej_porze.zegar.peak_kw"></span>&nbsp;kW
+        for <span data-value="expected.wyniki.warsztat_o_innej_porze.zegar.przekroczenie_h"></span>&nbsp;h,
+        the controller stays at <span data-value="expected.wyniki.warsztat_o_innej_porze.ctl.peak_kw"></span>&nbsp;kW.
+      </li>
+      <li>
+        <strong>Safe mode is a guess.</strong>
+        With the sensor down for the whole stay and the workshop running at an unusual hour,
+        the depot in safe mode draws
+        <span data-value="expected.tryb_bezpieczny.awaria_i_warsztat_o_innej_porze.profil.peak_kw"></span>&nbsp;kW
+        for <span data-value="expected.tryb_bezpieczny.awaria_i_warsztat_o_innej_porze.profil.przekroczenie_h"></span>&nbsp;h.
+        This is why safe mode always raises an alarm and why a real depot needs a second, independent meter.
+      </li>
+      <li>
+        <strong>A simple model.</strong>
+        The simulation runs in steps of <span data-value="params.stanowisko.krok_symulacji_h" data-format="minutes"></span> minutes
+        with a constant charging efficiency of
+        <span data-value="params.zajezdnia.sprawnosc_ladowania" data-format="percent"></span>%.
+        The main protection is modelled as an instant trip above
+        <span data-value="params.zajezdnia.krotnosc_wylaczenia"></span> times its rated current and no reaction below.
+      </li>
+      <li>
+        <strong>Working assumptions.</strong>
+        Battery sizes, winter consumption, the timetable, the type and rating of the main protection,
+        and the prices of installation, cabling and the buffer are working assumptions. They are marked “to confirm” in <code>data/params.json</code>.
+        The network charges come from the distribution operator's published tariff, with the source of each rate in the same file.
+      </li>
+      <li>
+        <strong>Chargers.</strong>
+        The controller needs chargers that accept power limits over
+        OCPP&nbsp;<span data-value="params.ladowarka.ocpp"></span> smart charging.
+        For the charger we chose, this is still to confirm with the manufacturer.
+      </li>
+    </ul>
+  </details>
 
   <h3>Next steps</h3>
   <ul class="next-steps">
@@ -1249,37 +1346,51 @@
 
 <section class="band" id="team">
   <h2>Team</h2>
-  <p>
-    Five people from different fields: energy engineering, logistics, sustainability policy, software and design.
-    Some of us met at university, some in high school. We worked apart and built it together.
-  </p>
+  <p class="lead">Five people from different fields: energy engineering, logistics, sustainability policy, software and design.</p>
+  <p>Some of us met at university, some in high school. We worked apart and built it together.</p>
   <p class="note">Kraków · Poznań · Łódź · Konin</p>
   <ul class="team">
     <li>
-      <h3>Jakub</h3>
-      <p class="role">Lead, energy and cost analysis</p>
-      <p class="bio">Studies energy engineering at AGH University of Krakow. Coordinated the work and did the energy and cost analysis.</p>
+      <img src="img/team-jakub.jpg" width="480" height="480" loading="lazy" alt="">
+      <div>
+        <h3>Jakub</h3>
+        <p class="role">Lead, energy and cost analysis</p>
+        <p class="bio">Studies energy engineering at AGH University of Krakow. Coordinated the work and did the energy and cost analysis.</p>
+      </div>
     </li>
     <li>
-      <h3>Antoine</h3>
-      <p class="role">Simulation, 3D model, prototype</p>
-      <p class="bio">Studies energy engineering at AGH University of Krakow. Wrote the depot simulation, made the 3D model and worked on the physical prototype.</p>
+      <img src="img/team-antoine.jpg" width="480" height="480" loading="lazy" alt="">
+      <div>
+        <h3>Antoine</h3>
+        <p class="role">Simulation, 3D model, prototype</p>
+        <p class="bio">Studies energy engineering at AGH University of Krakow. Wrote the depot simulation, made the 3D model and worked on the physical prototype.</p>
+      </div>
     </li>
     <li>
-      <h3>Oleksii</h3>
-      <p class="role">Software developer</p>
-      <p class="bio">Works as a programmer. Website, product development and design.</p>
+      <img src="img/team-oleksii.jpg" width="480" height="480" loading="lazy" alt="">
+      <div>
+        <h3>Oleksii</h3>
+        <p class="role">Software developer</p>
+        <p class="bio">Works as a programmer. Website, product development and design.</p>
+      </div>
     </li>
     <li>
-      <h3>Marysia</h3>
-      <p class="role">Scale model, sustainability</p>
-      <p class="bio">Studies at the University of Łódź. Built the scale model of the depot and covered sustainability policy.</p>
+      <img src="img/team-marysia.jpg" width="480" height="480" loading="lazy" alt="">
+      <div>
+        <h3>Marysia</h3>
+        <p class="role">Scale model, sustainability</p>
+        <p class="bio">Studies at the University of Łódź. Built the scale model of the depot and covered sustainability policy.</p>
+      </div>
     </li>
     <li>
-      <h3>Filip</h3>
-      <p class="role">Partners and tariffs</p>
-      <p class="bio">Studies logistics at Poznań University of Economics and Business. Worked with operators and partners and on the tariffs.</p>
+      <img src="img/team-filip.jpg" width="480" height="480" loading="lazy" alt="">
+      <div>
+        <h3>Filip</h3>
+        <p class="role">Partners and tariffs</p>
+        <p class="bio">Studies logistics at Poznań University of Economics and Business. Worked with operators and partners and on the tariffs.</p>
+      </div>
     </li>
+  
   </ul>
 </section>
 

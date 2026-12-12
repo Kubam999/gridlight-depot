@@ -10,7 +10,9 @@ REPO = g.PARAMS_PATH.parent.parent
 HTML = (REPO / "site" / "index.html").read_text(encoding="utf-8")
 
 NAMES_WITH_DIGITS = ("WFEO Hackathon 2027", "Challenge 2", "SDG 7", "12 V", "3D", "ESP32-C3", "ACS712",
-                     "github.com/Kubam999/gridlight-depot")
+                     "github.com/Kubam999/gridlight-depot",
+                     # nazwy w sekcji Sources
+                     "tariff for 2026", "Alfen DC Charger 30 kW", "Sungrow 30 kW", "SDM630MCT", "Raspberry Pi 5", "RS485")
 SKIPPED_TAGS = ("script", "style", "code", "title")
 
 
@@ -159,7 +161,8 @@ def test_links_inside_the_page_have_a_target():
 
 
 def test_details_are_native_and_labelled():
-    assert HTML.count("<details") == HTML.count("<summary>More detail</summary>") > 0
+    assert HTML.count("<details") == HTML.count("<summary>More detail</summary>") + HTML.count("<summary>Sources</summary>")
+    assert HTML.count("<summary>More detail</summary>") > 0
 
 
 def test_site_reads_the_planner_reference_case():

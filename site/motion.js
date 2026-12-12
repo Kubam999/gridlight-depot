@@ -92,37 +92,23 @@
   const number = (value) => value.toLocaleString("en-US", { maximumFractionDigits: 1 });
   const TWEEN_MS = FRAME_MS - 40;
 
-  const toMinutes = (text) => {
-    const m = /^(\d{1,2}):(\d{2})$/.exec(text);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  };
-  const clockText = (minutes) => {
-    const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
-    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  };
-
-  function tick(el, text) {
-    const to = toMinutes(text);
-    const from = el.tweenValue;
-    if (to === null) {
-      cancelAnimationFrame(el.tweenFrame);
-      el.tweenValue = undefined;
+  function roll(el, text) {
+    const old = el.textContent;
+    if (old === text) return;
+    if (!/^\d{1,2}:\d{2}$/.test(text)) {
       el.textContent = text;
       return;
     }
-    let target = to;
-    if (from !== undefined && target < from && from - target > 720) target += 1440;
-    if (from === undefined || target < from || target - from > 60) {
-      cancelAnimationFrame(el.tweenFrame);
-      el.tweenValue = to;
-      el.textContent = text;
-      return;
-    }
-    count(el, target, (v) => clockText(Math.floor(v)), true);
-    el.tweenValue = to;
+    const sameShape = old.length === text.length;
+    el.replaceChildren(...[...text].map((char, i) => {
+      const span = document.createElement("span");
+      span.textContent = char;
+      if (!still && (!sameShape || old[i] !== char)) span.className = "roll";
+      return span;
+    }));
   }
 
-  function count(el, to, format, linear = false) {
+  function count(el, to, format) {
     const from = el.tweenValue;
     el.tweenValue = to;
     cancelAnimationFrame(el.tweenFrame);
@@ -133,7 +119,7 @@
     const start = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - start) / TWEEN_MS);
-      const eased = linear ? t : t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
       el.textContent = format(from + (to - from) * eased);
       if (t < 1) el.tweenFrame = requestAnimationFrame(step);
     };
@@ -196,6 +182,8 @@
     let index = 0;
     let timer = null;
     let playing = !still;
+    let auto = !still;
+    let switching = false;
     let onScreen = true;
     let lastWidth = 0;
 
@@ -299,7 +287,7 @@
       figure.classList.toggle("safe", safe);
       figure.classList.toggle("workshop", workshop);
       figure.classList.toggle("over", !away && step.pobor_kw > run.limit);
-      tick(clock, away ? texts.textClockAway : step.godzina);
+      roll(clock, away ? texts.textClockAway : step.godzina);
       swapText(event, away ? texts.textAway
         : full ? (safe ? texts.textSafeFull : texts.textFull)
           : fill(safe ? texts.textSafe : workshop ? texts.textWorkshop : texts.textCharging));
@@ -329,6 +317,11 @@
       const shouldRun = playing && onScreen && !document.hidden && !still;
       if (shouldRun && !timer) {
         timer = setInterval(() => {
+          if (switching) return;
+          if (auto && index + 1 >= run.frames.length) {
+            advance();
+            return;
+          }
           index = (index + 1) % run.frames.length;
           show(run.frames[index]);
         }, FRAME_MS);
@@ -336,6 +329,20 @@
         clearInterval(timer);
         timer = null;
       }
+    }
+
+    function advance() {
+      const current = scenarioButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true");
+      const next = scenarioButtons[(current + 1) % scenarioButtons.length];
+      switching = true;
+      select(next.dataset.sceneScenario)
+        .catch((error) => {
+          auto = false;
+          console.warn(`GridLight site: scenario not loaded (${error.message})`);
+        })
+        .finally(() => {
+          switching = false;
+        });
     }
 
     async function select(name) {
@@ -353,6 +360,13 @@
 
     try {
       await select(figure.dataset.sceneSource);
+      if (auto) {
+        for (const button of scenarioButtons) {
+          const name = button.dataset.sceneScenario;
+          if (!runs.has(name)) runs.set(name, loadRun(name, figure.dataset.sceneMode));
+          runs.get(name).catch(() => {});
+        }
+      }
     } catch (error) {
       console.warn(`GridLight site: hero scene not shown (${error.message})`);
       figure.hidden = true;
@@ -361,6 +375,7 @@
 
     for (const button of scenarioButtons) {
       button.addEventListener("click", () => {
+        auto = false;
         select(button.dataset.sceneScenario).catch((error) => {
           console.warn(`GridLight site: scenario not loaded (${error.message})`);
         });

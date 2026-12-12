@@ -1665,6 +1665,18 @@ tr.fails-task td[data-value] {
   animation: swap-in 0.35s ease;
 }
 
+.clk span {
+  display: inline-block;
+}
+
+.clk .roll {
+  animation: roll-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes roll-in {
+  from { opacity: 0; transform: translateY(40%); }
+}
+
 @keyframes swap-in {
   from { opacity: 0.25; }
 }

@@ -22,6 +22,15 @@
     };
     mark("main > .band > *, .steps", "rv");
     mark(".chart", "wipe");
+    document.documentElement.classList.add("fx");
+    const bands = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("seen");
+        bands.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px -15% 0px" });
+    for (const band of document.querySelectorAll("main > .band")) bands.observe(band);
   }
 
 
@@ -65,6 +74,50 @@
     <circle class="s-wheel" cx="186" cy="94" r="16"/><circle class="s-hub" cx="186" cy="94" r="6"/>`;
 
   const number = (value) => value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const TWEEN_MS = 200;
+
+  function roll(el, text) {
+    if (el.dataset.v === text) return;
+    const before = el.dataset.v || "";
+    el.dataset.v = text;
+    if (still || !before || !/^\d/.test(before) || !/^\d/.test(text) || before.length !== text.length) {
+      el.textContent = text;
+      return;
+    }
+    el.replaceChildren(...[...text].map((ch, i) => {
+      const span = document.createElement("span");
+      span.textContent = ch;
+      if (ch !== before[i]) span.className = "roll";
+      return span;
+    }));
+  }
+
+  function count(el, to, format) {
+    const from = el.tweenValue;
+    el.tweenValue = to;
+    cancelAnimationFrame(el.tweenFrame);
+    if (still || from === undefined || from === to) {
+      el.textContent = format(to);
+      return;
+    }
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / TWEEN_MS);
+      const eased = 1 - (1 - t) ** 3;
+      el.textContent = format(from + (to - from) * eased);
+      if (t < 1) el.tweenFrame = requestAnimationFrame(tick);
+    };
+    el.tweenFrame = requestAnimationFrame(tick);
+  }
+
+  function swapText(el, text) {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (still) return;
+    el.classList.remove("swap");
+    void el.offsetWidth;
+    el.classList.add("swap");
+  }
 
   function clockMinutes(text) {
     const [hours, minutes] = text.split(":").map(Number);
@@ -216,12 +269,12 @@
       figure.classList.toggle("safe", safe);
       figure.classList.toggle("workshop", workshop);
       figure.classList.toggle("over", !away && step.pobor_kw > run.limit);
-      clock.textContent = away ? texts.textClockAway : step.godzina;
-      event.textContent = away ? texts.textAway
+      roll(clock, away ? texts.textClockAway : step.godzina);
+      swapText(event, away ? texts.textAway
         : full ? (safe ? texts.textSafeFull : texts.textFull)
-          : fill(safe ? texts.textSafe : workshop ? texts.textWorkshop : texts.textCharging);
+          : fill(safe ? texts.textSafe : workshop ? texts.textWorkshop : texts.textCharging));
       alarm.hidden = away || !step.alarm;
-      draw.textContent = number(step.pobor_kw);
+      count(draw, step.pobor_kw, (v) => number(Math.round(v * 10) / 10));
       draw.parentElement.classList.toggle("off", away);
       figure.cableGlow.style.opacity = (0.15 + (away ? 0 : 0.7 * Math.min(1, step.pobor_kw / run.limit))).toFixed(2);
 
@@ -230,7 +283,12 @@
         const share = away ? 0 : step.moc_kw[k] / run.maxPower;
         bay.bus.classList.toggle("away", away);
         bay.fill.style.transform = `scaleX(${Math.max(0.02, charged).toFixed(3)})`;
-        bay.percent.textContent = away ? "" : `${Math.round(charged * 100)}%`;
+        if (away) {
+          bay.percent.tweenValue = undefined;
+          bay.percent.textContent = "";
+        } else {
+          count(bay.percent, charged * 100, (v) => `${Math.round(v)}%`);
+        }
         bay.led.style.opacity = (0.2 + 0.8 * share).toFixed(2);
         bay.glow.style.opacity = (glow * share).toFixed(2);
         bay.cone.style.opacity = share.toFixed(2);

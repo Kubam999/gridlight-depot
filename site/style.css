@@ -809,7 +809,7 @@ a code {
 
 .s-led {
   fill: var(--amber);
-  transition: opacity 0.25s;
+  transition: opacity 0.45s;
 }
 
 .s-cone {
@@ -827,7 +827,7 @@ a code {
   fill: var(--amber);
   transform-box: fill-box;
   transform-origin: left;
-  transition: transform 0.22s linear;
+  transition: transform 0.5s linear;
 }
 
 .s-busg {
@@ -1666,7 +1666,7 @@ tr.fails-task td[data-value] {
 }
 
 .clk .roll {
-  animation: roll-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: roll-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .evt.swap {

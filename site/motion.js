@@ -69,7 +69,7 @@
   }
 
 
-  const FRAME_MS = 230;
+  const FRAME_MS = 520;
   const AWAY_FRAMES = 9;
   const HOLD_FRAMES = 8;
   const VIEW_W = 1200;
@@ -90,7 +90,7 @@
     <circle class="s-wheel" cx="186" cy="94" r="16"/><circle class="s-hub" cx="186" cy="94" r="6"/>`;
 
   const number = (value) => value.toLocaleString("en-US", { maximumFractionDigits: 1 });
-  const TWEEN_MS = 200;
+  const TWEEN_MS = FRAME_MS - 40;
 
   function roll(el, text) {
     if (el.dataset.v === text) return;
@@ -119,7 +119,7 @@
     const start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - start) / TWEEN_MS);
-      const eased = 1 - (1 - t) ** 3;
+      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
       el.textContent = format(from + (to - from) * eased);
       if (t < 1) el.tweenFrame = requestAnimationFrame(tick);
     };

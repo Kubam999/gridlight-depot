@@ -719,8 +719,8 @@
     It computes the size of each path. The amounts follow from the rates in <code>data/params.json</code>.
   </p>
 
-  <p class="todo" data-if-null="plan.koszty.wdrozenie_sterownika_zl">
-    TO FILL IN: the cost rates are not set yet
+  <p class="note" data-if-null="plan.koszty.wdrozenie_sterownika_zl">
+    The cost rates are not confirmed yet
     (meter, mini PC, converter and cabling, installation, connection fee, fixed charges, buffer price).
     Until they are entered in <code>data/params.json</code>, the amounts below read “to confirm”.
   </p>
@@ -971,6 +971,27 @@
     <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
     <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
   </ol>
+
+  <h3>Workshop off, workshop on</h3>
+  <div class="stills">
+    <figure class="photo">
+      <img src="img/depot-chargers.jpg" width="1600" height="900" loading="lazy" alt="Three chargers with bright amber cables and feeder lines next to the parked buses at night">
+      <figcaption>Workshop off. The chargers take all the spare power, so the amber lines are bright.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-chargers-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same chargers with dimmer amber cables and feeder lines">
+      <figcaption>Workshop on. The controller gives the chargers less, so the whole depot stays under the limit.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: office, workshop with a dark door, three buses at the chargers">
+      <figcaption>The depot at night with the workshop door dark.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-overview-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same view with the workshop door lit">
+      <figcaption>The same view when the workshop switches on.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Visualisation of the reference depot, assumed layout. 3D model and renders by Antoine.</p>
 </section>
 
 <section class="band" id="bench">
@@ -1058,8 +1079,8 @@
     </div>
 
     <figure class="photo">
-      <div class="todo photo-placeholder">TO FILL IN: photo of the 12 V bench</div>
-      <figcaption class="todo">TO FILL IN: caption for the photo.</figcaption>
+      <img src="img/bench.jpg" width="1600" height="900" loading="lazy" alt="The 12 V bench in the dark: LED strips lit along three model buses and two cardboard buildings on a black base">
+      <figcaption>The bench during a recorded run. One LED strip per charger, two more for the office and the workshop. Frame from our video.</figcaption>
     </figure>
   </div>
 </section>
@@ -1174,31 +1195,36 @@
 
 <section class="band" id="team">
   <h2>Team</h2>
+  <p>
+    Five people from different fields: energy engineering, logistics, sustainability policy, software and design.
+    Some of us met at university, some in high school. We worked apart and built it together.
+  </p>
+  <p class="note">Kraków · Poznań · Łódź · Konin</p>
   <ul class="team">
     <li>
       <h3>Jakub</h3>
-      <p class="role">Lead</p>
-      <p class="todo">TO FILL IN: short description.</p>
+      <p class="role">Lead, energy and cost analysis</p>
+      <p class="bio">Studies energy engineering at AGH University of Krakow. Coordinated the work and did the energy and cost analysis.</p>
     </li>
     <li>
       <h3>Antoine</h3>
-      <p class="role">Simulation engine, technical design, 3D</p>
-      <p class="todo">TO FILL IN: short description.</p>
+      <p class="role">Simulation, 3D model, prototype</p>
+      <p class="bio">Studies energy engineering at AGH University of Krakow. Wrote the depot simulation, made the 3D model and worked on the physical prototype.</p>
     </li>
     <li>
       <h3>Oleksii</h3>
-      <p class="role">Web apps</p>
-      <p class="todo">TO FILL IN: short description.</p>
+      <p class="role">Software developer</p>
+      <p class="bio">Works as a programmer. Website, product development and design.</p>
     </li>
     <li>
       <h3>Marysia</h3>
-      <p class="role">Physical model</p>
-      <p class="todo">TO FILL IN: short description.</p>
+      <p class="role">Scale model, sustainability</p>
+      <p class="bio">Studies at the University of Łódź. Built the scale model of the depot and covered sustainability policy.</p>
     </li>
     <li>
       <h3>Filip</h3>
-      <p class="role">Tariffs, companies, survey</p>
-      <p class="todo">TO FILL IN: short description.</p>
+      <p class="role">Partners and tariffs</p>
+      <p class="bio">Studies logistics at Poznań University of Economics and Business. Worked with operators and partners and on the tariffs.</p>
     </li>
   </ul>
 </section>

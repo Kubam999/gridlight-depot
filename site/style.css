@@ -1440,6 +1440,19 @@ tr.fails-task td[data-value] {
   border-radius: var(--radius);
 }
 
+.photo figcaption {
+  margin-top: 10px;
+  color: var(--mute);
+  font-size: var(--font-size-small);
+}
+
+.stills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 26px 24px;
+  margin: 24px 0 14px;
+}
+
 .team {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -1471,6 +1484,11 @@ tr.fails-task td[data-value] {
 .team .todo {
   margin: 0;
   font-size: 14px;
+}
+
+.team .bio {
+  margin: 0;
+  font-size: var(--font-size-small);
 }
 
 

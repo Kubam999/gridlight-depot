@@ -154,7 +154,7 @@ scene.background = new THREE.Color(0x0a1120);
 scene.fog = new THREE.FogExp2(0x0a1120, 0.0065);
 scene.add(new THREE.HemisphereLight(0x9fb3d1, 0x22262c, 0.95));
 const moon = new THREE.DirectionalLight(0xc4d2ff, 0.8); moon.position.set(-40, 60, 30); scene.add(moon);
-const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 3000);
+const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.5, 3000);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, cam));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.4, 0.35);

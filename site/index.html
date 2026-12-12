@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://kubam999.github.io/gridlight-depot/site/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="GridLight Depot: night depot scene with three buses charging under the contracted power line">
+  <meta property="og:image:alt" content="GridLight Depot: 3D visualisation of the reference depot at night, with the office, the workshop and the buses at their chargers">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050607">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230a0f13%22/%3E%3Crect%20x%3D%225%22%20y%3D%229%22%20width%3D%2222%22%20height%3D%223%22%20fill%3D%22%233fd3e8%22/%3E%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23ffb224%22/%3E%3C/svg%3E">
@@ -24,6 +24,7 @@
   <script src="app.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="explorer.js" defer></script>
+  <script src="media.js" defer></script>
 </head>
 <body>
 
@@ -39,10 +40,10 @@
     <ul>
       <li><a href="#problem">Problem</a></li>
       <li><a href="#how">How it works</a></li>
+      <li><a href="#walkthrough">3D walkthrough</a></li>
       <li><a href="#results">Results</a></li>
       <li data-explorer-link hidden><a href="#explorer">Try it</a></li>
       <li><a href="#cost">Cost</a></li>
-      <li><a href="#walkthrough">3D walkthrough</a></li>
       <li><a href="#bench">Bench</a></li>
       <li><a href="#limits">Limits</a></li>
       <li><a href="#team">Team</a></li>
@@ -121,6 +122,21 @@
     <span data-value="params.zajezdnia.maks_na_wyjscie_kw"></span>&nbsp;kW.
   </p>
 </section>
+
+<figure class="film">
+  <video class="film-clip" data-clip autoplay muted loop playsinline preload="metadata"
+         poster="video/depot-night-poster.jpg" width="1280" height="720"
+         aria-label="Silent film of the 3D model: the reference depot at night from above, the grid connection, the switchboard with the controller, the chargers and the workshop door">
+    <source src="video/depot-night.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+  </video>
+  <figcaption class="film-bar">
+    <p>
+      <strong>One night at the depot, in 3D.</strong>
+      Visualisation of the reference depot, assumed layout.
+    </p>
+    <a class="film-open" href="#walkthrough">Open the 3D walkthrough</a>
+  </figcaption>
+</figure>
 
 <section class="band" id="problem">
   <h2>The problem</h2>
@@ -208,6 +224,14 @@
       </dl>
     </div>
   </div>
+
+  <figure class="photo photo-wide">
+    <img src="img/depot-grid-box.jpg" width="1600" height="900" loading="lazy" alt="The grid connection box at the depot fence at night, with one bright cyan line running from it across the yard">
+    <figcaption>
+      One connection. Everything the depot draws passes through it: the office, the workshop and the chargers.
+      <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
+    </figcaption>
+  </figure>
 
   <h3>What operators told us</h3>
   <p class="note">
@@ -409,6 +433,59 @@
       </ul>
     </div>
   </div>
+
+  <div class="stills">
+    <figure class="photo">
+      <img src="img/depot-switchboard.jpg" width="1600" height="900" loading="lazy" alt="The main switchboard on the building wall with the small controller box beside it; amber and cyan lines run from both down to the yard">
+      <figcaption>The controller sits at the main switchboard. It measures the whole depot there and sends each charger its limit.</figcaption>
+    </figure>
+    <figure class="photo photo-clip">
+      <video data-clip muted loop playsinline preload="none"
+             poster="video/depot-top-poster.jpg" width="1280" height="720"
+             aria-label="Silent film of the 3D model from above: the buses drive in and the power and data lines between the switchboard and the chargers light up">
+        <source src="video/depot-top.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
+      </video>
+      <figcaption>The power and data lines from above, lighting up as the buses come back and plug in.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Visualisation of the reference depot, assumed layout.</p>
+</section>
+
+<section class="band" id="walkthrough">
+  <h2>3D walkthrough</h2>
+  <p>An interactive 3D walkthrough of the project in seven stops.</p>
+
+  <div class="embed" data-embed>
+    <iframe data-src="../presentation/index.html" title="GridLight Depot 3D walkthrough" loading="lazy" hidden></iframe>
+    <p class="todo" data-embed-missing>
+      TO FILL IN: the 3D walkthrough is not in the repository yet.
+      It appears here on its own once <code>presentation/index.html</code> exists.
+    </p>
+  </div>
+  <p class="embed-open"><a href="../presentation/index.html" target="_blank" rel="noopener">Open the 3D walkthrough full screen</a></p>
+
+  <ol class="stops">
+    <li><strong>One connection, three electric buses.</strong> The whole depot and the gap between what full-power charging needs and what the connection allows.</li>
+    <li><strong>Everything passes through one point.</strong> The operator's meter sees the office, the workshop and the chargers at once.</li>
+    <li><strong>GridLight measures the whole depot.</strong> The controller at the main switchboard; the meter fails and safe mode takes over without stopping the charging.</li>
+    <li><strong>Three chargers share what is left.</strong> Power to each bus follows the building's load, step by step.</li>
+    <li><strong>Every bus is ready by the end of the stay.</strong> The whole charging window played fast, with each battery filling up.</li>
+    <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
+    <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
+  </ol>
+
+  <h3>Workshop off, workshop on</h3>
+  <div class="stills">
+    <figure class="photo">
+      <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: office, workshop with a dark door, three buses at the chargers">
+      <figcaption>The depot at night with the workshop door dark.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-overview-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same view with the workshop door lit">
+      <figcaption>The same view when the workshop switches on.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Visualisation of the reference depot, assumed layout. 3D model and renders by Antoine.</p>
 </section>
 
 <section class="band" id="results">
@@ -652,6 +729,19 @@
       Data: <a href="../data/demo/warsztat.json"><code>data/demo/warsztat.json</code></a>.
     </p>
   </div>
+
+  <p>The same evening at the chargers, before and after the workshop switches on:</p>
+  <div class="stills">
+    <figure class="photo">
+      <img src="img/depot-chargers.jpg" width="1600" height="900" loading="lazy" alt="Three chargers with bright amber cables and feeder lines next to the parked buses at night">
+      <figcaption>Workshop off. The chargers take all the spare power, so the amber lines are bright.</figcaption>
+    </figure>
+    <figure class="photo">
+      <img src="img/depot-chargers-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same chargers with dimmer amber cables and feeder lines">
+      <figcaption>Workshop on. The controller gives the chargers less, so the whole depot stays under the limit.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Visualisation of the reference depot, assumed layout.</p>
 </section>
 
 <section class="band explorer" id="explorer" data-explorer data-source="../data/eksplorator.json"
@@ -949,51 +1039,6 @@
   </ul>
 </section>
 
-<section class="band" id="walkthrough">
-  <h2>3D walkthrough</h2>
-  <p>An interactive 3D walkthrough of the project in seven stops.</p>
-
-  <div class="embed" data-embed>
-    <iframe data-src="../presentation/index.html" title="GridLight Depot 3D walkthrough" loading="lazy" hidden></iframe>
-    <p class="todo" data-embed-missing>
-      TO FILL IN: the 3D walkthrough is not in the repository yet.
-      It appears here on its own once <code>presentation/index.html</code> exists.
-    </p>
-  </div>
-  <p class="embed-open"><a href="../presentation/index.html" target="_blank" rel="noopener">Open the 3D walkthrough full screen</a></p>
-
-  <ol class="stops">
-    <li><strong>One connection, three electric buses.</strong> The whole depot and the gap between what full-power charging needs and what the connection allows.</li>
-    <li><strong>Everything passes through one point.</strong> The operator's meter sees the office, the workshop and the chargers at once.</li>
-    <li><strong>GridLight measures the whole depot.</strong> The controller at the main switchboard; the meter fails and safe mode takes over without stopping the charging.</li>
-    <li><strong>Three chargers share what is left.</strong> Power to each bus follows the building's load, step by step.</li>
-    <li><strong>Every bus is ready by the end of the stay.</strong> The whole charging window played fast, with each battery filling up.</li>
-    <li><strong>The workshop switches on.</strong> The three control modes side by side: one goes over the limit, one leaves the buses short, GridLight does neither.</li>
-    <li><strong>The whole picture.</strong> The power and data lines from above, the battery buffer as the alternative path, and all results in one table.</li>
-  </ol>
-
-  <h3>Workshop off, workshop on</h3>
-  <div class="stills">
-    <figure class="photo">
-      <img src="img/depot-chargers.jpg" width="1600" height="900" loading="lazy" alt="Three chargers with bright amber cables and feeder lines next to the parked buses at night">
-      <figcaption>Workshop off. The chargers take all the spare power, so the amber lines are bright.</figcaption>
-    </figure>
-    <figure class="photo">
-      <img src="img/depot-chargers-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same chargers with dimmer amber cables and feeder lines">
-      <figcaption>Workshop on. The controller gives the chargers less, so the whole depot stays under the limit.</figcaption>
-    </figure>
-    <figure class="photo">
-      <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: office, workshop with a dark door, three buses at the chargers">
-      <figcaption>The depot at night with the workshop door dark.</figcaption>
-    </figure>
-    <figure class="photo">
-      <img src="img/depot-overview-workshop.jpg" width="1600" height="900" loading="lazy" alt="The same view with the workshop door lit">
-      <figcaption>The same view when the workshop switches on.</figcaption>
-    </figure>
-  </div>
-  <p class="note">Visualisation of the reference depot, assumed layout. 3D model and renders by Antoine.</p>
-</section>
-
 <section class="band" id="bench">
   <h2>The 12 V bench</h2>
   <p class="lead">The bench is a scale model, not a power device.</p>
@@ -1078,10 +1123,19 @@
       </div>
     </div>
 
-    <figure class="photo">
-      <img src="img/bench.jpg" width="1600" height="900" loading="lazy" alt="The 12 V bench in the dark: LED strips lit along three model buses and two cardboard buildings on a black base">
-      <figcaption>The bench during a recorded run. One LED strip per charger, two more for the office and the workshop. Frame from our video.</figcaption>
-    </figure>
+    <div class="photo-stack">
+      <figure class="photo">
+        <img src="img/bench.jpg" width="1600" height="900" loading="lazy" alt="The 12 V bench in the dark: LED strips lit along three model buses and two cardboard buildings on a black base">
+        <figcaption>The bench during a recorded run. One LED strip per charger, two more for the office and the workshop. Frame from our video.</figcaption>
+      </figure>
+      <figure class="photo">
+        <img src="img/depot-overview.jpg" width="1600" height="900" loading="lazy" alt="The reference depot from above at night: the office, the workshop and the buses at their chargers">
+        <figcaption>
+          The depot it stands for. Each LED strip on the bench is one of these loads.
+          <span class="photo-note">Visualisation of the reference depot, assumed layout.</span>
+        </figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 

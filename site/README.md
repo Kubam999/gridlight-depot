@@ -43,6 +43,8 @@ Stopka nie ma linku do repozytorium, bo repo było prywatne. Gdy stanie się pub
 | `print` w `style.css` | wersja do druku i PDF (Ctrl+P): jasne tło, bez nawigacji, sceny i ramki 3D | wygląd |
 | `explorer.js` | sekcja „Try your depot”: suwaki i wynik z `data/eksplorator.json` (liczy `sim/eksplorator.py`); wyłączenie: `const EXPLORER_ON = false` na górze pliku, wtedy sekcja i link w nawigacji znikają | logika |
 | `motion.js` | ruch: pojawianie się bloków przy przewijaniu, bieżąca sekcja w nawigacji, scena zajezdni w hero | wygląd |
+| `media.js` | filmy z modelu 3D (`video[data-clip]`): grają tylko wtedy, gdy są na ekranie | wygląd |
+| `img/`, `video/` | rendery modelu 3D, zdjęcie stanowiska, dwa filmy bez dźwięku z plakatami | treść |
 
 Wygląd da się zmienić w samym `style.css`. Wykresy i schemat też biorą z niego kolory i rozmiary (klasy `.chart-*` i `.diagram-*`, zmienna `--chart-height`, rozmiar czcionki `.chart-plot`).
 
@@ -53,6 +55,14 @@ Kolory znaczą to samo co w prezentacji 3D: bursztyn (`--amber`) to moc do autob
 `motion.js` nie ma liczb zajezdni. Scena (`<figure class="scene" data-scene>`) wczytuje przebieg z `data/demo/<scenariusz>.json` (atrybuty `data-scene-source` i `data-scene-mode`, przyciski `data-scene-scenario`) i z niego wylicza wszystko, co pokazuje: godzinę, pobór, procent naładowania, jasność ładowarek. Teksty podpisów są w `index.html` w atrybutach `data-text-*` i `data-label-*`; `{kw}` i `{building}` to miejsca na liczby z danych. Gdy pliku demo nie da się wczytać, scena znika, a reszta strony działa.
 
 Klasy `.rv` i `.wipe` (pojawianie się bloków, rysowanie wykresów) dodaje dopiero `motion.js`, więc bez skryptu wszystko jest widoczne. Przy `prefers-reduced-motion` nic się nie rusza: bloki są widoczne od razu, a scena pokazuje koniec postoju.
+
+## Rendery i filmy z modelu 3D
+
+Pod hero jest pas z filmem `video/depot-night.mp4` (`<figure class="film">`) i przyciskiem do sekcji „3D walkthrough”. Rendery ilustrują sekcje: przyłącze w „The problem”, rozdzielnica i film z góry (`video/depot-top.mp4`) w „How it works”, para kadrów ładowarek w „Results”, widok całej zajezdni obok zdjęcia stanowiska w „The 12 V bench”. Każda sekcja z renderem ma raz podpis „Visualisation of the reference depot, assumed layout”.
+
+Rendery są nocne, więc pas i ramki mają stałe ciemne kolory (`--frame`, `--film-*` w `style.css`); w jasnym motywie zdjęcia dostają ciemną ramkę. Przy `prefers-reduced-motion` filmy się nie ładują i widać sam plakat: źródła mają `media="(prefers-reduced-motion: no-preference)"`. W druku filmów nie ma.
+
+`og-image.png` (1200 × 630) to `img/depot-overview.jpg` z tytułem, w czcionkach strony.
 
 ## Liczby
 
@@ -100,7 +110,7 @@ Blok `.chart-group` rysuje po jednym wykresie na każdy element z `data-chart-mo
 
 ## Miejsca do uzupełnienia
 
-Wszystkie mają klasę `todo` i tekst „TO FILL IN”: stawki kosztów (znika samo, gdy `data/params.json` dostanie stawki), strona 3D i opisy siedmiu przystanków, zdjęcie stanowiska z podpisem, opisy członków zespołu.
+Stawki kosztów: akapit z klasą `note` i `data-if-null` znika sam, gdy `data/params.json` dostanie stawki, a kwoty do tego czasu pokazują „to confirm”. Tekst zastępczy strony 3D (klasa `todo`) widać tylko wtedy, gdy brakuje `presentation/index.html`.
 
 ## Testy
 

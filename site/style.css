@@ -280,18 +280,50 @@ a code {
   stroke-linecap: round;
 }
 
+.theme-toggle {
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-toggle svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.35s ease;
+}
+
 .theme-toggle .icon-sun,
 [data-theme="light"] .theme-toggle .icon-moon {
-  display: none;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
 }
 
 [data-theme="light"] .theme-toggle .icon-sun {
-  display: block;
+  opacity: 1;
+  transform: none;
 }
 
 .theme-switching,
-.theme-switching * {
-  transition: background-color 0.25s, color 0.25s, border-color 0.25s, fill 0.25s, stroke 0.25s !important;
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease, box-shadow 0.5s ease !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-revealing .site-header {
+  view-transition-name: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle svg {
+    transition: none;
+  }
 }
 
 

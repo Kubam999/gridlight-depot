@@ -28,6 +28,33 @@
     }
   }
 
+  function switchTo(next, button) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) {
+      apply(next);
+      return;
+    }
+    if (!document.startViewTransition) {
+      root.classList.add("theme-switching");
+      apply(next);
+      setTimeout(() => root.classList.remove("theme-switching"), 520);
+      return;
+    }
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add("theme-revealing");
+    const transition = document.startViewTransition(() => apply(next));
+    transition.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    }).catch(() => {});
+    transition.finished.finally(() => root.classList.remove("theme-revealing"));
+  }
+
   apply(preferred());
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -36,10 +63,8 @@
     if (!button) return;
     button.addEventListener("click", () => {
       const next = root.dataset.theme === "light" ? "dark" : "light";
-      root.classList.add("theme-switching");
-      apply(next);
-      try { localStorage.setItem(KEY, next); } catch {  }
-      setTimeout(() => root.classList.remove("theme-switching"), 300);
+      try { localStorage.setItem(KEY, next); } catch {}
+      switchTo(next, button);
     });
   });
 

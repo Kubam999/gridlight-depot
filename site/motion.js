@@ -92,23 +92,37 @@
   const number = (value) => value.toLocaleString("en-US", { maximumFractionDigits: 1 });
   const TWEEN_MS = FRAME_MS - 40;
 
-  function roll(el, text) {
-    if (el.dataset.v === text) return;
-    const before = el.dataset.v || "";
-    el.dataset.v = text;
-    if (still || !before || !/^\d/.test(before) || !/^\d/.test(text) || before.length !== text.length) {
+  const toMinutes = (text) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(text);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const clockText = (minutes) => {
+    const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  };
+
+  function tick(el, text) {
+    const to = toMinutes(text);
+    const from = el.tweenValue;
+    if (to === null) {
+      cancelAnimationFrame(el.tweenFrame);
+      el.tweenValue = undefined;
       el.textContent = text;
       return;
     }
-    el.replaceChildren(...[...text].map((ch, i) => {
-      const span = document.createElement("span");
-      span.textContent = ch;
-      if (ch !== before[i]) span.className = "roll";
-      return span;
-    }));
+    let target = to;
+    if (from !== undefined && target < from && from - target > 720) target += 1440;
+    if (from === undefined || target < from || target - from > 60) {
+      cancelAnimationFrame(el.tweenFrame);
+      el.tweenValue = to;
+      el.textContent = text;
+      return;
+    }
+    count(el, target, (v) => clockText(Math.floor(v)), true);
+    el.tweenValue = to;
   }
 
-  function count(el, to, format) {
+  function count(el, to, format, linear = false) {
     const from = el.tweenValue;
     el.tweenValue = to;
     cancelAnimationFrame(el.tweenFrame);
@@ -117,13 +131,13 @@
       return;
     }
     const start = performance.now();
-    const tick = (now) => {
+    const step = (now) => {
       const t = Math.min(1, (now - start) / TWEEN_MS);
-      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      const eased = linear ? t : t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
       el.textContent = format(from + (to - from) * eased);
-      if (t < 1) el.tweenFrame = requestAnimationFrame(tick);
+      if (t < 1) el.tweenFrame = requestAnimationFrame(step);
     };
-    el.tweenFrame = requestAnimationFrame(tick);
+    el.tweenFrame = requestAnimationFrame(step);
   }
 
   function swapText(el, text) {
@@ -285,7 +299,7 @@
       figure.classList.toggle("safe", safe);
       figure.classList.toggle("workshop", workshop);
       figure.classList.toggle("over", !away && step.pobor_kw > run.limit);
-      roll(clock, away ? texts.textClockAway : step.godzina);
+      tick(clock, away ? texts.textClockAway : step.godzina);
       swapText(event, away ? texts.textAway
         : full ? (safe ? texts.textSafeFull : texts.textFull)
           : fill(safe ? texts.textSafe : workshop ? texts.textWorkshop : texts.textCharging));

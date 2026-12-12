@@ -12,9 +12,10 @@ Entry for the WFEO Hackathon 2027, Challenge 2: Clean Mobility and Energy Transi
 | `sim/gridlight_sim.py` | the core: the one power-sharing function (`allocate`), the charging-window simulation (`simulate`), safe mode, weekly battery balance, three paths | working, tested |
 | `sim/planer.py` | planner entry point: one input dictionary in, everything the web app shows out (`plan`) | working, tested |
 | `sim/demo.py` | writes the step-by-step runs for the live panel's demo mode and the building profile for the bench | working, tested |
+| `sim/eksplorator.py` | precomputes the planner for the "Try your depot" section of the project page (buses, distance, connection) | working, tested |
 | `sim/sensitivity.py` | which assumption moves the result most | working, tested |
 | `sim/test_sim.py`, `sim/test_planer.py`, `sim/test_site.py` | tests of the core, of the planner and demo data, and of the project page | `pytest -q` in `sim/` |
-| `data/expected_results.json`, `data/demo/`, `data/profil_budynku.json`, `data/plan_referencyjny.json` | generated files, see below | do not edit by hand |
+| `data/expected_results.json`, `data/demo/`, `data/profil_budynku.json`, `data/plan_referencyjny.json`, `data/eksplorator.json` | generated files, see below | do not edit by hand |
 | `site/` | project page: all text in `index.html`, all numbers filled in from the data files (`site/README.md`) | live on GitHub Pages, dark and light theme |
 | `planner/README.md` | planner input and output format (the contract for the web app) | format fixed, app to build |
 | `controller/README.md` | laptop controller and live panel: what to build, demo data format | to build |
@@ -47,7 +48,7 @@ Project page: run `python3 -m http.server` in the repository root and open `http
 
 ## Generated files
 
-Four kinds of files are written by scripts and checked by the tests. After a deliberate change in `data/params.json` or in the core, regenerate them from the repository root and commit them together with the change:
+Five kinds of files are written by scripts and checked by the tests. After a deliberate change in `data/params.json` or in the core, regenerate them from the repository root and commit them together with the change:
 
 | File | Regenerate with | Test that fails when it is stale |
 | --- | --- | --- |
@@ -55,6 +56,7 @@ Four kinds of files are written by scripts and checked by the tests. After a del
 | `data/demo/*.json` | `python sim/demo.py` | `test_demo_files_match_core` |
 | `data/profil_budynku.json` | `python sim/demo.py` | `test_profile_file_for_the_bench` |
 | `data/plan_referencyjny.json` | `python sim/planer.py --json > data/plan_referencyjny.json` | `test_reference_plan_file_matches_planner` |
+| `data/eksplorator.json` | `python sim/eksplorator.py > data/eksplorator.json` | `test_cells_match_the_planner`, `test_axes_follow_params` |
 
 They are plain JSON with one result or one simulation step per line, so a diff shows exactly which numbers moved.
 

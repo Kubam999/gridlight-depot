@@ -23,10 +23,15 @@
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
   <script src="motion.js" defer></script>
+  <script src="explorer.js" defer></script>
 </head>
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
+
+<noscript>
+  <p class="noscript">This page fills in its results with JavaScript. Turn JavaScript on to see the numbers, charts and the live scene.</p>
+</noscript>
 
 <header class="site-header">
   <a class="site-name" href="#top"><i aria-hidden="true"></i>GridLight Depot</a>
@@ -35,6 +40,7 @@
       <li><a href="#problem">Problem</a></li>
       <li><a href="#how">How it works</a></li>
       <li><a href="#results">Results</a></li>
+      <li data-explorer-link hidden><a href="#explorer">Try it</a></li>
       <li><a href="#cost">Cost</a></li>
       <li><a href="#walkthrough">3D walkthrough</a></li>
       <li><a href="#bench">Bench</a></li>
@@ -645,6 +651,62 @@
       when the buses are on their routes.
       Data: <a href="../data/demo/warsztat.json"><code>data/demo/warsztat.json</code></a>.
     </p>
+  </div>
+</section>
+
+<section class="band explorer" id="explorer" data-explorer data-source="../data/eksplorator.json"
+         data-text-ready="{ready} of {n} buses fully charged"
+         data-text-ready-one="{ready} of {n} bus fully charged"
+         data-text-energy-full="Every bus gets all of its energy back in one depot stay."
+         data-text-energy-short="Each bus gets {proc}% of the energy it needs. The controller shares the power equally, so the shortfall is spread over all buses."
+         data-text-peak="The depot never draws more than {peak} kW on a {kw} kW connection."
+         data-text-peak-over="The depot goes over the {kw} kW connection for {over} h, even with the controller."
+         data-text-without-trip="Without GridLight, the chargers at full power would draw {full} kW and the main protection trips at about {trip} kW."
+         data-text-without-over="Without GridLight, the chargers at full power would draw {full} kW, over the {kw} kW connection."
+         data-text-without-fits="Without GridLight, the chargers at full power draw {full} kW, which this connection can take. Here the controller is not needed."
+         data-label-meter-peak="GridLight" data-label-meter-full="No control" data-label-meter-limit="Connection"
+         hidden>
+  <h2>Try your depot</h2>
+  <p class="lead">Change the depot and see what the controller gets out of the same connection.</p>
+  <p>
+    Every answer comes from the planner, <code>sim/planer.py</code>, computed ahead of time for each combination.
+    Everything else stays as in the reference depot: building load, workshop, charger power and the hours at the depot.
+  </p>
+
+  <div class="explorer-grid">
+    <div class="explorer-controls">
+      <label class="explorer-field">
+        <span>Buses</span>
+        <output data-x-out="pojazdy"></output>
+        <input type="range" data-x-axis="pojazdy" aria-label="Buses">
+      </label>
+      <label class="explorer-field">
+        <span>Distance per bus per day</span>
+        <output data-x-out="przebieg_km" data-unit="km"></output>
+        <input type="range" data-x-axis="przebieg_km" aria-label="Distance per bus per day, km">
+      </label>
+      <label class="explorer-field">
+        <span>Grid connection</span>
+        <output data-x-out="moc_przylacza_kw" data-unit="kW"></output>
+        <input type="range" data-x-axis="moc_przylacza_kw" aria-label="Grid connection, kW">
+      </label>
+      <div class="explorer-buttons" role="group" aria-label="Season">
+        <button type="button" data-x-season="srednio" aria-pressed="true">Average day</button>
+        <button type="button" data-x-season="zima_typowa" aria-pressed="false">Typical winter</button>
+        <button type="button" class="explorer-reset" data-x-reset>Reference depot</button>
+      </div>
+    </div>
+
+    <div class="explorer-result" aria-live="polite">
+      <p class="explorer-ready" data-x-ready></p>
+      <p class="explorer-energy" data-x-energy></p>
+      <div class="explorer-meter" data-x-meter aria-hidden="true">
+        <div class="m-row"><span class="m-label" data-x-meter-label="peak"></span><span class="m-track"><i class="m-peak" data-x-bar="peak"></i><span class="m-limit" data-x-bar="limit"></span></span><b data-x-meter-value="peak"></b></div>
+        <div class="m-row"><span class="m-label" data-x-meter-label="full"></span><span class="m-track"><i class="m-full" data-x-bar="full"></i><span class="m-limit" data-x-bar="limit"></span></span><b data-x-meter-value="full"></b></div>
+      </div>
+      <p class="explorer-peak" data-x-peak></p>
+      <p class="explorer-without" data-x-without></p>
+    </div>
   </div>
 </section>
 

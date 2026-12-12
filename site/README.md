@@ -41,6 +41,7 @@ Stopka nie ma linku do repozytorium, bo repo było prywatne. Gdy stanie się pub
 | `app.js` | wczytanie danych, wstawianie liczb, rysowanie wykresów, osadzenie strony 3D | logika |
 | `theme.js` | motyw ciemny (domyślny) albo jasny: przycisk w nagłówku, wybór zapamiętany w `localStorage` | wygląd |
 | `print` w `style.css` | wersja do druku i PDF (Ctrl+P): jasne tło, bez nawigacji, sceny i ramki 3D | wygląd |
+| `explorer.js` | sekcja „Try your depot”: suwaki i wynik z `data/eksplorator.json` (liczy `sim/eksplorator.py`); wyłączenie: `const EXPLORER_ON = false` na górze pliku, wtedy sekcja i link w nawigacji znikają | logika |
 | `motion.js` | ruch: pojawianie się bloków przy przewijaniu, bieżąca sekcja w nawigacji, scena zajezdni w hero | wygląd |
 
 Wygląd da się zmienić w samym `style.css`. Wykresy i schemat też biorą z niego kolory i rozmiary (klasy `.chart-*` i `.diagram-*`, zmienna `--chart-height`, rozmiar czcionki `.chart-plot`).

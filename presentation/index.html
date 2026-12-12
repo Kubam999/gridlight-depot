@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridLight Depot walkthrough</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%230a0f13%22/%3E%3Crect%20x%3D%225%22%20y%3D%229%22%20width%3D%2222%22%20height%3D%223%22%20fill%3D%22%233fd3e8%22/%3E%3Crect%20x%3D%229%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23ffb224%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#0a1120;--panel:rgba(10,17,32,.86);--line:rgba(160,185,215,.22);--ink:#e9eff7;--quiet:#9fb0c6;--amber:#ffa53d;--cyan:#3fd8ff;--red:#ff4d3d;--warm:#ffd7a1}
@@ -21,6 +22,8 @@ button,select,input{font:inherit;color:inherit}
 #labels{position:absolute;inset:0;pointer-events:none}
 .tag{font:600 12px/1.2 Inter,sans-serif;color:var(--ink);background:rgba(8,14,26,.82);border:1px solid var(--line);border-radius:6px;padding:4px 7px;white-space:nowrap;transform:translateY(-6px)}
 .tag b{color:var(--amber);font-weight:600}.tag.cy b{color:var(--cyan)}
+.tag.clash{visibility:hidden}
+@media (max-width:600px){.tag{font-size:11px;padding:3px 6px}}
 .card{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
 #story{left:20px;bottom:20px;width:min(440px,calc(100vw - 380px));padding:20px 22px}
 #story .n{color:var(--quiet);font-size:13px;margin-bottom:6px}
@@ -116,7 +119,7 @@ import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.j
 const q = new URLSearchParams(location.search);
 const CONFIG = {
   model: q.get('model') || 'model/gridlight_depot.glb',
-  dataBases: ['data/', '../data/'],
+  dataBases: ['../data/', 'data/'],
   scenarios: ['zwykla_noc', 'warsztat', 'awaria_czujnika'],
   stepsPerSecond: 3,
   transitionS: 2.4,
@@ -208,6 +211,23 @@ function prepareModel(gltf) {
   const spots = lamps.length ? lamps.map(o => { const b = new THREE.Box3().setFromObject(o); return new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y - .2, (b.min.z + b.max.z) / 2); })
     : [[.35, .5], [.65, .5]].map(([fx, fz]) => new THREE.Vector3(gb.min.x + fx * (gb.max.x - gb.min.x), 6, gb.min.z + fz * (gb.max.z - gb.min.z)));
   for (const v of spots) { const l = new THREE.PointLight(CONFIG.colors.warm, lamps.length ? 40 : 60, 30, 1.6); l.position.copy(v); scene.add(l); }
+}
+let declutterAt = 0;
+function declutter() {
+  const now = performance.now();
+  if (now - declutterAt < 150) return;
+  declutterAt = now;
+  const order = (STOPS[S.stop] && STOPS[S.stop].labels) || [];
+  const shown = [];
+  for (const k of order) {
+    const l = labels[k];
+    if (!l || !l.obj.visible) continue;
+    l.el.classList.remove('clash');
+    const r = l.el.getBoundingClientRect();
+    if (!r.width) continue;
+    const hit = shown.some(o => r.left < o.right + 4 && r.right + 4 > o.left && r.top < o.bottom + 2 && r.bottom + 2 > o.top);
+    if (hit) l.el.classList.add('clash'); else shown.push(r);
+  }
 }
 function findByPrefix(prefix) { let f = null; root.traverse(o => { if (!f && o.name.startsWith(prefix)) f = o; }); return f; }
 
@@ -433,6 +453,7 @@ function frame() {
   }
   stepFlight(dt); if (S.free) controls.update();
   composer.render(); labelRenderer.render(scene, cam);
+  declutter();
   requestAnimationFrame(frame);
 }
 

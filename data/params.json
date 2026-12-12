@@ -111,6 +111,13 @@
     "_opis": "Wejście planera (sim/planer.py, funkcja plan). Wymagane pola: pojazdy, przebieg_km, zuzycie_kwh_km, moc_przylacza_kw, budynek_kw, przyjazd_h, wyjazd_h. Pozostałe pola mają wartości domyślne z zajezdni referencyjnej (sekcje zajezdnia, tydzien, ladowarka). typowe_zabezpieczenia_a: szereg prądów znamionowych zabezpieczeń; gdy wejście nie podaje zabezpieczenie_a, planer bierze najmniejsze, które przenosi prąd przy mocy przyłącza.",
     "typowe_zabezpieczenia_a": [16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400]
   },
+  "eksplorator": {
+    "_opis": "Sekcja „Try your depot” na stronie projektu. python sim/eksplorator.py liczy planerem (sim/planer.py) siatkę wyników dla przypadku referencyjnego, zmieniając tylko liczbę pojazdów, przebieg i moc przyłącza, i zapisuje ją do data/eksplorator.json. Osie: [od, do, krok].",
+    "przypadek": "autobusy_szkolne",
+    "pojazdy": [1, 6, 1],
+    "przebieg_km": [40, 260, 20],
+    "moc_przylacza_kw": [20, 100, 5]
+  },
   "przypadki": {
     "_opis": "Trzy przypadki dla planera, każdy w formacie wejścia planera, z jednym rozkładem dla całej floty. autobusy_szkolne to zajezdnia referencyjna (te same liczby co w sekcjach zajezdnia i tydzien). Dwa pozostałe przypadki to wartości robocze, a nie dane firm: każde pole z listy do_potwierdzenia jest do potwierdzenia, dane z rozmów (dane firm trzymamy na Drive, nie w repozytorium).",
     "autobusy_szkolne": {
